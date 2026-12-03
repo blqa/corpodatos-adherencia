@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Manual OMT 2027 · Corpodatos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css">
+    <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<div id="app" class="hidden">
+    <!-- ===== Barra superior ===== -->
+    <header class="topbar sticky top-0 z-30 !px-4 md:!px-8" style="background: var(--surface)">
+        <div class="flex items-center gap-3 min-w-0">
+            <button class="btn btn-ghost btn-icon btn-sm lg:hidden" onclick="document.body.classList.toggle('menu-abierto')" aria-label="Menú"><i class="ph-bold ph-list"></i></button>
+            <div class="logo"><i class="ph-bold ph-graduation-cap text-lg"></i></div>
+            <div class="min-w-0">
+                <p class="text-[15px] font-semibold leading-tight text-1">Manual OMT 2027</p>
+                <p class="text-[12px] subtle leading-tight">Soporte técnico · Corpodatos</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="examen.html" class="btn btn-primary btn-sm"><i class="ph-bold ph-exam"></i><span class="hidden sm:inline">Examen de la semana</span></a>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="toggleTheme()" aria-label="Tema"><i data-theme-icon class="ph-bold ph-moon"></i></button>
+            <button class="btn btn-ghost btn-sm" id="btn-salir" title="Salir"><span id="quien" class="hidden sm:inline text-[13px]"></span><i class="ph-bold ph-sign-out"></i></button>
+        </div>
+    </header>
+
+    <div class="manual-wrap">
+        <!-- ===== Índice ===== -->
+        <nav id="indice" class="indice"></nav>
+        <div class="velo lg:hidden" onclick="document.body.classList.remove('menu-abierto')"></div>
+
+        <!-- ===== Contenido ===== -->
+        <main class="contenido">
+
+<!-- =============================================================== -->
+<section id="inicio" data-icono="ph-house" data-titulo="Cómo funciona">
+    <p class="eyebrow">OMT · Corpodatos · 2027</p>
+    <h1 class="titulo">Manual de capacitación</h1>
+    <p class="intro">Este manual es la regla de la campaña. Todo lo que se evalúa en calidad, en el draft y en los exámenes sale de aquí. Si algo no está escrito aquí, se pregunta al supervisor antes de inventarlo en la llamada.</p>
+
+    <div class="regla">
+        <i class="ph-bold ph-headset"></i>
+        <div><b>Somos soporte técnico, no atención a clientes.</b> Diagnosticamos, resolvemos y documentamos. Lo que no es soporte técnico se canaliza al área correcta, de inmediato y sin dar información que no nos toca.</div>
+    </div>
+
+    <h2>Cómo se usa</h2>
+    <ul>
+        <li>Léelo completo una vez y después úsalo como consulta durante la llamada (el buscador de la izquierda encuentra cualquier palabra).</li>
+        <li><b>Cada semana hay un examen</b> en el botón <i>Examen de la semana</i>. Son preguntas de opción múltiple con tiempo límite.</li>
+        <li>Para aprobar necesitas <b>80 o más</b>. <b>El primer intento es el que cuenta</b>; los demás intentos son de práctica y también quedan registrados.</li>
+        <li>Los resultados los revisa el supervisor. Quien repruebe recibe retroalimentación y repite el tema.</li>
+    </ul>
+
+    <h2>Lo más importante en 10 reglas</h2>
+    <ol class="lista-num">
+        <li>Atendemos <b>líneas corporativas de R1 a R9</b> e <b>Internet en Casa solo de R9</b> (pospago y prepago), y <b>solo soporte técnico</b>.</li>
+        <li>Si la línea de Internet en Casa no es de R9, <b>se transfiere a su región sin consultar ni dar información de la cuenta</b>.</li>
+        <li>Nunca se atiende sin validar al cliente (NISI o datos de seguridad).</li>
+        <li>Saludo y despedida <b>siempre</b> con el script vigente, y siempre se envía a la encuesta.</li>
+        <li>Se retoma al cliente cada minuto mientras espera. Nada de silencios.</li>
+        <li>Mute mientras se consulta el sistema: el cliente no debe escuchar a tus compañeros ni ruido.</li>
+        <li>No se dan suposiciones técnicas ni información que no sabemos si es correcta.</li>
+        <li><b>OMT no levanta TT ni llama a Miniswitch</b> (solo si lo indica la inplant o el supervisor).</li>
+        <li>Toda llamada se tipifica en Neko y se registra en la bitácora.</li>
+        <li>Si activaste un paquete, el <b>Ticket Neko y el paquete en la bitácora son obligatorios</b>: con eso se paga tu SVA.</li>
+    </ol>
+</section>
+
+<!-- =============================================================== -->
+<section id="quienes" data-icono="ph-buildings" data-titulo="1. Qué atendemos">
+    <p class="eyebrow">Módulo 1</p>
+    <h1 class="titulo">Qué atendemos y qué no</h1>
+
+    <h2>Lo que SÍ atendemos (solo soporte técnico)</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Servicio</th><th>Regiones</th><th>Notas</th></tr></thead>
+        <tbody>
+            <tr><td><b>Líneas corporativas</b> (telefonía)</td><td>R1 a R9</td><td>Soporte técnico: navegación, datos, estatus, paquetes, suspensión por robo, smartwatch, roaming.</td></tr>
+            <tr><td><b>Internet en Casa pospago</b> (Plus y WiFi Telcel)</td><td><b>Solo R9</b></td><td>Solo soporte técnico.</td></tr>
+            <tr><td><b>Internet en Casa prepago</b> (Amigo)</td><td><b>Solo R9</b></td><td>Solo soporte técnico.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2>Lo que NO atendemos y a dónde va</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Caso</th><th>Se transfiere a</th></tr></thead>
+        <tbody>
+            <tr><td>Internet <b>empresa</b> (datos empresariales)</td><td><b>Help Desk Datos</b>, siempre</td></tr>
+            <tr><td>Corporativa: cualquier tema que no sea soporte técnico</td><td><b>Corpovoz</b></td></tr>
+            <tr><td>Internet en Casa (pospago o prepago) de R9: lo que no es soporte (pagos, aclaraciones, cancelación, cambio de plan…)</td><td><b>Pospago</b></td></tr>
+            <tr><td>Internet en Casa de <b>otra región</b> (no R9)</td><td>Área regional de su región</td></tr>
+            <tr><td>Líneas normales (no corporativas) pospago</td><td>Pospago de su región</td></tr>
+            <tr><td>Líneas normales prepago</td><td>Prepago de su región</td></tr>
+        </tbody>
+    </table></div>
+
+    <div class="alerta"><i class="ph-bold ph-warning"></i><div><b>Error fatal en calidad:</b> atender, consultar o dar información de una línea de Internet en Casa que no es de R9. En cuanto detectas la región, canalizas. No entras a la cuenta "nomás para ver".</div></div>
+
+    <h2>Lo que más nos llaman (2026)</h2>
+    <p>De enero a noviembre de 2026 se tipificaron unas 77 mil llamadas. Estos 6 conceptos son el 98 %:</p>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>#</th><th>Concepto</th><th>% de llamadas</th></tr></thead>
+        <tbody>
+            <tr><td>1</td><td>Internet en tu Casa</td><td><b>52 %</b></td></tr>
+            <tr><td>2</td><td>No navega</td><td>14 %</td></tr>
+            <tr><td>3</td><td>Activación de paquete</td><td>12 %</td></tr>
+            <tr><td>4</td><td>Información de su línea</td><td>7 %</td></tr>
+            <tr><td>5</td><td>Consulta de líneas</td><td>7 %</td></tr>
+            <tr><td>6</td><td>Llamada cortada y/o sin audio</td><td>6 %</td></tr>
+        </tbody>
+    </table></div>
+    <p class="muted">Por eso el módulo de Internet en Casa es el más grande y el que más pesa en los exámenes.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="reglas" data-icono="ph-scales" data-titulo="2. Reglas de la campaña">
+    <p class="eyebrow">Módulo 2</p>
+    <h1 class="titulo">Reglas de la campaña</h1>
+
+    <h2>Horario y tiempos</h2>
+    <ul>
+        <li>El servicio se cubre de <b>7:00 a 22:00</b> todos los días con turnos escalonados de 8 horas.</li>
+        <li><b>Retardo</b> = conectarte más de 5 minutos tarde.</li>
+        <li><b>Baño: 15 minutos</b> por turno. <b>Comida: 30 minutos</b>, y no antes de la mitad del turno (regla de RRHH).</li>
+        <li>Al llegar al límite de baño o comida, la extensión te desconecta de Touchpoint y el cronómetro sigue corriendo: el tiempo de más cuenta como excedente.</li>
+        <li>Calidad (retroalimentación) se marca con su estado en Touchpoint.</li>
+    </ul>
+
+    <h2>El draft (ranking)</h2>
+    <p>Con el draft cada quien elige horario o descanso en orden de lugar. Desde enero de 2027 el corte es <b>cada miércoles</b> con el promedio del mes. El lugar también da prioridad para pedir vacaciones (siempre sujetas a la operación).</p>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Qué se mide</th><th>Peso</th><th>Cómo se calcula</th></tr></thead>
+        <tbody>
+            <tr><td>Llamadas</td><td>25 %</td><td>Tus llamadas ÷ las de quien más contestó × 100</td></tr>
+            <tr><td>Calidad (QA)</td><td>25 %</td><td>Tu promedio de evaluaciones</td></tr>
+            <tr><td>NPS</td><td>20 %</td><td>% de encuestas positivas</td></tr>
+            <tr><td>Adherencia</td><td>10 %</td><td>100 − 10 por falta − 5 por retardo</td></tr>
+            <tr><td>Excedentes</td><td>10 %</td><td>100 − 1 por cada minuto de más en comida o baño</td></tr>
+            <tr><td>AHT</td><td>10 %</td><td>100 − 0.3 por cada segundo de diferencia contra <b>8:00 min</b> (de más o de menos)</td></tr>
+        </tbody>
+    </table></div>
+    <div class="alerta"><i class="ph-bold ph-gavel"></i><div><b>Sanción:</b> si en el periodo tienes un acta o amonestación marcada para el draft, pasas al último lugar, tengas los puntos que tengas.</div></div>
+
+    <h2>Metas de la campaña</h2>
+    <div class="kpis">
+        <div class="card card-pad"><p class="eyebrow">Efectividad</p><p class="kpi-n">95 %</p></div>
+        <div class="card card-pad"><p class="eyebrow">Nivel de servicio</p><p class="kpi-n">&gt; 75 %</p></div>
+        <div class="card card-pad"><p class="eyebrow">Productividad</p><p class="kpi-n">&gt; 70 %</p></div>
+    </div>
+    <p>El nivel de servicio depende de que haya gente conectada cuando entran las llamadas. Cada minuto de retardo, excedente o desconexión baja el nivel de servicio de todo el equipo.</p>
+
+    <h2>Consecuencias</h2>
+    <p>Los incumplimientos (retardos, excedentes, errores fatales, no seguir el manual) siguen este orden: <b>1)</b> retroalimentación verbal, <b>2)</b> retroalimentación por escrito firmada, <b>3)</b> acta administrativa con RRHH.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="conducta" data-icono="ph-desktop" data-titulo="2.1 Conducta en el piso">
+    <p class="eyebrow">Módulo 2.1</p>
+    <h1 class="titulo">Conducta en el piso</h1>
+    <p class="intro">Estas reglas aplican igual para todos, sin excepciones. El supervisor las va a revisar todos los días.</p>
+
+    <h2>Tu lugar</h2>
+    <ul>
+        <li><b>Cada quien tiene un lugar asignado.</b> No te cambias de lugar sin autorización del supervisor.</li>
+        <li>En tu lugar solo lo necesario para trabajar: diadema, cuaderno, pluma y tu bebida con tapa. Lo demás va en tu mochila o locker.</li>
+        <li>Al terminar tu turno dejas el lugar limpio y la sesión cerrada.</li>
+    </ul>
+
+    <h2>Prohibido</h2>
+    <div class="alerta"><i class="ph-bold ph-prohibit"></i><div>
+        <b>Cargar cualquier cosa en la computadora</b> (celular, vape, audífonos, etc.). Los puertos USB son solo para el equipo de trabajo.<br>
+        <b>Vapear o fumar dentro de la operación.</b> Se hace solo en el área permitida y en tus tiempos.<br>
+        <b>Usar el celular mientras estás en llamada.</b>
+    </div></div>
+
+    <h2>Uniformidad</h2>
+    <ul>
+        <li>Todos usamos <b>los mismos scripts</b> (módulo 4) y <b>los mismos comentarios oficiales</b> (módulo 10). No se inventan versiones propias.</li>
+        <li>Si crees que un script o comentario se puede mejorar, se lo propones al supervisor; si se aprueba, se cambia aquí para todos.</li>
+    </ul>
+
+    <h2>Si no se cumple</h2>
+    <p>Se aplica el mismo orden de consecuencias del módulo 2: retroalimentación verbal, luego por escrito firmada, luego acta con RRHH (y el acta te manda al último lugar del draft).</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="autenticacion" data-icono="ph-shield-check" data-titulo="3. Autenticación">
+    <p class="eyebrow">Módulo 3</p>
+    <h1 class="titulo">Validación del cliente</h1>
+    <p class="intro">Antes de dar información o hacer cualquier movimiento, el cliente se valida. Sin validación no hay atención.</p>
+
+    <h2>Líneas corporativas</h2>
+    <ul>
+        <li>Para activaciones y movimientos se pide la <b>Clave NISI</b>.</li>
+        <li>Si no la conoce, debe responder correctamente <b>UNA</b> de estas: <b>nombre de la empresa</b>, <b>dirección de la empresa</b> o <b>RFC de la empresa</b>.</li>
+        <li>Corporativa estándar sin NISI para suspender → <b>transferir a Corpovoz</b>.</li>
+        <li>Corporativa PBI / PA para suspender: pedir los <b>3 datos obligatorios</b> (nombre, RFC y domicilio) y proceder.</li>
+        <li>Atención Avanzada y Kenmar → <b>transferir a Corpovoz</b>.</li>
+        <li>Sin NISI: se puede contactar al <b>ejecutivo de cuenta</b> para autorización (se consulta en SMART).</li>
+        <li>Si no proporciona datos de seguridad: se le pide validarlos con el administrador de su empresa. No se da información.</li>
+    </ul>
+
+    <h2>Líneas pospago (persona física / moral)</h2>
+    <p>Confirmar número y nombre del titular (y nombre de la empresa o representante legal si es persona moral). Pregunta prioritaria: <b>marca del equipo usado en los últimos 15 días</b> (validar IMEI en Formato único o BES). Si no la contesta bien, debe responder al menos una: domicilio, RFC (no fecha de nacimiento), forma de pago, correo registrado, antigüedad aproximada de la línea o saldo de la última factura.</p>
+
+    <h2>Líneas prepago</h2>
+    <p>Confirmar número y nombre del titular. Pregunta prioritaria: marca del equipo de los últimos 15 días. Si falla, al menos una: fecha de la última recarga (aproximada), números más marcados o importe de la última recarga.</p>
+
+    <h2>Suspensión por robo (ROEX)</h2>
+    <ul>
+        <li>Son <b>5 preguntas de validación</b> en total (las 2 normales + 3 adicionales).</li>
+        <li>Corporativa: además se necesita el <b>visto bueno del ejecutivo de cuenta</b> por llamada.</li>
+        <li>Se proporciona la <b>clave de suspensión</b> y se le informa que <b>la renta y los servicios siguen facturando</b> normalmente.</li>
+        <li>Para recuperar el SIM, el usuario lo gestiona con el administrador de su empresa o en el CAC de su elección.</li>
+        <li>Corporativa sin NISI: se le indica comunicarse con su administrador.</li>
+        <li>Línea normal prepago/pospago: se transfiere a su área.</li>
+    </ul>
+</section>
+
+<!-- =============================================================== -->
+<section id="llamada" data-icono="ph-phone-call" data-titulo="4. La llamada">
+    <p class="eyebrow">Módulo 4</p>
+    <h1 class="titulo">Protocolo de llamada y scripts</h1>
+
+    <h2>Scripts obligatorios</h2>
+    <div class="script"><span>Bienvenida</span>"Buen día / tarde / noche, gracias por llamar a Telcel, le atiende <b>(tu nombre)</b>. ¿Con quién tengo el gusto? Mucho gusto <b>(nombre del cliente)</b>, ¿cómo le puedo ayudar?"</div>
+    <div class="script"><span>Salida</span>"Gracias por llamar a Telcel, le atendió <b>(tu nombre)</b>. Antes de finalizar la llamada, le envío a la breve encuesta de satisfacción para calificar mi atención. Que tenga buen día / tarde / noche."</div>
+    <div class="script"><span>Llamada sin audio</span>Se dice el script de bienvenida <b>2 veces, cada 20 segundos</b>. Si no hay respuesta: "Se termina la llamada por falta de audio, le sugerimos comunicarse nuevamente, hasta luego."</div>
+    <div class="script"><span>Transferencia</span>"Le comento que en esta área de soporte no contamos con la información completa. En este caso le voy a transferir de manera directa con su área administrativa para que nos apoyen con la información. Por parte del área de soporte, ¿hay algo más con lo que le pueda apoyar? … Gracias por llamar a Telcel, le atendió (nombre y apellido), en este momento le transfiero al área correspondiente, por favor no cuelgue."</div>
+    <div class="script"><span>Falla en la red (con evento)</span>"Le informo que se está interviniendo la red a fin de brindar un mejor servicio y es probable que experimente algunos eventos; nuestras áreas de ingeniería se encuentran trabajando. De igual manera tomaré su número para dar prioridad a su reporte y hacer las validaciones correspondientes."</div>
+    <div class="script"><span>Red sin evento</span>"Le informo que la red de Telcel se encuentra operando de manera normal; si usted experimenta algún imprevisto en el servicio, tomaré su número para dar prioridad a su reporte y hacer las validaciones correspondientes."</div>
+    <div class="script"><span>Falla PAC / BES</span>"Le comento que por el momento no contamos con la información en nuestra aplicación; le pido por favor me proporcione un número de contacto para comunicarme con usted y darle seguimiento, o si desea regalarnos un segundo enlace más tarde." <b>Solo cuando esté autorizado.</b></div>
+
+    <h2>Durante la llamada</h2>
+    <ul>
+        <li><b>Contesta en cuanto entra la llamada.</b> Está al pendiente de tu Touchpoint.</li>
+        <li><b>Graba la llamada desde el inicio.</b></li>
+        <li>Personaliza al cliente con su apellido <b>mínimo 3 veces</b>.</li>
+        <li><b>Retoma al cliente cada minuto</b> mientras espera: "Continúo con usted, permítame un minuto más", "Seguimos revisando la información, un minuto más".</li>
+        <li>Agradece la espera: "Gracias por su amable tiempo en espera, le comento que…".</li>
+        <li>Usa el <b>mute o hold</b> mientras consultas: no se deben escuchar compañeros, tos ni ruido.</li>
+        <li>Si el cliente dice que te escucha bajo o lejos, <b>ajusta el micrófono y confirma</b> que ya te escucha bien.</li>
+        <li>Escucha sin interrumpir. Haz preguntas concretas para identificar el requerimiento.</li>
+        <li>Tono moderado y tranquilo; respira antes de hablar. Cortesía siempre, sin importar el ánimo del cliente.</li>
+        <li>Antes de despedirte: <b>"¿Hay algo más en lo que le pueda apoyar?"</b></li>
+        <li>Cuando la solución depende de que el usuario pruebe después (reinicio, VLR), indícale que si persiste vuelva a marcar, u ofrece llamada de seguimiento.</li>
+    </ul>
+
+    <h2>Prohibido decir</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>❌ No digas</th><th>✅ Mejor di</th></tr></thead>
+        <tbody>
+            <tr><td>Eh, este, okey, ajá, pues…</td><td>Claro que sí · Entiendo · Comprendo · Le comento que…</td></tr>
+            <tr><td>Déjeme ver / Déjeme reviso</td><td>Permítame un momento en línea para verificar</td></tr>
+            <tr><td>Por lo que tengo entendido…</td><td>Le confirmo que… (si no lo sabes, valídalo antes)</td></tr>
+            <tr><td>"Vamos a ver la suscripción", "entro a la pestaña…"</td><td>No narres el sistema al cliente</td></tr>
+            <tr><td>Suspiros, frases informales ("santo remedio")</td><td>Lenguaje profesional en todo momento</td></tr>
+            <tr><td>Lo que "a lo mejor" le van a pedir en otra área</td><td>Solo lo que sabemos con certeza; lo demás lo resuelve el área correcta</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2>Cómo te evalúa calidad (100 puntos)</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Rubro</th><th>Puntos</th></tr></thead>
+        <tbody>
+            <tr><td>Atiende la llamada inmediatamente después de su anuncio</td><td>6</td></tr>
+            <tr><td>Saluda de acuerdo al script vigente</td><td>6</td></tr>
+            <tr><td>La despedida es de acuerdo al script vigente</td><td>6</td></tr>
+            <tr><td>Identifica el requerimiento haciendo preguntas concretas</td><td>8</td></tr>
+            <tr><td>Consulta las pantallas de los sistemas necesarios</td><td>10</td></tr>
+            <tr><td>Da instrucciones claras y precisas</td><td>14</td></tr>
+            <tr><td>Cubre la necesidad según políticas y lineamientos</td><td>12</td></tr>
+            <tr><td>El tiempo de atención cumple el promedio por motivo</td><td>12</td></tr>
+            <tr><td>Muestra disponibilidad ("¿algo más?") y proactividad</td><td>10</td></tr>
+            <tr><td>Registra la información en el sistema</td><td>10</td></tr>
+            <tr><td>Diálogo cortés, amable y tono adecuado</td><td>6</td></tr>
+        </tbody>
+    </table></div>
+    <p class="muted">Errores que más quitan puntos hoy: no retomar al cliente, no usar mute, no preguntar "¿algo más?", no dar el script de salida, no grabar desde el inicio, alargar la llamada con suposiciones y atender líneas foráneas.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="intec" data-icono="ph-wifi-high" data-titulo="5. Internet en Casa">
+    <p class="eyebrow">Módulo 5 · El 52 % de las llamadas</p>
+    <h1 class="titulo">Internet en Casa (INTEC)</h1>
+
+    <div class="regla"><i class="ph-bold ph-map-pin"></i><div>Solo atendemos Internet en Casa de <b>R9</b>. Primero identifica la región; si no es R9, transfiere a su región sin entrar a la cuenta.</div></div>
+
+    <h2>Qué es</h2>
+    <p>Internet residencial ilimitado por un <b>módem inalámbrico</b> con una SIM. No lleva cableado ni instalación: se conecta a la corriente y se navega por WiFi con la contraseña que viene <b>debajo del módem</b>. El APN es <code>hogar.itelcel.com</code>.</p>
+
+    <h2>Planes pospago</h2>
+    <p>Siguen vigentes los dos esquemas, pero <b>los WiFi Telcel son los más comunes</b> ahora.</p>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>WiFi Telcel</th><th>Renta</th><th>PUJ</th><th>Después del PUJ</th><th>Equipos</th><th>Si mueven el módem</th></tr></thead>
+        <tbody>
+            <tr><td><b>WiFi Telcel 3</b></td><td>$399</td><td>150 GB</td><td>Hasta 5 Mbps</td><td>2</td><td>Se bloquea</td></tr>
+            <tr><td><b>WiFi Telcel 7</b></td><td>$799</td><td>Sin límite</td><td>Velocidad máxima</td><td>5</td><td>Se bloquea</td></tr>
+            <tr><td><b>WiFi Telcel 13</b></td><td>$1,399</td><td>Sin límite</td><td>Velocidad máxima</td><td>10</td><td><b>No se bloquea</b> (es móvil)</td></tr>
+        </tbody>
+    </table></div>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Internet en tu Casa Plus</th><th>Renta</th><th>Velocidad</th><th>PUJ</th></tr></thead>
+        <tbody>
+            <tr><td>Plus 2</td><td>$299</td><td>15 Mbps</td><td>75 GB</td></tr>
+            <tr><td>Plus 3</td><td>$399</td><td>20 Mbps</td><td>100 GB</td></tr>
+            <tr><td>Plus 4</td><td>$499</td><td>50 Mbps</td><td>125 GB</td></tr>
+            <tr><td>Plus 7</td><td>$749</td><td>100 Mbps</td><td>250 GB</td></tr>
+            <tr><td>Plus 13</td><td>$1,399</td><td>Mayor velocidad disponible</td><td>450 GB</td></tr>
+        </tbody>
+    </table></div>
+    <p>Todos los datos son ilimitados. Al llegar al <b>PUJ (Política de Uso Justo)</b> sigue navegando, pero <b>lento</b>. Para recuperar la velocidad: activar el paquete <b>Más Datos para tu Casa (MDC25): 25 GB por $100</b> con cargo a la siguiente factura, o esperar a la fecha de corte. Se pueden activar varios en el mismo ciclo (lo limita el crédito de la línea) y los GB que no use se pierden al corte.</p>
+
+    <h2>Prepago: Internet en tu Casa Amigo</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Recarga</th><th>Vigencia</th><th>GB</th><th>Velocidad</th></tr></thead>
+        <tbody>
+            <tr><td>$10</td><td>1 día</td><td>1 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$20</td><td>2 días</td><td>2 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$30</td><td>3 días</td><td>3 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$50</td><td>7 días</td><td>7 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$80</td><td>13 días</td><td>10 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$100</td><td>15 días</td><td>15 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$150</td><td>25 días</td><td>20 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$200</td><td>30 días</td><td>30 GB</td><td>10 Mbps</td></tr>
+            <tr><td>$300</td><td>30 días</td><td>45 GB</td><td>15 Mbps</td></tr>
+            <tr><td>$500</td><td>30 días</td><td>80 GB</td><td>15 Mbps</td></tr>
+        </tbody>
+    </table></div>
+    <ul>
+        <li><b>No tiene PUJ</b> y <b>no aplica ningún paquete para recuperar velocidad</b>: si se acaban los GB, se acaba la vigencia y debe recargar.</li>
+        <li>Si hace varias recargas, se suman los GB y se queda la vigencia mayor. No da saldo de regalo.</li>
+        <li>Para activar la línea por primera vez: recarga de $50 (por promoción recibe la de $150).</li>
+        <li>Cambio de ubicación: con una <b>recarga de entretenimiento de $100</b>.</li>
+        <li>Recomendado para hasta 4 personas conectadas; entre más equipos, más lento.</li>
+    </ul>
+
+    <h2>Primero: diagnostica en BES 360</h2>
+    <p>Ruta: <b>Vista 360 Grados → Suscripción → Información de la suscripción</b> (sección Información básica).</p>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Si ves…</th><th>Significa</th></tr></thead>
+        <tbody>
+            <tr><td>"Redirigir al cliente al portal para establecer nueva localización"</td><td>Nunca se ha registrado ni ha navegado: no hay ubicación guardada.</td></tr>
+            <tr><td>"Normal"</td><td>Ya navegó y la geolocalización (GEOLK) está activa. No cambia aunque se resetee el registro.</td></tr>
+            <tr><td>Datos disponibles en 0 (pantalla DATOS)</td><td>Llegó al PUJ: navega a velocidad reducida.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Los consumos y el paquete Más Datos se ven en <b>Vista 360 → Descripción general → Lista de unidades libres para la suscripción</b>.</p>
+
+    <h2>Casos y cómo se resuelven</h2>
+
+    <div class="caso"><h3><i class="ph-bold ph-wifi-x"></i> No navega</h3>
+        <ol>
+            <li>Valida datos de seguridad y que la línea sea R9.</li>
+            <li>Revisa que la línea esté <b>activa</b> (no suspendida por falta de pago) y con datos.</li>
+            <li>Haz <b>borrado de VLR</b> y <b>reseteo de ubicación</b> (sin costo).</li>
+            <li>Pide reiniciar el módem y haz <b>pruebas de navegación</b> con el usuario.</li>
+            <li>Si el usuario <b>no está cerca del módem</b>, no se pueden hacer pruebas: acuerda una hora para regresarle la llamada o que llame cuando esté con el módem.</li>
+        </ol>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-map-trifold"></i> "Me aparece cambio de ubicación" y no lo movió</h3>
+        <p>Pasa por variaciones de corriente o cortes de luz. Se hace un <b>reseteo de ubicación / reseteo de celdas SIN costo</b>:</p>
+        <p class="ruta">BES → Vista 360 Grados → Cambio de Oferta Suplementaria → <b>Reseteo de Ubicación</b> → Elegir → Enviar la orden</p>
+        <p>Se genera GEOLK, el usuario reinicia el módem y se hacen pruebas. Script: <i>"Este mensaje aparece por variaciones de corriente eléctrica que el módem detecta o por algún corte de luz reciente. En este momento le realizo un reseteo sin costo para que pueda seguir navegando sin problema."</i></p>
+        <p class="muted">Antes de hacerlo, confirma con el usuario que de verdad no movió el módem.</p>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-truck"></i> Cambio de ubicación (sí lo movió)</h3>
+        <ul>
+            <li>Si mueve el módem del domicilio registrado, se bloquea la navegación y lo manda al portal. Si lo regresa al domicilio original, vuelve a navegar solo.</li>
+            <li>Cambio de ubicación <b>con costo de $100</b> (IVA incluido) a la siguiente factura. Infórmale el costo y que acepte el cargo.</li>
+            <li class="ruta">BES → Vista 360 Grados → Descripción General → Cambio de Oferta Suplementaria → <b>Agregar Ubicación con Costo</b> → Elegir → Verificación de crédito → Enviar</li>
+            <li>Después del cambio, el usuario debe <b>volver a registrar la ubicación</b> en el portal desde el nuevo domicilio.</li>
+            <li>El WiFi Telcel 13 <b>no se bloquea</b> al moverlo.</li>
+            <li>Prepago: el cambio se paga con una <b>recarga de entretenimiento de $100</b>.</li>
+            <li>Los cambios anteriores se consultan en Vista 360 → Suscripción → Oferta → Historia de Ofertas.</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-gauge"></i> Lento (PUJ)</h3>
+        <ol>
+            <li>Revisa en BES si llegó al PUJ (datos disponibles en 0).</li>
+            <li>Explica que sigue navegando pero con velocidad reducida hasta su fecha de corte.</li>
+            <li>Ofrece el paquete <b>Más Datos para tu Casa: 25 GB por $100</b> a su siguiente factura.</li>
+        </ol>
+        <div class="script"><span>Script PUJ</span>"El pago que realizó corresponde a su ciclo anterior, ya que usted cuenta con 20 días para realizar el pago después de su fecha de corte. Sin embargo, los megas correspondientes a este mes se le entregaron de forma puntual el día de su fecha de corte. Usted ya consumió todos sus megas y su velocidad actual es reducida. Para que pueda volver a navegar con rapidez en este momento y no tenga que esperar hasta su próxima fecha de corte, le puedo ofrecer un paquete adicional de 25 GB por $100 pesos, que se cobraría hasta su siguiente factura. ¿Le confirmo la activación?"</div>
+        <p class="muted">Solo aplica a pospago. En prepago Amigo no hay PUJ ni paquete: debe recargar.</p>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-user-plus"></i> No se ha registrado / configuración inicial</h3>
+        <ul>
+            <li>El registro se hace en <b>www.telcel.com/wifi</b> conectado al WiFi del módem y <b>en el domicilio donde lo va a usar</b>: ahí se guarda la ubicación.</li>
+            <li>Pide nombre, correo y un <b>número celular secundario Telcel</b> (diferente al del módem). Llega un código de 6 dígitos por SMS y correo; luego crea su contraseña.</li>
+            <li>En líneas BES el registro es obligatorio para navegar.</li>
+            <li><b>Nunca se pre-registra la línea por el cliente</b>: la ubicación quedaría mal.</li>
+            <li>Se debe registrar de nuevo después de renovación, cambio de plan, cambio de número o nuevo plan.</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-key"></i> Contraseñas</h3>
+        <ul>
+            <li><b>Contraseña del WiFi:</b> viene debajo del módem. Si quiere cambiarla, se entra al módem por IP, a la configuración del portal, y se cambia.</li>
+            <li><b>Contraseña del portal / Mi Telcel:</b> el usuario puede recuperarla en el portal con "¿Olvidaste tu contraseña?". Si pide apoyo, se hace un <b>reseteo de registro</b>: en BES se actualiza el correo (Vista 360 → Cliente → Modificar Cliente → campo correo electrónico → Enviar) y el usuario se vuelve a registrar.</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-lightbulb-filament"></i> LED rojo / falla del módem</h3>
+        <ol>
+            <li>Valida que el <b>ICCID</b> coincida.</li>
+            <li>Pide cambiar el módem de lugar y resetearlo; haz VLR y reseteo de celdas.</li>
+            <li>Si sigue en rojo: que meta la SIM en un celular. Si el celular sí toma señal, el problema es el módem: <b>que lo lleve a un CAC</b> para revisión.</li>
+        </ol>
+        <p class="muted">Ojo: si la SIM se queda en un celular u otro equipo no homologado, el servicio se bloquea hasta que regrese al módem.</p>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-prohibit"></i> Otros</h3>
+        <ul>
+            <li><b>Suspendida por falta de pago:</b> se le informa. Pagos y aclaraciones se transfieren a Pospago.</li>
+            <li><b>Ya pagó y no tiene servicio:</b> pide el IMEI; si está bloqueado, se transfiere para apoyo.</li>
+            <li><b>Cancelación, aclaración de factura, cambio de plan:</b> no es soporte → Pospago.</li>
+            <li><b>Módem propio:</b> debe estar homologado por Telcel; si no lo compró en Telcel, el servicio no se garantiza.</li>
+            <li><b>"¿Por qué navego más rápido con mi celular?"</b> Cada oferta tiene su velocidad; la del módem depende de la ubicación, la red, el módem y cuántos equipos estén conectados.</li>
+        </ul>
+    </div>
+
+    <h2>Si no queda</h2>
+    <div class="regla"><i class="ph-bold ph-arrow-bend-up-right"></i><div>Si ya hiciste todo y no navega: <b>pospago se transfiere a Pospago</b> y <b>prepago se transfiere a Prepago</b>. Al asesor que recibe le explicas el motivo y lo que ya hiciste, y le pides que contacte a <b>Miniswitch (MSW)</b> para levantar el TT. <b>Nosotros no levantamos TT ni llamamos a MSW</b> salvo instrucción de la inplant o del supervisor.</div></div>
+</section>
+
+<!-- =============================================================== -->
+<section id="corpo" data-icono="ph-device-mobile" data-titulo="6. Líneas corporativas">
+    <p class="eyebrow">Módulo 6</p>
+    <h1 class="titulo">Líneas corporativas</h1>
+
+    <div class="caso"><h3><i class="ph-bold ph-wifi-x"></i> No navega (con datos)</h3>
+        <ol>
+            <li>Valida datos y NISI.</li>
+            <li>Revisa que la línea esté <b>activa, con datos y sin restricciones</b> (sin BLINT, sin suspensión).</li>
+            <li>Haz <b>borrado de VLR</b> y pide <b>reiniciar el equipo</b> y encender los datos móviles.</li>
+            <li>Haz <b>pruebas de navegación</b> con el usuario.</li>
+            <li>Si el que llama no es el usuario final: haz VLR, indica que el usuario final reinicie el equipo y prenda datos, y que vuelva a marcar si persiste.</li>
+            <li>iPhone: se puede restablecer la configuración de red y apagar el equipo al terminar.</li>
+        </ol>
+        <p>Casi siempre queda. Si no:</p>
+        <ul>
+            <li><b>Posible falla por zona</b> → transferir a <b>Corpovoz</b>.</li>
+            <li><b>Posible falla de aprovisionamiento</b> → transferir a <b>Corpovoz en ciego</b>.</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-database"></i> Sin datos / cuántos megas tengo</h3>
+        <ul>
+            <li>Informa la <b>bolsa mensual</b>, lo disponible y la <b>fecha de renovación</b>.</li>
+            <li>Si no tiene datos, ofrece los medios para activar un paquete o actívalo si lo pide (con NISI).</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-package"></i> Activación de paquete</h3>
+        <ul>
+            <li>Plan <b>controlado</b> → paquetes <b>"Más Datos Controlado"</b>. Plan <b>abierto</b> → paquetes <b>"Más Datos PosPago"</b>.</li>
+            <li><b>BES solo te muestra los paquetes compatibles con la línea</b>: elige de ahí.</li>
+            <li>Existen de 0.5, 1.5, 3 y 8 GB. Ejemplo: el de <b>8 GB cuesta $349</b> con cargo a factura.</li>
+            <li>Siempre informa precio, capacidad y que se cobra en la siguiente factura, y confirma que el cliente acepta.</li>
+            <li>Si el sistema no permite la activación → transferir a <b>Corpovoz</b>.</li>
+            <li>Registra en Neko y en la bitácora con el <b>paquete exacto y el ticket Neko</b>.</li>
+        </ul>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-lock"></i> Estatus de la línea</h3>
+        <div class="tabla-wrap"><table class="table">
+            <thead><tr><th>Estatus</th><th>Qué hacer</th></tr></thead>
+            <tbody>
+                <tr><td><b>BLINT</b> (bloqueo de internet)</td><td>Con NISI se puede retirar a solicitud del usuario y que reinicie el equipo. Sin NISI: informar bolsa y renovación y que lo valide con el administrador de su empresa. Si el sistema dice que superó el número de activaciones permitidas: que contacte a su ejecutivo.</td></tr>
+                <tr><td><b>SP</b> suspendida</td><td>Que se comunique con el administrador de su empresa.</td></tr>
+                <tr><td><b>EM</b> enrutado a mensaje</td><td>Que se comunique con el administrador de su empresa. Si dice que ya pagaron: transferir al área administrativa.</td></tr>
+                <tr><td>Suspendida (línea BES pospago)</td><td>Transferir a CORPO *111.</td></tr>
+                <tr><td>Suspendida por renovación</td><td>Invitar a renovar en su módulo antes de la fecha límite.</td></tr>
+                <tr><td>Preactivada (prepago)</td><td>Recarga de $50 para activarla y medios de recarga.</td></tr>
+                <tr><td>ICCID no coincide</td><td>Transferir a Prepago para apoyo.</td></tr>
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-phone-disconnect"></i> Llamada cortada o sin audio</h3>
+        <p>Es cuando entra la llamada y <b>no se obtiene respuesta del cliente</b> o <b>se corta instantáneamente</b>. Se aplica el script de llamada sin audio (2 veces cada 20 segundos y despedida) y se tipifica como <b>LLAMADA CORTADA / SIN AUDIO</b>.</p>
+    </div>
+
+    <div class="caso"><h3><i class="ph-bold ph-info"></i> Otros casos frecuentes</h3>
+        <ul>
+            <li><b>Compartir internet a la laptop:</b> indicaciones para activar el hotspot.</li>
+            <li><b>Mantenimiento:</b> a solicitud del usuario se hace y se le indica reiniciar el equipo.</li>
+            <li><b>Cambio de número, cesión de derechos, servicios adicionales:</b> la línea es de la empresa → con su administrador.</li>
+            <li><b>Activar SIM nueva con el mismo número (switcheo):</b> transferir a Corpovoz.</li>
+            <li><b>eSIM o entrega de SIM:</b> se ingresa comentario para el CAC; el usuario acude con identificación oficial vigente.</li>
+            <li><b>Pago, aclaración de factura o cancelación (BES):</b> transferir a CORPO *111.</li>
+            <li><b>Medios de pago:</b> app Mi Telcel, mitelcel.com, bancos y comercios autorizados.</li>
+        </ul>
+    </div>
+</section>
+
+<!-- =============================================================== -->
+<section id="smartwatch" data-icono="ph-watch" data-titulo="7. Smartwatch IoT">
+    <p class="eyebrow">Módulo 7</p>
+    <h1 class="titulo">SmartWatch IoT</h1>
+    <p>Permite usar el mismo número y el plan en un reloj compatible: hacer y recibir llamadas aunque el celular no esté cerca. Cuesta <b>$99 al mes</b> (IVA incluido) por cada reloj. Por promoción, los nuevos reciben 3 meses sin costo intercalados (meses 2, 4 y 6).</p>
+    <ul>
+        <li>Máximo <b>2 Apple Watch</b> o <b>1 Samsung</b> por cuenta.</li>
+        <li>Solo líneas pospago con plan <b>Telcel Plus Empresarial Abierto</b> (no Controlado ni Controlado VPN).</li>
+        <li>En corporativo la activación se gestiona con el <b>ejecutivo de cuenta</b>.</li>
+    </ul>
+    <h2>Los 9 pasos, en este orden</h2>
+    <ol class="lista-num">
+        <li>Pospago con plan Plus Empresarial <b>Abierto</b> (y que no esté en lista negra).</li>
+        <li>SIM versión <b>6.4 o superior</b> (en eSIM no se revisa).</li>
+        <li>Reloj compatible (Apple Watch Serie 3 en adelante GPS + Cellular; Samsung Galaxy Watch Active 2 o Ultra).</li>
+        <li>Celular con el <b>último sistema operativo</b> (iPhone XS o posterior con operador 59 o más; Samsung con Android 11+).</li>
+        <li>Quitar los servicios no compatibles con <b>VoLTE</b> (con autorización del usuario).</li>
+        <li>El ejecutivo lo ingresa a la <b>lista blanca</b> SmartWatch IoT (tarda 2 horas).</li>
+        <li>Activar <b>VoLTE</b> desde SIAC3 (con el IMEI del celular que se vinculará).</li>
+        <li>Revisar que <b>VoWiFi</b> esté activo (se activa solo con VoLTE).</li>
+        <li>Apple: tener el número a 10 dígitos y la <b>contraseña de Mi Telcel</b> (si la línea es nueva o migrada, esperar 24 h).</li>
+    </ol>
+    <p>Cada movimiento se envía uno por uno y se espera a que quede exitoso ("EX") antes del siguiente. La activación del reloj la hace el usuario en la app Watch del iPhone. Si el celular tiene dos líneas, solo deja encendida la línea donde se activará y al terminar enciende la otra.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="roaming" data-icono="ph-airplane-tilt" data-titulo="8. Roaming">
+    <p class="eyebrow">Módulo 8</p>
+    <h1 class="titulo">Roaming internacional</h1>
+    <ul>
+        <li>Para viajar: el equipo debe tener <b>VoLTE y roaming activados</b>. Valida que la línea tenga Sin Frontera y VoWiFi.</li>
+        <li>En EE. UU. se conecta al operador disponible (T-Mobile).</li>
+        <li><b>Falla de roaming</b> (no tiene servicio fuera del país): valida línea activa, con datos y bien aprovisionada; si todo está bien, <b>transfiere a Roaming</b>.</li>
+    </ul>
+    <h2>Paquetes de datos</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Cobertura</th><th>Paquete</th><th>Vigencia</th><th>Precio</th></tr></thead>
+        <tbody>
+            <tr><td rowspan="5">América Latina, Europa y Países Preferentes</td><td>Diario Viajero 1 GB</td><td>Por día</td><td>$99</td></tr>
+            <tr><td>Viajero 3 GB + WA</td><td>7 días</td><td>$299</td></tr>
+            <tr><td>Viajero 7 GB + WA</td><td>15 días</td><td>$599</td></tr>
+            <tr><td>Viajero 15 GB + WA</td><td>20 días</td><td>$949</td></tr>
+            <tr><td>Viajero 30 GB + WA</td><td>30 días</td><td>$1,749</td></tr>
+            <tr><td rowspan="4">Países Preferentes A</td><td>500 MB + WA</td><td>7 días</td><td>$499</td></tr>
+            <tr><td>1 GB + WA</td><td>15 días</td><td>$699</td></tr>
+            <tr><td>3 GB + WA</td><td>20 días</td><td>$949</td></tr>
+            <tr><td>8 GB + WA</td><td>30 días</td><td>$1,499</td></tr>
+            <tr><td rowspan="3">Países Preferentes B</td><td>200 MB</td><td>15 días</td><td>$949</td></tr>
+            <tr><td>400 MB</td><td>20 días</td><td>$1,499</td></tr>
+            <tr><td>1 GB</td><td>30 días</td><td>$3,000</td></tr>
+            <tr><td>Resto del mundo</td><td>20 MB</td><td>30 días</td><td>$6,000</td></tr>
+            <tr><td>Marítima / Aérea</td><td>5 MB</td><td>30 días</td><td>$1,875</td></tr>
+        </tbody>
+    </table></div>
+    <h2>Voz</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Paquete</th><th>Cobertura</th><th>Precio</th></tr></thead>
+        <tbody>
+            <tr><td>25 minutos (30 días)</td><td>EUA, Canadá y LATAM</td><td>$65</td></tr>
+            <tr><td>45 minutos (30 días)</td><td>EUA, Canadá y LATAM</td><td>$99</td></tr>
+            <tr><td>Viajero Ejecutivo 60 min + 10 SMS (ciclo)</td><td>EUA, Canadá y LATAM</td><td>$115</td></tr>
+            <tr><td>Larga Distancia Mundial 100 min + 20 SMS</td><td>90 países desde México</td><td>$199</td></tr>
+        </tbody>
+    </table></div>
+    <p class="muted">Tarifas de octubre 2026. Para ver a qué zona pertenece un país, consulta la matriz de roaming completa.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="transferencias" data-icono="ph-arrows-left-right" data-titulo="9. Transferencias">
+    <p class="eyebrow">Módulo 9</p>
+    <h1 class="titulo">A dónde se transfiere cada cosa</h1>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Caso</th><th>Área</th></tr></thead>
+        <tbody>
+            <tr><td>Internet empresa</td><td>Help Desk Datos</td></tr>
+            <tr><td>Corporativa: no es soporte técnico</td><td>Corpovoz</td></tr>
+            <tr><td>Corporativa: posible falla por zona</td><td>Corpovoz</td></tr>
+            <tr><td>Corporativa: posible falla de aprovisionamiento</td><td>Corpovoz (en ciego)</td></tr>
+            <tr><td>Corporativa: el sistema no permite activar paquete</td><td>Corpovoz</td></tr>
+            <tr><td>Activar SIM nueva con el mismo número</td><td>Corpovoz</td></tr>
+            <tr><td>Corporativa sin NISI para suspender · Atención Avanzada · Kenmar</td><td>Corpovoz</td></tr>
+            <tr><td>Pago, aclaración de factura, cancelación, suspendida (línea BES)</td><td>CORPO *111</td></tr>
+            <tr><td>Internet en Casa R9: no es soporte (pago, aclaración, cancelación)</td><td>Pospago</td></tr>
+            <tr><td>Internet en Casa pospago que no queda</td><td>Pospago (pedir que contacten a MSW)</td></tr>
+            <tr><td>Internet en Casa prepago que no queda</td><td>Prepago (pedir que contacten a MSW)</td></tr>
+            <tr><td>Internet en Casa de otra región</td><td>Regional de su región</td></tr>
+            <tr><td>Portabilidad, Paguitos, ICCID no coincide</td><td>Prepago</td></tr>
+            <tr><td>Falla de roaming</td><td>Roaming</td></tr>
+            <tr><td>Línea suspendida de otra región (interregional)</td><td>Área administrativa interregional</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2>Marcaciones</h2>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Área</th><th>Desde Telcel</th><th>Touchpoint</th></tr></thead>
+        <tbody>
+            <tr><td>Prepago</td><td>*264</td><td>3393 / 0052</td></tr>
+            <tr><td>Pospago</td><td>*111</td><td>0050</td></tr>
+            <tr><td>Corpovoz</td><td>*2679</td><td>3350</td></tr>
+            <tr><td>Roaming</td><td>*500</td><td>3382</td></tr>
+            <tr><td>Mini Switch</td><td>*0070</td><td>3355</td></tr>
+            <tr><td>Help Desk</td><td>—</td><td>3347</td></tr>
+            <tr><td>Cobranza</td><td>Misma línea</td><td>3311 / 3336</td></tr>
+        </tbody>
+    </table></div>
+    <div class="tabla-wrap"><table class="table">
+        <thead><tr><th>Región</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>R5</th><th>R6</th><th>R7</th><th>R8</th><th>R9</th></tr></thead>
+        <tbody>
+            <tr><td>Regional (Touchpoint)</td><td>9911</td><td>9921</td><td>9931</td><td>9941</td><td>9951</td><td>9961</td><td>9971</td><td>9981</td><td>0049</td></tr>
+            <tr><td>Prepago regional</td><td>9912</td><td>9922</td><td>9932</td><td>9942</td><td>9952</td><td>9962</td><td>9972</td><td>9982</td><td>9992</td></tr>
+        </tbody>
+    </table></div>
+    <p class="muted">Si alguna marcación cambia, la referencia oficial es la pestaña DIRECTORIO del documento OMT.</p>
+</section>
+
+<!-- =============================================================== -->
+<section id="bitacora" data-icono="ph-notebook" data-titulo="10. Bitácora y Neko">
+    <p class="eyebrow">Módulo 10</p>
+    <h1 class="titulo">Bitácora y Neko</h1>
+    <ul>
+        <li><b>Neko Captura</b> es el sistema de tipificación: <b>toda llamada</b> se registra ahí. Neko exige la categoría exacta o no guarda el ticket.</li>
+        <li>Además, cada asesor lleva su <b>bitácora</b> en LibreOffice: una fila por llamada.</li>
+        <li>El archivo se guarda en <code>AGENTES\&lt;TU NOMBRE&gt;\BITACORA 2026\</code> con el nombre <code>BITACORA &lt;MES&gt; 2026.ods</code>. Uno nuevo cada mes.</li>
+        <li>Columnas: Fecha · Ticket Neko · Número Touchpoint · Número afectado · Cliente · Motivo principal · Paquete vendido · Comentarios.</li>
+        <li>El <b>motivo</b> y el <b>paquete</b> se eligen de la lista, <b>no se escriben a mano</b>. Solo el supervisor cambia esas listas.</li>
+        <li>Si activaste un paquete, <b>el Ticket Neko y el Paquete son obligatorios</b>: con eso se paga tu SVA.</li>
+        <li>No cambies el nombre de la hoja BITÁCORA ni los títulos de la fila 2.</li>
+    </ul>
+    <h2>Cómo se escribe el comentario</h2>
+    <p>Lo que pidió el usuario → validación (DATOS OK, NISI) → estatus de la línea → lo que hiciste → resultado → US OK → tu firma.</p>
+    <div class="script"><span>Ejemplo</span>INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA CON DATOS, SIN RESTRICCIONES, SE REALIZA REINICIO DE EQUIPO Y BORRADO DE VLR. SE REALIZAN PRUEBAS DE NAVEGACION EXITOSAS, US OK // (TU NOMBRE) FUSION CORPODATOS</div>
+    <div class="alerta"><i class="ph-bold ph-warning"></i><div>Las plantillas viejas que dicen "SE REALIZA TT" o "ENLACE A MINISWITCH" <b>ya no aplican</b>. OMT no levanta TT ni contacta a MSW.</div></div>
+
+    <h2>Comentarios oficiales</h2>
+    <p>Todos usan estos mismos textos. Solo cambias lo que va entre paréntesis y tu nombre al final. Toca un comentario para copiarlo.</p>
+    <div id="plantillas"></div>
+</section>
+
+<!-- =============================================================== -->
+<section id="glosario" data-icono="ph-book-open" data-titulo="11. Glosario">
+    <p class="eyebrow">Módulo 11</p>
+    <h1 class="titulo">Glosario</h1>
+    <dl class="glosario">
+        <dt>BES / BES 360</dt><dd>Sistema para ver información detallada de la línea y hacer movimientos (ofertas suplementarias, paquetes, reseteos).</dd>
+        <dt>PAC</dt><dd>Portal de Atención a Clientes. Información general de la línea.</dd>
+        <dt>M2K (Mobile 2000)</dt><dd>Sistema legado de líneas.</dd>
+        <dt>OSSQUERY</dt><dd>Herramienta de soporte técnico: borrado de VLR, detach y problemas con SMS.</dd>
+        <dt>SMART</dt><dd>Directorio empresarial: ejecutivos de cuenta y claves NISI.</dd>
+        <dt>Touchpoint</dt><dd>Sistema de telefonía: recibir y transferir llamadas, estados de pausa.</dd>
+        <dt>Neko Captura</dt><dd>Sistema de tipificación y tickets internos.</dd>
+        <dt>Integrador / TANGO</dt><dd>Sistema viejo, ya obsoleto.</dd>
+        <dt>VLR</dt><dd>Registro de la línea en la red. "Borrar VLR" obliga a la línea a registrarse de nuevo; se hace junto con el reinicio del equipo.</dd>
+        <dt>NISI</dt><dd>Clave de seguridad de las líneas corporativas.</dd>
+        <dt>PUJ</dt><dd>Política de Uso Justo: GB a máxima velocidad; después navega lento.</dd>
+        <dt>MDC25</dt><dd>Paquete Más Datos para tu Casa: 25 GB por $100.</dd>
+        <dt>GEOLK</dt><dd>Producto de geolocalización del módem; se habilita al registrar la ubicación.</dd>
+        <dt>BLINT</dt><dd>Bloqueo de internet en la línea.</dd>
+        <dt>ROEX</dt><dd>Suspensión por robo o extravío.</dd>
+        <dt>SP / EM</dt><dd>Línea suspendida / línea enrutada a mensaje.</dd>
+        <dt>ICCID / IMEI</dt><dd>Número de la SIM / número del equipo.</dd>
+        <dt>INTEC</dt><dd>Internet en tu Casa.</dd>
+        <dt>MSW</dt><dd>Miniswitch: soporte de pospago y prepago que levanta TT. OMT no lo contacta directamente.</dd>
+        <dt>TT</dt><dd>Trouble Ticket (reporte de falla).</dd>
+        <dt>Corpovoz</dt><dd>Área administrativa de corporativo.</dd>
+        <dt>Help Desk Datos</dt><dd>Soporte de internet empresa.</dd>
+        <dt>AHT</dt><dd>Tiempo promedio de atención por llamada. Ideal: 8 minutos.</dd>
+        <dt>NPS</dt><dd>Encuesta de satisfacción del cliente.</dd>
+        <dt>SVA</dt><dd>Servicios de valor agregado: paquetes y servicios que el cliente pide activar.</dd>
+    </dl>
+</section>
+
+        <p class="pie">Manual OMT 2027 · Si ves algo que ya cambió o está mal, avísale a tu supervisor.</p>
+        </main>
+    </div>
+</div>
+
+<script type="module">
+    import { protegerPagina, nombreVisible, salir } from './comun.js';
+
+    // ===== Comentarios oficiales (los mismos para todos) =====
+    const PLANTILLAS = [
+        ['Corporativa', 'NO NAVEGA', 'INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA CON DATOS, SIN RESTRICCIONES, SE REALIZA REINICIO DE EQUIPO Y BORRADO DE VLR. SE REALIZAN PRUEBAS DE NAVEGACION EXITOSAS, US OK'],
+        ['Corporativa', 'NO NAVEGA PENDIENTE', 'INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA CON DATOS, SIN RESTRICCIONES, SE REALIZA REINICIO DE EQUIPO Y BORRADO DE VLR. US VALIDARA NAVEGACION MAS TARDE, US OK'],
+        ['Corporativa', 'NO NAVEGA US FINAL', 'INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA CON DATOS, SIN RESTRICCIONES, SE REALIZA BORRADO DE VLR, SE INDICA QUE EL US FINAL REINICIE EL EQUIPO Y PRENDA SUS DATOS MOVILES, SI PERSISTE VOLVERA A COMUNICARSE, US OK'],
+        ['Corporativa', 'POSIBLE FALLA DE ZONA', 'INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA CON DATOS, SIN RESTRICCIONES, SE REALIZA BORRADO DE VLR Y REINICIO DE EQUIPO, PRUEBAS SIN EXITO, POSIBLE FALLA DE ZONA, SE TRANSFIERE A CORPOVOZ PARA SU APOYO, US OK'],
+        ['Corporativa', 'POSIBLE FALLA DE APROVISIONAMIENTO', 'INDICA NO PUEDE NAVEGAR, DATOS OK, NISI, LINEA ACTIVA, SE DETECTA POSIBLE FALLA DE APROVISIONAMIENTO, SE TRANSFIERE A CORPOVOZ EN CIEGO, US OK'],
+        ['Corporativa', 'SIN DATOS', 'DATOS OK, NISI NO, MENCIONA NO PUEDE NAVEGAR, LINEA SIN DATOS, SE BRINDA BOLSA MENSUAL, FECHA DE RENOVACION Y MEDIOS PARA ACTIVACION DE PAQUETE, US OK'],
+        ['Corporativa', 'MEGAS DISPONIBLES', 'SOLICITA SABER CUANTOS MEGAS TIENE DISPONIBLES, DATOS OK, NO NISI, LINEA ACTIVA CON DATOS, SE INFORMA BOLSA MENSUAL Y FECHA DE RENOVACION, US OK'],
+        ['Corporativa', 'ACTIVACION DE PAQUETE', 'DESEA ACTIVAR PAQUETE ADICIONAL, DATOS OK, NISI OK, LINEA ACTIVA SIN DATOS, SE ACTIVA 1 PAQUETE DE (PRECIO) CON (GB) CON CARGO A SU SIGUIENTE FACTURA, US OK'],
+        ['Corporativa', 'BLOQUEO DE INTERNET (SIN NISI)', 'MENCIONA NO PUEDE NAVEGAR, DATOS OK, NO NISI, LINEA CON BLINT, SE BRINDA FECHA DE RENOVACION Y BOLSA MENSUAL, SE INDICA VALIDARLO CON ADMON DE SU EMPRESA PARA POSIBLE DESBLOQUEO, US OK'],
+        ['Corporativa', 'RETIRO DE BLINT', 'SOLICITA RETIRAR BLOQUEO DE INTERNET, DATOS OK, NISI OK, SE RETIRA BLOQUEO DE INTERNET, SE INDICA QUE EL US FINAL REINICIE EL EQUIPO, US OK'],
+        ['Corporativa', 'LINEA SP SUSPENDIDA', 'MENCIONA NO TIENE SERVICIO, DATOS OK, NO NISI, LINEA SP SUSPENDIDA, SE INDICA SE COMUNIQUE CON EL ADMON DE SU EMPRESA PARA SU APOYO, US OK'],
+        ['Corporativa', 'LINEA EM ENRUTADO', 'MENCIONA NO TIENE SERVICIO, DATOS OK, NO NISI, LINEA STATUS EM ENRUTADO A MENSAJE, SE INDICA COMUNICACION CON EL ADMON DE SU EMPRESA, US OK'],
+        ['Corporativa', 'ROEX SUSPENSION CORPO', 'SOLICITA APOYO PARA SUSPENDER SU LINEA POR ROEX, DATOS OK, NISI OK, LINEA ACTIVA, EJECUTIVO (NOMBRE) DA VO.BO, SE PROPORCIONA CLAVE DE SUSP (CLAVE), SE INDICA QUE RENTA Y SERVICIOS SIGUEN FACTURANDO, PARA RECUPERAR SIM ACERCARSE CON EL ADMON DE SU EMPRESA, US OK'],
+        ['Corporativa', 'PAGO / ACLARACION / CANCELACION', 'SOLICITA (PAGO / ACLARACION DE FACTURA / CANCELACION), DATOS OK, LINEA BES ACTIVA, SE TRANSFIERE A CORPO*111 PARA SU APOYO, US OK'],
+        ['Corporativa', 'NO DATOS DE SEGURIDAD', 'SOLICITA INFORMACION DE LA LINEA, NO PROPORCIONA DATOS DE SEGURIDAD, SE LE PIDE VALIDAR DATOS CON SU ADMON, US OK'],
+        ['Internet en Casa', 'NO NAVEGA', 'MENCIONA QUE NO TIENE INTERNET, SE VALIDAN DATOS, LINEA R9 ACTIVA, SE REALIZA BORRADO DE VLR Y RESETEO DE UBICACION, SE REALIZAN PRUEBAS EXITOSAS DE NAVEGACION, US OK'],
+        ['Internet en Casa', 'CAMBIO NO RECONOCIDO (SIN COSTO)', 'REPORTA MENSAJE DE CAMBIO DE UBICACION Y NO MOVIO SU MODEM, DATOS OK, SE REALIZA RESETEO DE UBICACION / CELDAS SIN COSTO, SE GENERA GEOLK, SE REALIZAN PRUEBAS EXITOSAS, US OK'],
+        ['Internet en Casa', 'CAMBIO DE UBICACION CON COSTO', 'SOLICITA CAMBIO DE UBICACION DEL MODEM, DATOS OK, LINEA ACTIVA, SE INFORMA COSTO DE $100.00, US ACEPTA CARGO A FACTURA, SE REALIZA ALTA DE REGISTRO, SE GENERA GEOLK, SE REALIZAN PRUEBAS EXITOSAS, US OK'],
+        ['Internet en Casa', 'PUJ (LENTITUD)', 'REPORTA LENTITUD EN SU SERVICIO, DATOS OK, LINEA ACTIVA, SE VALIDA LINEA EN PUJ, SE INDICA VELOCIDAD REDUCIDA HASTA SU FECHA DE CORTE Y SE OFRECE PAQUETE MAS DATOS PARA TU CASA 25 GB POR $100, US (ACEPTA / LO VALIDARA), US OK'],
+        ['Internet en Casa', 'MDC25 (25 GB)', 'SOLICITA ACTIVACION DE PQT MAS DATOS PARA TU CASA, DATOS OK, LINEA ACTIVA, SE ACTIVA PQT DE 25 GB CON COSTO DE $100 EN SIGUIENTE FACTURA, US OK'],
+        ['Internet en Casa', 'CONFIGURACION INICIAL', 'SOLICITA APOYO PARA CONFIGURAR SU SERVICIO, DATOS OK, LINEA ACTIVA CON DATOS, SE GUIA REGISTRO EN PORTAL WWW.TELCEL.COM/WIFI DESDE SU DOMICILIO, SE GENERA GEOLK, SE REALIZAN PRUEBAS EXITOSAS, US OK'],
+        ['Internet en Casa', 'CAMBIO DE CONTRASEÑA WIFI', 'SOLICITA CAMBIAR LA CONTRASEÑA DE SU MODEM, DATOS OK, LINEA ACTIVA, SE INGRESA MEDIANTE IP A LA CONFIGURACION DEL MODEM, SE REALIZA CAMBIO DE CONTRASEÑA, SE REALIZAN PRUEBAS EXITOSAS, US OK'],
+        ['Internet en Casa', 'CONTRASEÑA MI TELCEL / PORTAL', 'SOLICITA APOYO PARA RECUPERAR CONTRASEÑA DEL PORTAL / MI TELCEL, DATOS OK, LINEA ACTIVA, SE REALIZA RESETEO DE REGISTRO Y SE GUIA NUEVO REGISTRO CON EXITO, US OK'],
+        ['Internet en Casa', 'LED ROJO / FALLA DE MODEM', 'INDICA NO PODER NAVEGAR CON LED EN ROJO, DATOS OK, LINEA ACTIVA CON DATOS, SE VALIDA ICCID OK, SE CAMBIA DE LUGAR Y SE RESETEA, SE REALIZA VLR Y RESETEO DE CELDAS, SIGUE EN ROJO, SIM SI TOMA SEÑAL EN CELULAR, SE INDICA LLEVAR MODEM A CAC PARA REVISION, US OK'],
+        ['Internet en Casa', 'SUSPENDIDO POR FALTA DE PAGO', 'MENCIONA QUE NO TIENE SERVICIO, SE VALIDAN DATOS, LINEA SUSPENDIDA POR FALTA DE PAGO, SE TRANSFIERE A POSPAGO PARA SU APOYO, US OK'],
+        ['Internet en Casa', 'NO QUEDA (POSPAGO / PREPAGO)', 'MENCIONA QUE NO TIENE INTERNET, DATOS OK, LINEA R9 ACTIVA, SE REALIZA VLR, RESETEO DE UBICACION Y PRUEBAS SIN EXITO, SE TRANSFIERE A (POSPAGO / PREPAGO) SOLICITANDO CONTACTO CON MSW PARA TT POR (MOTIVO), US OK'],
+        ['Internet en Casa', 'NO ESTA CERCA DEL MODEM', 'INDICA NO PODER NAVEGAR, DATOS OK, LINEA ACTIVA, US NO ESTA CERCA DEL MODEM, SE OFRECE REGRESAR LLAMADA A LAS (HORA) PARA PRUEBAS BASICAS, US OK'],
+        ['Internet en Casa', 'OTRA REGION', 'SE COMUNICA PARA REPORTAR SU INTERNET EN CASA, LINEA DE (REGION), SE TRANSFIERE A SU REGION, US OK'],
+        ['General', 'LLAMADA CORTADA / SIN AUDIO', 'SE APLICA SCRIPT DE RECEPCION EN 2 OCASIONES SIN RESPUESTA, SE FINALIZA LLAMADA POR FALTA DE AUDIO'],
+        ['General', 'FALLA DE ROAMING', 'SE COMUNICA PORQUE NO TIENE SERVICIO FUERA DEL PAIS, DATOS OK, LINEA ACTIVA CON DATOS, APROVISIONADA CON SIN FRONTERA, VOLTE Y SERVICIOS OK, SE TRANSFIERE A ROAMING PARA SU APOYO, US OK'],
+        ['General', 'SMARTWATCH IOT', 'SOLICITA ACTIVACION DE SMARTWATCH IOT, DATOS OK, NISI, LINEA ABIERTA, SIM 6.4 OK, LISTA BLANCA OK, VOLTE Y VOWIFI OK, SO ACTUALIZADO, CONTRASEÑA MI TELCEL OK, SE INFORMA COSTO DE $99 MENSUALES, SE REALIZAN PRUEBAS OK, US OK']
+    ];
+    function pintarPlantillas(a) {
+        const firma = ' // ' + (nombreVisible(a) || '(TU NOMBRE)').toUpperCase() + ' FUSION CORPODATOS';
+        const caja = document.getElementById('plantillas');
+        let grupo = '';
+        caja.innerHTML = PLANTILLAS.map(([g, t, c]) => {
+            const h = g !== grupo ? `<h3 class="!mt-5">${g}</h3>` : '';
+            grupo = g;
+            return h + `<button class="script w-full text-left copiar" data-txt="${(c + firma).replace(/"/g, '&quot;')}"><span>${t} <i class="ph-bold ph-copy"></i></span>${c}${firma}</button>`;
+        }).join('');
+        caja.querySelectorAll('.copiar').forEach(b => b.onclick = async () => {
+            try { await navigator.clipboard.writeText(b.dataset.txt); const s = b.querySelector('span'); const o = s.innerHTML; s.innerHTML = '¡Copiado! <i class="ph-bold ph-check"></i>'; setTimeout(() => s.innerHTML = o, 1200); } catch (e) {}
+        });
+    }
+
+    protegerPagina((a) => {
+        document.getElementById('app').classList.remove('hidden');
+        document.getElementById('quien').textContent = nombreVisible(a);
+        document.getElementById('btn-salir').onclick = salir;
+        pintarPlantillas(a);
+        armarIndice();
+    }, { titulo: 'Manual OMT 2027', subtitulo: 'Entra con tu ID de asesor para ver el manual.' });
+
+    function armarIndice() {
+        const nav = document.getElementById('indice');
+        const secciones = [...document.querySelectorAll('main section')];
+        nav.innerHTML = `
+            <div class="buscador">
+                <i class="ph-bold ph-magnifying-glass"></i>
+                <input id="buscar" class="input !h-9 !pl-9 !text-[13px]" placeholder="Buscar en el manual…" autocomplete="off">
+            </div>
+            <div id="resultados" class="hidden"></div>
+            <div id="lista-mod">` +
+            secciones.map(s => `<a class="nav-item" href="#${s.id}" data-id="${s.id}"><i class="ph-bold ${s.dataset.icono}"></i><span>${s.dataset.titulo}</span></a>`).join('') +
+            `</div>`;
+
+        nav.addEventListener('click', (e) => { if (e.target.closest('a')) document.body.classList.remove('menu-abierto'); });
+
+        // Resalta el módulo que estás leyendo
+        const links = Object.fromEntries([...nav.querySelectorAll('a[data-id]')].map(a => [a.dataset.id, a]));
+        const obs = new IntersectionObserver((ents) => {
+            ents.forEach(en => { if (en.isIntersecting) { Object.values(links).forEach(l => l.classList.remove('activo')); links[en.target.id]?.classList.add('activo'); } });
+        }, { rootMargin: '-30% 0px -65% 0px' });
+        secciones.forEach(s => obs.observe(s));
+
+        // Buscador: encuentra párrafos con la palabra y te lleva a ellos
+        const input = document.getElementById('buscar');
+        const res = document.getElementById('resultados');
+        const bloques = [...document.querySelectorAll('main p, main li, main td, main dd, main dt, main h2, main h3, main .script')];
+        const sinAcentos = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        input.addEventListener('input', () => {
+            const q = sinAcentos(input.value.trim());
+            document.querySelectorAll('.hallazgo').forEach(el => el.classList.remove('hallazgo'));
+            if (q.length < 3) { res.classList.add('hidden'); return; }
+            const hits = bloques.filter(b => sinAcentos(b.textContent).includes(q)).slice(0, 12);
+            res.classList.remove('hidden');
+            res.innerHTML = hits.length ? hits.map((b, i) => {
+                const sec = b.closest('section');
+                const t = b.textContent.replace(/\s+/g, ' ').trim();
+                const k = sinAcentos(t).indexOf(q);
+                const frag = t.slice(Math.max(0, k - 30), k + 60);
+                return `<button class="hit" data-i="${i}"><span class="subtle text-[11px]">${sec.dataset.titulo}</span><span>…${frag}…</span></button>`;
+            }).join('') : '<p class="subtle text-[13px] px-3 py-2">Sin resultados.</p>';
+            res.querySelectorAll('.hit').forEach(btn => btn.onclick = () => {
+                const b = hits[+btn.dataset.i];
+                b.classList.add('hallazgo');
+                b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.body.classList.remove('menu-abierto');
+            });
+        });
+    }
+</script>
+</body>
+</html>

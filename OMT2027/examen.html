@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Examen de la semana · OMT 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css">
+    <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<div id="app" class="hidden">
+    <header class="topbar sticky top-0 z-30 !px-4 md:!px-8" style="background: var(--surface)">
+        <div class="flex items-center gap-3 min-w-0">
+            <a href="./" class="btn btn-ghost btn-icon btn-sm" title="Volver al manual"><i class="ph-bold ph-arrow-left"></i></a>
+            <div class="logo"><i class="ph-bold ph-exam text-lg"></i></div>
+            <div class="min-w-0">
+                <p class="text-[15px] font-semibold leading-tight text-1">Examen de la semana</p>
+                <p class="text-[12px] subtle leading-tight" id="sub">OMT 2027</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="reloj" class="chip chip-neutral tnum hidden"><i class="ph-bold ph-timer"></i><span>15:00</span></span>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="toggleTheme()" aria-label="Tema"><i data-theme-icon class="ph-bold ph-moon"></i></button>
+        </div>
+    </header>
+
+    <div class="ex-wrap">
+        <!-- Portada -->
+        <div id="v-portada" class="card card-pad fade-in">
+            <p class="eyebrow" id="p-semana"></p>
+            <h1 class="titulo !mt-1" id="p-titulo"></h1>
+            <p class="muted" id="p-temas"></p>
+            <div class="grid grid-cols-3 gap-3 my-5">
+                <div class="surface-2 rounded-xl p-3 text-center"><p class="eyebrow">Preguntas</p><p class="text-2xl font-bold text-1" id="p-n"></p></div>
+                <div class="surface-2 rounded-xl p-3 text-center"><p class="eyebrow">Tiempo</p><p class="text-2xl font-bold text-1" id="p-min"></p></div>
+                <div class="surface-2 rounded-xl p-3 text-center"><p class="eyebrow">Para aprobar</p><p class="text-2xl font-bold text-1" id="p-apr"></p></div>
+            </div>
+            <ul class="text-[14px] muted list-disc pl-5 space-y-1 mb-5">
+                <li><b class="text-1">El primer intento es el que cuenta.</b> Si lo repites, queda como práctica.</li>
+                <li>Al terminar el tiempo, el examen se entrega solo con lo que hayas contestado.</li>
+                <li>Si sales de la página a la mitad, el intento se pierde.</li>
+                <li>Al final ves tus errores con la explicación.</li>
+            </ul>
+            <div id="p-previo" class="hidden mb-4"></div>
+            <button id="btn-empezar" class="btn btn-primary btn-lg w-full">Empezar <i class="ph-bold ph-play"></i></button>
+            <a href="./" class="btn btn-ghost w-full mt-2">Repasar el manual primero</a>
+        </div>
+
+        <!-- Pregunta -->
+        <div id="v-pregunta" class="hidden">
+            <div class="flex items-center justify-between mb-2 text-[13px] subtle"><span id="q-num"></span><span id="q-mod"></span></div>
+            <div class="progress mb-5"><div id="q-barra" style="width:0%"></div></div>
+            <div class="card card-pad fade-in" id="q-card">
+                <h2 class="text-[18px] font-semibold text-1 leading-snug mb-5" id="q-texto"></h2>
+                <div class="flex flex-col gap-2.5" id="q-opciones"></div>
+            </div>
+            <div class="flex justify-between gap-2 mt-4">
+                <button id="btn-ant" class="btn btn-secondary"><i class="ph-bold ph-arrow-left"></i> Anterior</button>
+                <button id="btn-sig" class="btn btn-primary">Siguiente <i class="ph-bold ph-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Resultado -->
+        <div id="v-resultado" class="hidden">
+            <div class="card card-pad text-center fade-in" id="r-card">
+                <div class="logo logo-lg mx-auto mb-3" id="r-icono"></div>
+                <p class="eyebrow" id="r-eyebrow"></p>
+                <p class="text-[52px] font-extrabold text-1 leading-none my-2 tnum" id="r-cal"></p>
+                <p class="muted" id="r-detalle"></p>
+                <p class="text-[13px] mt-3" id="r-guardado"></p>
+            </div>
+            <h2 class="text-[17px] font-bold text-1 mt-8 mb-3">Revisión</h2>
+            <div id="r-lista" class="flex flex-col gap-3"></div>
+            <div class="flex gap-2 mt-6">
+                <a href="./" class="btn btn-secondary flex-1"><i class="ph-bold ph-book-open"></i> Ir al manual</a>
+                <button class="btn btn-primary flex-1" onclick="location.reload()"><i class="ph-bold ph-arrow-clockwise"></i> Practicar otra vez</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { db, protegerPagina, nombreVisible, fechaISO, mezclar, COLECCION_EXAMENES } from './comun.js';
+    import { PREGUNTAS, MODULOS, CONFIG, examenDeLaSemana } from './preguntas.js';
+    import { collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+    let asesor = null, examen = null, lista = [], resp = [], idx = 0, fin = 0, timer = null, inicio = 0, intento = 1, terminado = false;
+
+    protegerPagina(async (a) => {
+        asesor = a;
+        $('app').classList.remove('hidden');
+        examen = examenDeLaSemana(fechaISO());
+        $('sub').textContent = nombreVisible(a);
+        $('p-semana').textContent = examen.semana ? `Semana ${examen.semana} · desde el lunes ${examen.lunes}` : 'Antes de enero 2027';
+        $('p-titulo').textContent = examen.titulo;
+        $('p-temas').textContent = 'Temas: ' + examen.modulos.map(m => MODULOS[m]).join(', ') + (examen.repaso ? ' + repaso de lo anterior.' : '.');
+        $('p-n').textContent = examen.preguntas;
+        $('p-min').textContent = CONFIG.minutos + ' min';
+        $('p-apr').textContent = CONFIG.aprobatoria;
+        await revisarPrevios();
+        $('btn-empezar').onclick = empezar;
+    }, { titulo: 'Examen OMT', subtitulo: 'Entra con tu ID de asesor para presentar el examen.' });
+
+    const llaveLocal = () => `omt2027_${examen.id}_${asesor.id}`;
+
+    async function revisarPrevios() {
+        let previos = [];
+        try {
+            const q = query(collection(db, COLECCION_EXAMENES), where('asesorId', '==', String(asesor.id)), where('examenId', '==', examen.id));
+            const s = await getDocs(q);
+            s.forEach(d => previos.push(d.data()));
+        } catch (e) {
+            try { previos = JSON.parse(localStorage.getItem(llaveLocal())) || []; } catch (x) {}
+        }
+        intento = previos.length + 1;
+        if (previos.length) {
+            const oficial = previos.find(p => p.intento === 1) || previos[0];
+            const box = $('p-previo');
+            box.className = 'chip ' + (oficial.aprobado ? 'chip-ok' : 'chip-danger') + ' !h-auto !py-3 !px-3 !rounded-[10px] w-full !text-[13.5px] mb-4';
+            box.innerHTML = `<i class="ph-bold ${oficial.aprobado ? 'ph-check-circle' : 'ph-x-circle'}"></i> Ya presentaste este examen: tu calificación oficial es <b>&nbsp;${oficial.calificacion}</b>. Lo que hagas ahora es práctica (intento ${intento}).`;
+            $('btn-empezar').innerHTML = 'Practicar <i class="ph-bold ph-play"></i>';
+        }
+    }
+
+    function armarExamen() {
+        const delTema = mezclar(PREGUNTAS.filter(p => examen.modulos.includes(p.m)));
+        const otros = mezclar(PREGUNTAS.filter(p => !examen.modulos.includes(p.m)));
+        const nTema = Math.min(delTema.length, examen.preguntas - examen.repaso);
+        let sel = delTema.slice(0, nTema).concat(otros.slice(0, examen.preguntas - nTema));
+        sel = mezclar(sel).map(p => {
+            const ops = mezclar(p.o.map((t, i) => ({ t, ok: i === 0 })));
+            return { ...p, ops, correcta: ops.findIndex(o => o.ok) };
+        });
+        return sel;
+    }
+
+    function empezar() {
+        lista = armarExamen();
+        resp = new Array(lista.length).fill(null);
+        idx = 0; inicio = Date.now(); fin = inicio + CONFIG.minutos * 60000;
+        $('v-portada').classList.add('hidden');
+        $('v-pregunta').classList.remove('hidden');
+        $('reloj').classList.remove('hidden');
+        timer = setInterval(tic, 500); tic();
+        window.addEventListener('beforeunload', avisoSalida);
+        $('btn-ant').onclick = () => { if (idx > 0) { idx--; pintar(); } };
+        $('btn-sig').onclick = () => {
+            if (idx < lista.length - 1) { idx++; pintar(); return; }
+            const faltan = resp.filter(r => r === null).length;
+            if (faltan && !confirmarEntrega(faltan)) return;
+            entregar();
+        };
+        pintar();
+    }
+
+    // Confirmación sin ventanas del navegador: el botón cambia a "Entregar de todos modos"
+    let confirmo = false;
+    function confirmarEntrega(faltan) {
+        if (confirmo) return true;
+        confirmo = true;
+        $('btn-sig').innerHTML = `Te faltan ${faltan}. Entregar así <i class="ph-bold ph-paper-plane-tilt"></i>`;
+        $('btn-sig').classList.replace('btn-primary', 'btn-danger');
+        return false;
+    }
+
+    function avisoSalida(e) { if (!terminado) { e.preventDefault(); e.returnValue = ''; } }
+
+    function tic() {
+        const r = Math.max(0, fin - Date.now());
+        const m = Math.floor(r / 60000), s = Math.floor((r % 60000) / 1000);
+        $('reloj').querySelector('span').textContent = `${m}:${String(s).padStart(2, '0')}`;
+        $('reloj').className = 'chip tnum ' + (r < 120000 ? 'chip-danger' : 'chip-neutral');
+        if (r <= 0) entregar();
+    }
+
+    function pintar() {
+        const q = lista[idx];
+        $('q-num').textContent = `Pregunta ${idx + 1} de ${lista.length}`;
+        $('q-mod').textContent = MODULOS[q.m];
+        $('q-barra').style.width = ((resp.filter(r => r !== null).length) / lista.length * 100) + '%';
+        $('q-texto').textContent = q.p;
+        $('q-opciones').innerHTML = q.ops.map((o, i) =>
+            `<button class="opcion ${resp[idx] === i ? 'elegida' : ''}" data-i="${i}"><span class="letra">${'ABCD'[i]}</span><span>${o.t}</span></button>`).join('');
+        $('q-opciones').querySelectorAll('.opcion').forEach(b => b.onclick = () => {
+            resp[idx] = +b.dataset.i; confirmo = false;
+            $('btn-sig').classList.replace('btn-danger', 'btn-primary');
+            pintar();
+            if (idx < lista.length - 1) setTimeout(() => { idx++; pintar(); }, 220);
+        });
+        $('btn-ant').disabled = idx === 0;
+        if (!confirmo) $('btn-sig').innerHTML = idx === lista.length - 1 ? 'Entregar <i class="ph-bold ph-paper-plane-tilt"></i>' : 'Siguiente <i class="ph-bold ph-arrow-right"></i>';
+    }
+
+    async function entregar() {
+        if (terminado) return;
+        terminado = true;
+        clearInterval(timer);
+        window.removeEventListener('beforeunload', avisoSalida);
+        $('reloj').classList.add('hidden');
+
+        const aciertos = lista.reduce((n, q, i) => n + (resp[i] === q.correcta ? 1 : 0), 0);
+        const cal = Math.round(aciertos / lista.length * 100);
+        const aprobado = cal >= CONFIG.aprobatoria;
+        const oficial = intento === 1;
+
+        $('v-pregunta').classList.add('hidden');
+        $('v-resultado').classList.remove('hidden');
+        $('r-icono').innerHTML = `<i class="ph-bold ${aprobado ? 'ph-check' : 'ph-x'}"></i>`;
+        $('r-icono').style.background = aprobado ? 'var(--ok)' : 'var(--danger)';
+        $('r-eyebrow').textContent = (aprobado ? 'Aprobado' : 'No aprobado') + (oficial ? ' · calificación oficial' : ' · práctica');
+        $('r-cal').textContent = cal;
+        $('r-detalle').textContent = `${aciertos} de ${lista.length} correctas · mínimo ${CONFIG.aprobatoria} para aprobar`;
+
+        $('r-lista').innerHTML = lista.map((q, i) => {
+            const ok = resp[i] === q.correcta;
+            return `<div class="card card-pad">
+                <p class="text-[12px] subtle mb-1">${i + 1}. ${MODULOS[q.m]}</p>
+                <p class="font-semibold text-1 mb-3">${q.p}</p>
+                <div class="flex flex-col gap-2">${q.ops.map((o, j) => {
+                    const cls = j === q.correcta ? 'correcta' : (j === resp[i] ? 'incorrecta' : '');
+                    return (cls || j === resp[i]) ? `<div class="opcion ${cls}"><span class="letra">${'ABCD'[j]}</span><span>${o.t}</span></div>` : '';
+                }).join('')}</div>
+                ${resp[i] === null ? '<p class="text-[13px] c-danger mt-2">Sin contestar.</p>' : ''}
+                ${!ok ? `<p class="text-[13.5px] muted mt-3"><i class="ph-bold ph-lightbulb c-brand"></i> ${q.e}</p>` : ''}
+            </div>`;
+        }).join('');
+
+        const registro = {
+            asesorId: String(asesor.id),
+            nombre: asesor.nombre || nombreVisible(asesor),
+            examenId: examen.id,
+            titulo: examen.titulo,
+            semana: examen.semana,
+            fecha: fechaISO(),
+            intento,
+            oficial,
+            calificacion: cal,
+            aciertos,
+            total: lista.length,
+            aprobado,
+            duracionSeg: Math.round((Date.now() - inicio) / 1000),
+            fallas: lista.filter((q, i) => resp[i] !== q.correcta).map(q => ({ m: q.m, p: q.p }))
+        };
+
+        try {
+            const previos = JSON.parse(localStorage.getItem(llaveLocal()) || '[]');
+            previos.push(registro); localStorage.setItem(llaveLocal(), JSON.stringify(previos));
+        } catch (e) {}
+
+        try {
+            await addDoc(collection(db, COLECCION_EXAMENES), { ...registro, creado: serverTimestamp() });
+            $('r-guardado').innerHTML = '<span class="c-ok"><i class="ph-bold ph-cloud-check"></i> Resultado enviado al supervisor.</span>';
+        } catch (e) {
+            $('r-guardado').innerHTML = '<span class="c-danger"><i class="ph-bold ph-cloud-x"></i> No se pudo enviar el resultado. Toma captura de esta pantalla y avísale a tu supervisor.</span>';
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Resultados de exámenes · OMT 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css">
+    <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<!-- Acceso supervisor -->
+<div id="login" class="auth-wrap hidden">
+    <div class="card auth-card fade-in" style="box-shadow: var(--shadow-lg)">
+        <div class="logo logo-lg mb-5"><i class="ph-bold ph-shield-check"></i></div>
+        <h1 class="text-[24px] font-bold tracking-tight text-1">Resultados de exámenes</h1>
+        <p class="muted text-[14px] mt-1 mb-6">Solo supervisor. Usa la misma contraseña del panel de adherencia.</p>
+        <form id="f-login" class="flex flex-col gap-3">
+            <input id="pass" type="password" class="input !h-12" placeholder="Contraseña de supervisor" autocomplete="current-password" required>
+            <button class="btn btn-primary btn-lg w-full" type="submit">Entrar <i class="ph-bold ph-arrow-right"></i></button>
+        </form>
+        <p id="login-err" class="hidden chip chip-danger !h-auto !py-2.5 !px-3 !rounded-[10px] w-full mt-4 !text-[13px]"></p>
+    </div>
+</div>
+
+<div id="app" class="hidden">
+    <header class="topbar sticky top-0 z-30 !px-4 md:!px-8" style="background: var(--surface)">
+        <div class="flex items-center gap-3">
+            <a href="./" class="btn btn-ghost btn-icon btn-sm" title="Manual"><i class="ph-bold ph-arrow-left"></i></a>
+            <div class="logo"><i class="ph-bold ph-chart-bar text-lg"></i></div>
+            <p class="text-[15px] font-semibold text-1">Resultados de exámenes</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <select id="sel-examen" class="input !h-9 !w-auto !text-[13px]"></select>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="toggleTheme()"><i data-theme-icon class="ph-bold ph-moon"></i></button>
+        </div>
+    </header>
+
+    <main class="max-w-[1100px] mx-auto p-4 md:p-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6" id="kpis"></div>
+
+        <div class="card mb-6">
+            <div class="card-header"><p class="h-card">Calificación oficial (primer intento)</p><span class="subtle text-[12px]" id="nota-examen"></span></div>
+            <div class="overflow-x-auto"><table class="table">
+                <thead><tr><th>Asesor</th><th>Oficial</th><th>Estatus</th><th>Intentos</th><th>Mejor práctica</th><th>Fecha</th><th>Duración</th></tr></thead>
+                <tbody id="tabla"></tbody>
+            </table></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><p class="h-card">Temas donde más se equivocan</p></div>
+            <div class="card-pad" id="temas"></div>
+        </div>
+    </main>
+</div>
+
+<script type="module">
+    import { app, db, SUPERVISOR_EMAIL, COLECCION_EXAMENES } from './comun.js';
+    import { MODULOS } from './preguntas.js';
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+    const auth = getAuth(app);
+    let registros = [], operadores = {};
+
+    onAuthStateChanged(auth, (u) => {
+        if (u && u.email === SUPERVISOR_EMAIL) { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); cargar(); }
+        else { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); }
+    });
+
+    $('f-login').onsubmit = async (e) => {
+        e.preventDefault();
+        try { await signInWithEmailAndPassword(auth, SUPERVISOR_EMAIL, $('pass').value); }
+        catch (ex) { $('login-err').textContent = 'Contraseña incorrecta o sin conexión.'; $('login-err').classList.remove('hidden'); }
+    };
+
+    async function cargar() {
+        try {
+            const [r, o] = await Promise.all([getDocs(collection(db, COLECCION_EXAMENES)), getDocs(collection(db, 'operadores'))]);
+            registros = r.docs.map(d => d.data());
+            o.forEach(d => operadores[d.id] = d.data());
+        } catch (e) {
+            $('tabla').innerHTML = `<tr><td colspan="7" class="empty"><i class="ph-bold ph-lock"></i>No se pudieron leer los resultados. Revisa las reglas de Firestore para la colección <b>${COLECCION_EXAMENES}</b>.</td></tr>`;
+            return;
+        }
+        const ids = [...new Set(registros.map(r => r.examenId))].sort().reverse();
+        $('sel-examen').innerHTML = ids.length ? ids.map(id => {
+            const t = registros.find(r => r.examenId === id)?.titulo || '';
+            return `<option value="${id}">${id} · ${t}</option>`;
+        }).join('') : '<option>Sin exámenes todavía</option>';
+        $('sel-examen').onchange = pintar;
+        pintar();
+    }
+
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+    function pintar() {
+        const ex = $('sel-examen').value;
+        const del = registros.filter(r => r.examenId === ex);
+        const porAsesor = {};
+        del.forEach(r => (porAsesor[r.asesorId] ||= []).push(r));
+
+        // Todos los asesores dados de alta, aunque no hayan presentado
+        const ids = new Set([...Object.keys(operadores), ...Object.keys(porAsesor)]);
+        const filas = [...ids].map(id => {
+            const lista = (porAsesor[id] || []).sort((a, b) => a.intento - b.intento);
+            const of = lista[0];
+            const nombre = operadores[id]?.nombre || of?.nombre || id;
+            return { id, nombre, of, lista, mejor: lista.length > 1 ? Math.max(...lista.slice(1).map(x => x.calificacion)) : null };
+        }).sort((a, b) => (b.of?.calificacion ?? -1) - (a.of?.calificacion ?? -1));
+
+        const presentaron = filas.filter(f => f.of);
+        const aprobados = presentaron.filter(f => f.of.aprobado).length;
+        const prom = presentaron.length ? Math.round(presentaron.reduce((s, f) => s + f.of.calificacion, 0) / presentaron.length) : 0;
+        $('kpis').innerHTML = [
+            ['Presentaron', `${presentaron.length} / ${filas.length}`],
+            ['Aprobados', aprobados],
+            ['Reprobados', presentaron.length - aprobados],
+            ['Promedio oficial', prom]
+        ].map(([t, v]) => `<div class="card card-pad"><p class="eyebrow">${t}</p><p class="text-[26px] font-extrabold text-1 tnum">${v}</p></div>`).join('');
+
+        $('tabla').innerHTML = filas.map(f => f.of ? `<tr>
+            <td><b class="text-1">${f.nombre}</b><br><span class="subtle text-[12px]">${f.id}</span></td>
+            <td class="tnum text-[18px] font-bold">${f.of.calificacion}</td>
+            <td>${f.of.aprobado ? '<span class="chip chip-ok">Aprobado</span>' : '<span class="chip chip-danger">Reprobado</span>'}</td>
+            <td class="tnum">${f.lista.length}</td>
+            <td class="tnum">${f.mejor ?? '—'}</td>
+            <td class="tnum">${f.of.fecha}</td>
+            <td class="tnum">${mmss(f.of.duracionSeg || 0)}</td></tr>`
+            : `<tr><td><b class="text-1">${f.nombre}</b><br><span class="subtle text-[12px]">${f.id}</span></td><td colspan="6"><span class="chip chip-warn">No ha presentado</span></td></tr>`).join('');
+
+        // Fallas por módulo (solo intentos oficiales)
+        const cuenta = {};
+        presentaron.forEach(f => (f.of.fallas || []).forEach(x => cuenta[x.m] = (cuenta[x.m] || 0) + 1));
+        const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
+        const max = top[0]?.[1] || 1;
+        $('temas').innerHTML = top.length ? top.map(([m, n]) => `
+            <div class="flex items-center gap-3 mb-2.5">
+                <span class="w-48 text-[13.5px] text-1">${MODULOS[m] || m}</span>
+                <div class="progress flex-1"><div style="width:${n / max * 100}%"></div></div>
+                <span class="tnum text-[13px] subtle w-10 text-right">${n}</span>
+            </div>`).join('') : '<p class="subtle">Sin datos todavía.</p>';
+    }
+</script>
+</body>
+</html>
