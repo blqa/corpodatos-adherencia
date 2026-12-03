@@ -84,7 +84,6 @@ export const PREGUNTAS = [
     { m: 'intec', p: '¿Cuál es el APN de Internet en Casa?', o: ['hogar.itelcel.com', 'internet.itelcel.com', 'modem.telcel.com', 'wap.itelcel.com'], e: 'APN: hogar.itelcel.com' },
     { m: 'intec', p: '¿Qué plan de WiFi Telcel NO se bloquea si mueven el módem?', o: ['WiFi Telcel 13', 'WiFi Telcel 3', 'WiFi Telcel 7', 'Ninguno'], e: 'El 13 es de modalidad móvil; el 3 y el 7 se bloquean.' },
     { m: 'intec', p: '¿Cuál es el PUJ del WiFi Telcel 3?', o: ['150 GB, después hasta 5 Mbps', 'Sin límite', '75 GB', '450 GB'], e: 'WiFi Telcel 3: PUJ de 150 GB y luego hasta 5 Mbps.' },
-    { m: 'intec', p: 'El cliente pide que le registres la línea desde aquí para ahorrarle tiempo. ¿Qué haces?', o: ['No: el registro lo hace el usuario en su domicilio porque ahí se guarda la ubicación', 'Lo registro yo con sus datos', 'Lo registro con mi dirección', 'Lo transfiero a Pospago'], e: 'Por ningún motivo se pre-registra la línea: la ubicación quedaría mal.' },
     { m: 'intec', p: 'El módem tiene el LED en rojo; ya se movió de lugar y se reseteó. La SIM sí toma señal en un celular. ¿Qué sigue?', o: ['Que lleve el módem a un CAC para revisión', 'Cambio de ubicación con costo', 'Activar paquete de 25 GB', 'Levantar un TT'], e: 'Si la SIM funciona en el celular, el problema es el módem: CAC.' },
     { m: 'intec', p: 'Internet en Casa pospago: ya hiciste VLR, reseteo y pruebas y no navega. ¿Qué haces?', o: ['Transfiero a Pospago, explico lo que hice y pido que contacten a MSW para el TT', 'Levanto yo el TT', 'Llamo a Miniswitch', 'Le digo que espere 72 horas'], e: 'OMT no levanta TT ni llama a MSW; lo pide a través del asesor de Pospago.' },
     { m: 'intec', p: 'Internet en Casa prepago que no queda después de todas las pruebas. ¿A dónde va?', o: ['Prepago, pidiendo que contacten a MSW', 'Pospago', 'Help Desk Datos', 'Corpovoz'], e: 'Prepago se transfiere a Prepago con la misma petición que pospago.' },
@@ -93,7 +92,6 @@ export const PREGUNTAS = [
     { m: 'intec', p: 'El cliente puso la SIM del módem en su celular. ¿Qué pasa?', o: ['Se bloquea la navegación hasta que la regrese al módem', 'Navega normal en el celular', 'Se cancela la línea', 'Le cobran $100'], e: 'La SIM está ligada al módem; en otro equipo se bloquea.' },
     { m: 'intec', p: 'Cambio de ubicación en Internet en Casa Amigo (prepago). ¿Cómo se paga?', o: ['Con una recarga de entretenimiento de $100', 'A la siguiente factura', 'Es gratis', 'Con el paquete MDC25'], e: 'En prepago se usa la recarga de entretenimiento de $100.' },
     { m: 'intec', p: 'El cliente quiere hacer pruebas pero no está cerca del módem. ¿Qué haces?', o: ['Acuerdo una hora para regresarle la llamada o que marque cuando esté con el módem', 'Hago cambio de ubicación', 'Le levanto un TT', 'Lo transfiero a Pospago'], e: 'Sin el módem no se pueden hacer pruebas básicas.' },
-    { m: 'intec', p: 'Después de un cambio de ubicación con costo, ¿qué debe hacer el usuario?', o: ['Volver a registrar la ubicación en el portal desde el nuevo domicilio', 'Nada', 'Ir al CAC', 'Comprar otra SIM'], e: 'El registro fija las nuevas coordenadas.' },
     { m: 'intec', p: 'Cliente de Internet en Casa R9 quiere cancelar el servicio. ¿Qué haces?', o: ['Transfiero a Pospago', 'Lo cancelo en BES', 'Lo transfiero a Help Desk', 'Le digo que vaya al CAC'], e: 'Cancelación no es soporte técnico.' },
 
     // ---------------- Corporativas ----------------
@@ -114,10 +112,10 @@ export const PREGUNTAS = [
     // ---------------- Smartwatch ----------------
     { m: 'smartwatch', p: '¿Cuánto cuesta el SmartWatch IoT?', o: ['$99 al mes por reloj', '$100 por única vez', '$149 al mes', 'Es gratis'], e: '$99 mensuales con IVA por cada reloj.' },
     { m: 'smartwatch', p: '¿Qué versión de SIM se necesita?', o: ['6.4 o superior', '6.2 o superior', '5.0', 'Cualquiera'], e: 'SIM 6.4 o superior (en eSIM no se revisa).' },
-    { m: 'smartwatch', p: '¿Qué plan necesita la línea?', o: ['Telcel Plus Empresarial Abierto', 'Controlado', 'Controlado VPN', 'Prepago'], e: 'Solo planes Plus Empresarial en versión Abierta.' },
+    { m: 'smartwatch', p: '¿Qué plan necesita la línea?', o: ['Plan abierto', 'Plan controlado', 'Controlado VPN', 'Prepago'], e: 'Solo aplica a planes abiertos.' },
     { m: 'smartwatch', p: '¿Cuántos relojes se pueden vincular?', o: ['Máximo 2 Apple o 1 Samsung', 'Ilimitados', '1 de cualquier marca', '3 Apple'], e: 'Máximo 2 Apple Watch o 1 Samsung por cuenta.' },
-    { m: 'smartwatch', p: '¿Qué servicio hay que activar desde SIAC3 antes del reloj?', o: ['VoLTE (y con eso se activa VoWiFi)', 'Roaming', 'BLINT', 'Sin Frontera'], e: 'VoLTE desde SIAC3; VoWiFi se activa solo.' },
-    { m: 'smartwatch', p: '¿Quién ingresa la línea a la lista blanca de SmartWatch?', o: ['El ejecutivo de cuenta / asesor corporativo', 'El cliente', 'Miniswitch', 'Nadie, es automático'], e: 'El ejecutivo la ingresa y tarda 2 horas en actualizarse.' },
+    { m: 'smartwatch', p: '¿Qué servicios debe tener activos la línea antes de vincular el reloj?', o: ['VoLTE y VoWiFi', 'Roaming y Sin Frontera', 'BLINT', 'Ninguno'], e: 'Sin VoLTE y VoWiFi no pasa la activación; VoWiFi se activa solo al activar VoLTE.' },
+    { m: 'smartwatch', p: '¿Quién ingresa la línea a la lista blanca de SmartWatch?', o: ['El ejecutivo de cuenta o la inplant', 'El cliente', 'Miniswitch', 'Nadie, es automático'], e: 'La ingresa el ejecutivo de cuenta o la inplant; tarda 2 horas en actualizarse.' },
 
     // ---------------- Roaming ----------------
     { m: 'roaming', p: 'El cliente está en el extranjero y no tiene servicio; la línea está activa y bien aprovisionada. ¿Qué haces?', o: ['Transfiero a Roaming', 'Le activo un paquete Viajero', 'Lo mando a Corpovoz', 'Levanto TT'], e: 'Falla de roaming con todo validado → Roaming.' },
