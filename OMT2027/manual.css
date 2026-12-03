@@ -1,6 +1,35 @@
 /* Manual OMT 2027 · estilos del manual y del examen (usa las variables de ../assets/ui.css) */
 
+/* ---------- Colores Telcel ---------- */
+:root {
+    --telcel: #0033a0;
+    --telcel-2: #00a9e0;
+    --brand: #0033a0;
+    --brand-600: #002a85;
+    --brand-soft: #e8eef9;
+    --brand-text: #0033a0;
+}
+html.dark {
+    --brand: #3b6fe0;
+    --brand-600: #2f5dc4;
+    --brand-soft: rgba(59, 111, 224, .16);
+    --brand-text: #9dbbff;
+}
+.btn.btn-primary { box-shadow: 0 1px 2px rgba(0, 51, 160, .35); }
+.logo { background: var(--telcel) !important; }
+
 body { background: var(--bg); }
+
+/* ---------- Barra superior azul ---------- */
+.barra-telcel { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 16px; color: #fff; background: linear-gradient(100deg, var(--telcel) 0%, #0047c2 70%, var(--telcel-2) 140%); box-shadow: 0 2px 12px rgba(0, 30, 100, .25); }
+@media (min-width: 768px) { .barra-telcel { padding: 0 32px; } }
+.barra-telcel .marca { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.16); font-size: 20px; }
+.btn-barra { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; background: rgba(255,255,255,.12); transition: background .12s; }
+.btn-barra:hover { background: rgba(255,255,255,.24); }
+.btn-examen { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--telcel); background: #fff; }
+.btn-examen:hover { background: #eaf1ff; }
+
 
 .manual-wrap { display: flex; max-width: 1240px; margin: 0 auto; }
 
@@ -83,3 +112,57 @@ body { background: var(--bg); }
 .opcion.incorrecta { border-color: var(--danger-border); background: var(--danger-soft); }
 .opcion.incorrecta .letra { background: var(--danger); color: #fff; }
 .progress > div { height: 100%; background: var(--brand); border-radius: 99px; transition: width .25s; }
+
+/* ---------- Índice por grupos ---------- */
+.grupo-indice { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 16px 12px 6px; }
+.subs { margin: 2px 0 6px 32px; border-left: 2px solid var(--border); }
+.sub-item { display: block; padding: 5px 12px; font-size: 12.5px; color: var(--text-3); text-decoration: none; line-height: 1.35; }
+.sub-item:hover { color: var(--brand-text); }
+
+/* ---------- Portada ---------- */
+.hero { border-radius: 18px; padding: 26px 24px; color: #fff; margin-bottom: 8px;
+    background: radial-gradient(120% 140% at 100% 0%, rgba(0,169,224,.55) 0%, transparent 55%), linear-gradient(135deg, var(--telcel), #0a2a7a); }
+.hero h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 6px 0 10px; color: #fff; }
+.hero p { color: rgba(255,255,255,.88) !important; font-size: 15px !important; margin: 0 !important; }
+.hero .hero-eyebrow { font-size: 11px !important; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7) !important; }
+.pasos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+@media (max-width: 760px) { .pasos { grid-template-columns: 1fr; } }
+.paso { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); text-decoration: none; transition: border-color .12s, transform .12s; }
+.paso:hover { border-color: var(--brand); transform: translateY(-1px); }
+.paso span { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; background: var(--telcel); margin-bottom: 6px; }
+.paso b { color: var(--text); font-size: 14px; }
+.paso small { color: var(--text-3); font-size: 12px; }
+.reglas10 { counter-reset: r; list-style: none !important; padding: 0 !important; display: grid; gap: 8px; }
+.reglas10 li { counter-increment: r; position: relative; padding: 10px 14px 10px 50px !important; margin: 0 !important; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.reglas10 li::before { content: counter(r); position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--brand-text); background: var(--brand-soft); }
+
+/* ---------- Bloques ---------- */
+.decision { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; margin: 14px 0; }
+@media (max-width: 760px) { .decision { grid-template-columns: 1fr; } }
+.decision > div { border-radius: 14px; padding: 16px; }
+.decision .si { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+.decision .no { background: var(--surface); border: 1px solid var(--border); }
+.decision .table td { padding: 8px 10px; font-size: 13px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
+.dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+@media (max-width: 760px) { .dos-col { grid-template-columns: 1fr; } }
+.tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.tarjeta ul { padding-left: 18px !important; }
+.tarjeta li { font-size: 13.5px !important; }
+.tarjeta.prohibido { background: var(--danger-soft); border-color: var(--danger-border); }
+.tarjeta.prohibido h3 i { color: var(--danger); }
+
+details.caso { padding: 0; overflow: hidden; }
+details.caso > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 15px 18px; font-weight: 700; font-size: 15px; color: var(--text); }
+details.caso > summary::-webkit-details-marker { display: none; }
+details.caso > summary i { color: var(--brand); font-size: 19px; }
+details.caso > summary::after { content: '+'; margin-left: auto; font-size: 20px; font-weight: 500; color: var(--text-3); }
+details.caso[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface-2); }
+details.caso[open] > summary::after { content: '–'; }
+details.caso > :not(summary) { margin-left: 18px; margin-right: 18px; }
+details.caso > :last-child { margin-bottom: 16px; }
+.si-no { background: var(--warn-soft); border: 1px solid var(--warn-border); border-radius: 10px; padding: 9px 12px; font-size: 13.5px !important; }
+.plantilla { cursor: pointer; border-left-color: var(--telcel-2) !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px !important; }
+.plantilla > span { font-family: Inter, sans-serif; color: #0088b8 !important; }
+html.dark .plantilla > span { color: #5ccff5 !important; }
+.plantilla:hover { background: var(--surface-2); }
