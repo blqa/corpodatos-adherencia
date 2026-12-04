@@ -10,6 +10,7 @@
 // =====================================================================
 
 export const MODULOS = {
+    sistemas: 'Tus herramientas',
     nuestra: '1. ¿Es nuestra? y transferencias',
     validar: '2. Validación',
     llamada: '3. Atención de la llamada',
@@ -22,6 +23,20 @@ export const MODULOS = {
 };
 
 export const PREGUNTAS = [
+    // ================= Herramientas =================
+    { m: 'sistemas', p: 'Acabas de conectarte en Touchpoint. ¿Qué activas antes de tu primera llamada?', o: ['La transferencia a la encuesta', 'El estado Calidad', 'El estado Administrativo', 'Nada, la encuesta es automática'], e: 'Sin la transferencia a encuesta activa, el cliente no llega a la encuesta y pierdes NPS.' },
+    { m: 'sistemas', p: 'Vas al baño. ¿Qué estado pones en Touchpoint?', o: ['No listo Baño', 'No listo Administrativo', 'Available', 'No listo Calidad'], e: 'Cada pausa con su estado: así se mide tu adherencia.' },
+    { m: 'sistemas', p: '¿Dónde validas el ICCID y el IMEI?', o: ['PAC → Validación de Inf. → Consulta IMEI-ICCID', 'OSSQUERY → Prueba SMS', 'SMART → Visor Directorio Comercial', 'Neko Captura'], e: 'Consulta IMEI-ICCID en PAC.' },
+    { m: 'sistemas', p: 'El cliente pide que le den de baja el registro de la app Mi Telcel. ¿Dónde se hace?', o: ['PAC → Clientes en línea → Mantenimiento Usuarios Telcel', 'BES → Modificar Cliente', 'OSSQUERY → Detach', 'SMART'], e: 'Mantenimiento Usuarios Telcel, en PAC.' },
+    { m: 'sistemas', p: 'Al cliente no le llegan los SMS cortos de su banco. ¿Qué herramienta usas para probar?', o: ['OSSQUERY → Prueba SMS', 'MOBIL / PASSPORT', 'Consola de Internet en tu Casa', 'SMART'], e: 'La prueba de SMS está en OSSQUERY.' },
+    { m: 'sistemas', p: 'Necesitas dar de alta un servicio adicional en una línea Cost Control. ¿Dónde se hace?', o: ['MOBIL / PASSPORT, en FEATS, con la macro de su región', 'BES → Cambio de Oferta Suplementaria', 'OSSQUERY', 'Neko'], e: 'Alta (A) o baja (D) en FEATS para Cost Control y Sin Techo.' },
+    { m: 'sistemas', p: 'En PASSPORT se te bloquea el teclado. ¿Qué haces?', o: ['Presiono Bloq Despl', 'Cambio mi contraseña de PAC', 'Reinicio la computadora', 'Cierro y abro las macros'], e: 'Teclado bloqueado → Bloq Despl. El cambio de contraseña de PAC es cuando FEATS marca error.' },
+    { m: 'sistemas', p: 'En PASSPORT te sale error al entrar a FEATS. ¿Qué haces?', o: ['Cambio mi contraseña de PAC y actualizo las macros', 'Presiono Bloq Despl', 'Uso la macro de otra región', 'Lo hago desde BES'], e: 'Error en FEATS → cambiar contraseña de PAC y actualizar macros.' },
+    { m: 'sistemas', p: 'Necesitas el NISI de una empresa y solo tienes el RFC. ¿Dónde lo buscas?', o: ['SMART → Corpo-Emp → Visor Directorio Comercial', 'PAC → Consulta IMEI-ICCID', 'BES → Vista 360', 'Se lo pido al gerente de la empresa'], e: 'NISI por RFC en SMART.' },
+    { m: 'sistemas', p: 'Tienes que contactar a la empresa del cliente. En SMART aparecen 4 contactos y el gerente. ¿A quién llamas?', o: ['Al contacto 1 y sigo en orden; nunca al gerente', 'Al gerente, para que se resuelva rápido', 'Al último de la lista', 'A cualquiera'], e: 'Se llama en orden del 1 hacia arriba. NUNCA al gerente.' },
+    { m: 'sistemas', p: '¿Dónde consultas y firmas tus monitoreos de calidad?', o: ['En el sistema de Calidad, con tu usuario de Windows', 'En Neko Captura', 'En Touchpoint', 'Te los manda el supervisor por correo'], e: 'Se consultan y firman en el sistema de Calidad.' },
+    { m: 'sistemas', p: '¿Con qué categoría tipificas en Neko?', o: ['Con la de lo que el cliente pidió al inicio', 'Con la de lo último que se habló', 'Con la más parecida', 'Con "Información de su línea" si fueron varias cosas'], e: 'Categoría exacta de lo que pidió al inicio.' },
+
     // ================= 1. ¿Es nuestra? =================
     { m: 'nuestra', p: 'Entra una llamada de Internet en Casa pospago de Guadalajara (R5). El cliente dice que no navega y que "ya lo pasaron 3 veces". ¿Qué haces?', o: ['Lo transfiero a la regional de R5 sin entrar a su cuenta', 'Le hago VLR rápido y luego lo transfiero para que no lo vuelvan a pasar', 'Reviso en BES si tiene PUJ para orientarlo y lo transfiero', 'Lo transfiero a Pospago R9 para que ellos lo canalicen'], e: 'Internet en Casa solo se atiende de R9. Entrar a la cuenta de una línea foránea es error fatal, aunque sea para ayudar.' },
     { m: 'nuestra', p: 'Una empresa reporta que su enlace de internet empresarial no funciona en toda la oficina. ¿A dónde va?', o: ['Help Desk Datos', 'Corpovoz, porque es corporativo', 'Lo atiendo con VLR y pruebas', 'Pospago R9'], e: 'Internet empresa siempre va a Help Desk Datos.' },
@@ -103,6 +118,15 @@ export const PREGUNTAS = [
     { m: 'corpo', p: 'Línea en BES suspendida. ¿A dónde va?', o: ['CORPO *111', 'Corpovoz en ciego', 'Con su administrador', 'Prepago'], e: 'Suspendida (línea BES) → CORPO *111.' },
     { m: 'corpo', p: '¿Cuál es la diferencia entre "Sin datos" y "Megas disponibles" en la atención?', o: ['Sin datos: ya no tiene y se le dan medios para un paquete. Megas disponibles: solo pregunta cuánto le queda', 'Son lo mismo', 'Sin datos se transfiere a Corpovoz', 'Megas disponibles requiere NISI y Sin datos no'], e: 'En ambos se informa bolsa y renovación; en Sin datos además medios de activación.' },
 
+    { m: 'corpo', p: 'Corporativa no navega, tiene megas, y está llamando desde el mismo celular (no tiene otro número). ¿Qué haces?', o: ['Que reinicie el equipo y vuelva a marcar en 5–10 minutos para dar seguimiento', 'Le hago Detach y le pido retirar el SIM mientras sigue en la llamada', 'Lo transfiero a Corpovoz', 'Le pido que pruebe el SIM en otro equipo'], e: 'Sin número alterno no puedes guiarlo mientras apaga el equipo: reinicio y seguimiento en 5–10 min.' },
+    { m: 'corpo', p: 'Corporativa con plan CONTROLADO: ¿dónde ves sus megas disponibles?', o: ['Mixtos → Saldo Internet Plan Mix.', 'Datos → Ver más', 'OSSQUERY', 'Consola de Internet en tu Casa'], e: 'Controladas: Mixtos → Saldo Internet Plan Mix. Abiertas: Datos → Ver más.' },
+    { m: 'corpo', p: 'Corporativa no navega y no tiene megas. ¿Qué le ofreces?', o: ['Un paquete adicional (con NISI) o recarga Internet Amigo', 'Borrado de VLR', 'Transferirlo a Corpovoz', 'Restablecer ajustes de red'], e: 'Sin megas no hay falla técnica: paquete o recarga.' },
+    { m: 'corpo', p: 'Con número de contacto: ¿cuál es el orden correcto?', o: ['Apagar y retirar SIM 10–15 s → Detach y Eliminar VLR → encender, WiFi apagado, datos activos y probar', 'Detach → restablecer ajustes de red → retirar SIM', 'Probar SIM en otro equipo → Detach → reiniciar', 'Restablecer APN → transferir a Corpovoz'], e: 'Primero SIM fuera + Detach/VLR + prueba; después ajustes de red/APN; después ICCID y otro equipo.' },
+    { m: 'corpo', p: 'Ya hiciste todo. Pones el SIM en otro equipo y SÍ navega. Es una línea empresarial. ¿Qué indicas?', o: ['Falla del equipo: que lo vea con su administrador', 'Falla del SIM: que lo vea con su administrador', 'Que vaya al CAC por otro SIM', 'Lo transfiero a Corpovoz en ciego'], e: 'Si el SIM navega en otro equipo, falla el equipo: empresarial con administrador, personal al CAC.' },
+    { m: 'corpo', p: 'Ya hiciste todo. Pones el SIM en otro equipo y TAMPOCO navega. ¿Qué es lo más probable?', o: ['Falla del SIM: que lo valide con su administrador', 'Falla del equipo', 'Falla de zona', 'Le faltan megas'], e: 'Si tampoco navega en otro equipo, el problema es el SIM.' },
+    { m: 'corpo', p: '¿Con qué números empieza el ICCID de un SIM Telcel?', o: ['8952', '5255', '0049', '3350'], e: 'El ICCID empieza con 8952.' },
+    { m: 'corpo', p: '¿Cuál es el APN de datos de un celular?', o: ['internet.itelcel.com, usuario webgprs, contraseña webgprs2002', 'hogar.itelcel.com', 'internet.itelcel.com, sin usuario ni contraseña', 'wap.itelcel.com, usuario telcel'], e: 'Celular: internet.itelcel.com / webgprs / webgprs2002. hogar.itelcel.com es de Internet en Casa.' },
+
     // ================= 4C. Smartwatch y roaming =================
     { m: 'sva', p: 'Cliente con plan CONTROLADO quiere activar su Apple Watch. ¿Qué le dices?', o: ['Que el servicio solo aplica para planes abiertos', 'Que se lo activo con cargo de $99', 'Que necesita SIM 6.4 y listo', 'Que lo vea en el CAC'], e: 'SmartWatch IoT solo aplica a plan abierto.' },
     { m: 'sva', p: '¿Cuánto cuesta el SmartWatch IoT?', o: ['$99 al mes por reloj', '$100 por única vez', '$99 por única vez', '$149 al mes'], e: '$99 mensuales por cada reloj.' },
@@ -133,7 +157,7 @@ export const PREGUNTAS = [
     { m: 'piso', p: 'Tienes 1 falta y 2 retardos en el mes. ¿Cuánto sacas de adherencia en el draft?', o: ['80', '85', '90', '70'], e: '100 − 10 (falta) − 5 − 5 (retardos) = 80.' },
     { m: 'piso', p: 'Desde enero de 2027, ¿cuándo es el corte del draft?', o: ['Cada miércoles, con el promedio del mes', 'Cada fin de mes', 'Cada lunes', 'Cada quincena'], e: 'Corte semanal cada miércoles.' },
     { m: 'piso', p: 'Inventaste una despedida que "suena más bonita". ¿La puedes usar?', o: ['No: se propone al supervisor y, si se aprueba, se cambia para todos', 'Sí, si al cliente le gusta', 'Sí, si no afecta la calificación', 'Sí, solo en llamadas largas'], e: 'Todos usan los mismos scripts.' },
-    { m: 'piso', p: '¿Cuál es la meta de nivel de servicio?', o: ['Más de 75 %', '95 %', 'Más de 70 %', 'Más de 80 %'], e: 'Nivel de servicio > 75 %, efectividad 95 %, productividad > 70 %.' },
+    { m: 'piso', p: '¿Cuál es la meta de nivel de servicio?', o: ['Más de 75 %', '95 %', '70 %', 'Más de 80 %'], e: 'Nivel de servicio > 75 %, efectividad 95 %, productividad 70 %.' },
 
     // ================= Consulta rápida =================
     { m: 'consulta', p: '¿Cuál es el PUJ del Internet en tu Casa Plus 3?', o: ['100 GB', '75 GB', '150 GB', '125 GB'], e: 'Plus 2: 75 · Plus 3: 100 · Plus 4: 125 · Plus 7: 250 · Plus 13: 450.' },
@@ -153,7 +177,7 @@ export const PREGUNTAS = [
 export const INICIO_2027 = '2027-01-04';
 export const CICLO = [
     { titulo: '¿Es nuestra? y validación', modulos: ['nuestra', 'validar'] },
-    { titulo: 'Atención, cierre y registro', modulos: ['llamada', 'registro'] },
+    { titulo: 'Herramientas, atención y registro', modulos: ['sistemas', 'llamada', 'registro'] },
     { titulo: 'Internet en Casa I', modulos: ['intec'] },
     { titulo: 'Internet en Casa II', modulos: ['intec'] },
     { titulo: 'Líneas corporativas', modulos: ['corpo'] },

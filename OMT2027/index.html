@@ -77,7 +77,77 @@
 </section>
 
 <!-- =============================================================== -->
-<section id="paso1" data-icono="ph-signpost" data-titulo="1. ¿Es nuestra?" data-grupo="La llamada, paso a paso">
+<section id="sistemas" data-icono="ph-desktop-tower" data-titulo="Tus herramientas" data-grupo="Antes de tu primera llamada">
+    <p class="eyebrow">Antes de tu primera llamada</p>
+    <h1 class="titulo">Tus herramientas</h1>
+    <p class="intro">Estos son los sistemas que vas a usar. Las direcciones de cada uno te las da tu supervisor el primer día; no se comparten fuera de la operación.</p>
+
+    <details class="caso" open><summary><i class="ph-bold ph-phone-call"></i> Touchpoint: tus llamadas</summary>
+        <ul>
+            <li>Aquí entran y se transfieren las llamadas.</li>
+            <li>Estados: <b>Available</b> (listo para recibir) y <b>No listo</b>: Administrativo, Baño, Calidad y Comida. Usa siempre el estado correcto: con eso se mide tu adherencia.</li>
+            <li><b>En cuanto te conectas, activa la transferencia a la encuesta.</b> Si no, tus llamadas no llegan a la encuesta y pierdes NPS.</li>
+        </ul>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-identification-card"></i> PAC y BES: la información de la línea</summary>
+        <ul>
+            <li>Consultas región, facturación, RFC, ciclo y <b>estatus</b>: ACTIVO, BLOQUEADO, SUSPENDIDO o PRE-DESACTIVADO.</li>
+            <li><b>Jerarquía</b> de la cuenta: W NACIONAL, PADRE, HIJA / SINGLE.</li>
+            <li><b>Vista 360° Corporativa</b>: el resumen completo de la línea corporativa.</li>
+            <li class="ruta">PAC → Validación de Inf. → <b>Consulta IMEI-ICCID</b> (para validar el SIM y el equipo)</li>
+            <li class="ruta">PAC → Clientes en línea → <b>Mantenimiento Usuarios Telcel</b> (baja del registro de la app Mi Telcel)</li>
+            <li>En BES también se hacen los movimientos: paquetes, reseteos de Internet en Casa, cambio de correo.</li>
+        </ul>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-list-bullets"></i> M2K</summary>
+        <p>Menú clásico de consulta: Administración, Formato único, Consulta Teléfono, BES, etc. El "Integrador" que aparece en algunos menús ya es obsoleto.</p>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-terminal-window"></i> MOBIL / PASSPORT: alta y baja de servicios</summary>
+        <ul>
+            <li>Consola (pantalla negra) donde se dan de <b>alta (A)</b> o <b>baja (D)</b> servicios y paquetes adicionales en <b>FEATS</b>, en líneas <b>Cost Control</b> y <b>Sin Techo</b>.</li>
+            <li>Se usa con las <b>macros de cada región (R1 a R9)</b> que ya están instaladas en tu equipo.</li>
+            <li><b>Si se bloquea el teclado:</b> presiona <b>Bloq Despl</b>.</li>
+            <li><b>Si se desconecta por inactividad:</b> vuelve a conectar.</li>
+            <li><b>Si marca error en FEATS:</b> cambia tu contraseña de PAC y actualiza las macros.</li>
+        </ul>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-broadcast"></i> OSSQUERY: la red</summary>
+        <ul>
+            <li>Ves cómo está conectada la línea a la red: antena, <b>3G / 4G</b> y región.</li>
+            <li><b>Attach / Detach</b>, <b>Eliminar VLR</b>: para que la línea se vuelva a registrar en la red.</li>
+            <li><b>Prueba SMS</b>: por ejemplo, cuando no llegan los SMS cortos del banco.</li>
+            <li><b>Reseteo de buzón de voz</b> y <b>eliminación del ícono de buzón</b>.</li>
+        </ul>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-address-book"></i> SMART: empresas y ejecutivos</summary>
+        <ul>
+            <li>Buscas el <b>NISI por RFC</b> en Corpo-Emp → Visor Directorio Comercial.</li>
+            <li>Ves los <b>contactos administrativos</b> de la empresa. Se contactan <b>en orden, del 1 hacia arriba</b>.</li>
+            <li><b>NUNCA se llama al gerente.</b></li>
+            <li>Aquí está la <b>Lista Blanca SmartWatch IoT</b>.</li>
+        </ul>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-wifi-high"></i> Consola de Internet en tu Casa</summary>
+        <p>Validas si el cliente tiene registro, desde cuándo y qué servicios tiene activos: <b>MH3</b>, <b>GEOLK</b>, <b>Offer ID</b> y <b>"Con registro"</b>. Para practicar se usa el número de pruebas que te da el supervisor.</p>
+    </details>
+
+    <details class="caso"><summary><i class="ph-bold ph-ticket"></i> Neko Captura, bitácora y Calidad</summary>
+        <ul>
+            <li><b>Neko</b>: tipificas <b>todas</b> las llamadas con la categoría exacta de <b>lo que el cliente pidió al inicio</b>.</li>
+            <li><b>Bitácora</b>: una fila por llamada, motivo y paquete de la lista (ver paso 5).</li>
+            <li><b>Calidad</b>: ahí consultas y <b>firmas tus monitoreos</b> con tu usuario de Windows.</li>
+        </ul>
+    </details>
+</section>
+
+<!-- =============================================================== -->
+<section id="paso1"data-icono="ph-signpost" data-titulo="1. ¿Es nuestra?" data-grupo="La llamada, paso a paso">
     <p class="eyebrow">Paso 1</p>
     <h1 class="titulo">¿La llamada es nuestra?</h1>
     <p class="intro">Antes de cualquier cosa, identifica <b>qué tipo de línea es</b>, <b>de qué región</b> y <b>si es soporte técnico</b>.</p>
@@ -144,9 +214,9 @@
     <div class="tarjetas">
         <div class="tarjeta"><h3><i class="ph-bold ph-buildings"></i> Corporativa</h3>
             <ul>
-                <li>Pide la <b>Clave NISI</b>.</li>
+                <li>Pide la <b>Clave NISI</b> (Número de Identificación del Sistema de Informática). Si la empresa la perdió, se busca por RFC en SMART.</li>
                 <li>Si no la sabe: <b>UNA</b> correcta de nombre, dirección o RFC <b>de la empresa</b>.</li>
-                <li>Sin NISI puedes pedir autorización al <b>ejecutivo de cuenta</b> (lo buscas en SMART).</li>
+                <li>Sin NISI puedes pedir autorización al <b>ejecutivo de cuenta</b> (lo buscas en SMART). <b>Nunca</b> se llama al gerente.</li>
                 <li>Sin ningún dato: que lo valide con <b>el administrador de su empresa</b>.</li>
             </ul>
         </div>
@@ -331,18 +401,39 @@
     <p class="eyebrow">Paso 4</p>
     <h1 class="titulo">Líneas corporativas</h1>
 
-    <details class="caso" open><summary><i class="ph-bold ph-wifi-x"></i> No navega (con datos)</summary>
-        <ol>
+    <details class="caso" open><summary><i class="ph-bold ph-wifi-x"></i> No navega</summary>
+        <h3 class="!mt-4"><i class="ph-bold ph-number-circle-one"></i> Revisa la línea</h3>
+        <ul>
             <li>Datos y NISI.</li>
-            <li>Línea <b>activa, con datos y sin restricciones</b> (sin BLINT ni suspensión).</li>
-            <li><b>Borrado de VLR</b> + que <b>reinicie el equipo</b> y prenda datos móviles.</li>
-            <li><b>Pruebas de navegación</b>.</li>
+            <li>Estatus: que no tenga <b>bloqueo, limitación, suspensión ni baja</b>.</li>
+            <li>Megas disponibles: en <b>controladas</b> en <b>Mixtos → Saldo Internet Plan Mix.</b>; en <b>abiertas</b> en <b>Datos → Ver más</b>.</li>
+            <li><b>Sin megas:</b> ofrece un paquete adicional (con NISI) o recarga Internet Amigo.</li>
+        </ul>
+        <h3 class="!mt-4"><i class="ph-bold ph-number-circle-two"></i> Tiene megas y no navega</h3>
+        <p><b>Sin número de contacto alterno</b> (está llamando del mismo celular): que reinicie el equipo y vuelva a marcar en 5–10 minutos para dar seguimiento.</p>
+        <p><b>Con número de contacto</b> (puedes seguir en la llamada mientras prueba):</p>
+        <ol>
+            <li>Que apague el equipo y <b>retire el SIM 10–15 segundos</b>.</li>
+            <li>En OSSQUERY: <b>Detach</b> y <b>Eliminar VLR</b>.</li>
+            <li>Que encienda, <b>apague el WiFi</b>, active <b>datos móviles</b> y pruebe.</li>
+            <li>Si no: <b>restablecer ajustes de red</b> (iPhone o Android) y/o restablecer el APN: <i>Ajustes → Datos / Redes móviles → Nombres de puntos de acceso → ⋮ → Restablecer / Restaurar ajustes</i>, y reiniciar.</li>
+            <li>Valida el <b>ICCID</b> (empieza con <b>8952</b>) en PAC → Validación de Inf. → Consulta IMEI-ICCID, y la marca y modelo del equipo.</li>
+            <li>Que pruebe el <b>SIM en otro equipo</b>:
+                <ul>
+                    <li>Si en el otro <b>sí navega</b>: falla el <b>equipo</b> → con su administrador (empresarial) o al CAC (personal).</li>
+                    <li>Si en el otro <b>tampoco</b>: falla el <b>SIM</b> → con su administrador.</li>
+                </ul>
+            </li>
         </ol>
-        <p>Si quien llama no es el usuario final: VLR y que el usuario final reinicie y prenda datos; si persiste, que vuelva a marcar. En iPhone puedes restablecer la configuración de red.</p>
+        <p class="muted">APN de celular: nombre <b>Telcel</b>, APN <code>internet.itelcel.com</code>, usuario <code>webgprs</code>, contraseña <code>webgprs2002</code>.</p>
+        <p>Si quien llama no es el usuario final: Detach y VLR, y que el usuario final reinicie y prenda datos; si persiste, que vuelva a marcar.</p>
         <p class="si-no"><b>Casi siempre queda.</b> Si no: posible <b>falla por zona</b> → <b>Corpovoz</b>. Posible <b>falla de aprovisionamiento</b> → <b>Corpovoz en ciego</b>.</p>
         <div data-plantilla="corpo-no-navega"></div>
         <div data-plantilla="corpo-pendiente"></div>
         <div data-plantilla="corpo-usfinal"></div>
+        <div data-plantilla="corpo-sin-contacto"></div>
+        <div data-plantilla="corpo-falla-equipo"></div>
+        <div data-plantilla="corpo-falla-sim"></div>
         <div data-plantilla="corpo-zona"></div>
         <div data-plantilla="corpo-aprov"></div>
     </details>
@@ -441,9 +532,10 @@
     <ol class="reglas10">
         <li>Pregunta <b>"¿Hay algo más en lo que le pueda apoyar?"</b></li>
         <li>Despídete con el script y envía a la <b>encuesta</b>.</li>
-        <li>Tipifica en <b>Neko</b> (con la categoría exacta, o no guarda).</li>
+        <li>Tipifica en <b>Neko</b> con la categoría exacta de <b>lo que el cliente pidió al inicio</b> (si no es exacta, no guarda).</li>
         <li>Llena tu <b>bitácora</b> con el <b>comentario oficial</b>.</li>
     </ol>
+    <p class="si-no"><b>Recuerda:</b> la transferencia a la encuesta se activa en Touchpoint <b>en cuanto te conectas</b>. Si no está activa, el cliente no llega a la encuesta.</p>
     <div class="script"><span>Salida</span>"Gracias por llamar a Telcel, le atendió <b>(tu nombre)</b>. Antes de finalizar la llamada, le envío a la breve encuesta de satisfacción para calificar mi atención. Que tenga buen día / tarde / noche."</div>
 
     <h2>Bitácora</h2>
@@ -473,6 +565,7 @@
                 <li><b>Baño</b>: 15 min por turno.</li>
                 <li><b>Comida</b>: 30 min, no antes de la mitad del turno.</li>
                 <li>Al llegar al límite la extensión te desconecta y el tiempo de más cuenta como excedente.</li>
+                <li>Usa el estado correcto de Touchpoint: Baño, Comida, Calidad o Administrativo.</li>
             </ul>
         </div>
         <div class="tarjeta"><h3><i class="ph-bold ph-desktop"></i> Tu lugar</h3>
@@ -511,7 +604,7 @@
     <div class="kpis">
         <div class="card card-pad"><p class="eyebrow">Efectividad</p><p class="kpi-n">95 %</p></div>
         <div class="card card-pad"><p class="eyebrow">Nivel de servicio</p><p class="kpi-n">&gt; 75 %</p></div>
-        <div class="card card-pad"><p class="eyebrow">Productividad</p><p class="kpi-n">&gt; 70 %</p></div>
+        <div class="card card-pad"><p class="eyebrow">Productividad</p><p class="kpi-n">70 %</p></div>
     </div>
 
     <h2>Consecuencias</h2>
@@ -603,20 +696,27 @@
     <dl class="glosario">
         <dt>BES / BES 360</dt><dd>Información detallada de la línea y movimientos (ofertas suplementarias, paquetes, reseteos).</dd>
         <dt>PAC</dt><dd>Portal de Atención a Clientes: información general de la línea.</dd>
-        <dt>OSSQUERY</dt><dd>Soporte técnico: borrado de VLR, detach y problemas con SMS.</dd>
+        <dt>OSSQUERY</dt><dd>La red: antena, 3G/4G, Attach/Detach, Eliminar VLR, prueba de SMS y buzón de voz.</dd>
+        <dt>MOBIL / PASSPORT</dt><dd>Consola para alta (A) y baja (D) de servicios en FEATS en líneas Cost Control y Sin Techo.</dd>
+        <dt>Consola Internet en tu Casa</dt><dd>Registro, fechas y servicios activos del módem (MH3, GEOLK, Offer ID).</dd>
+        <dt>Attach / Detach</dt><dd>Conectar / desconectar la línea de la red. Detach + Eliminar VLR obliga a la línea a registrarse de nuevo.</dd>
+        <dt>APN</dt><dd>La "dirección" por la que el equipo sale a internet. Celular: <code>internet.itelcel.com</code> (usuario webgprs, contraseña webgprs2002). Internet en Casa: <code>hogar.itelcel.com</code>.</dd>
+        <dt>VoLTE / VoWiFi</dt><dd>Llamadas por la red 4G / por WiFi. Necesarias para smartwatch y roaming.</dd>
+        <dt>NPS</dt><dd>La encuesta al final de la llamada: qué tan probable es que el cliente nos recomiende.</dd>
+        <dt>Cost Control / Sin Techo</dt><dd>Tipos de plan corporativo; sus servicios adicionales se dan de alta o baja en MOBIL / PASSPORT.</dd>
         <dt>SMART</dt><dd>Directorio empresarial: ejecutivos de cuenta y claves NISI.</dd>
         <dt>Touchpoint</dt><dd>Telefonía: llamadas, transferencias y estados.</dd>
         <dt>Neko Captura</dt><dd>Tipificación y tickets internos.</dd>
         <dt>Integrador / TANGO</dt><dd>Sistema viejo, ya no se usa.</dd>
         <dt>VLR</dt><dd>Registro de la línea en la red. Se borra para que se registre de nuevo, junto con el reinicio del equipo.</dd>
-        <dt>NISI</dt><dd>Clave de seguridad de corporativas.</dd>
+        <dt>NISI</dt><dd>Número de Identificación del Sistema de Informática: la clave de seguridad de corporativas. Se busca por RFC en SMART.</dd>
         <dt>PUJ</dt><dd>Política de Uso Justo: GB a máxima velocidad; después navega lento.</dd>
         <dt>MDC25</dt><dd>Más Datos para tu Casa: 25 GB por $100.</dd>
         <dt>GEOLK</dt><dd>Geolocalización del módem; se activa al registrar la ubicación.</dd>
         <dt>BLINT</dt><dd>Bloqueo de internet.</dd>
         <dt>ROEX</dt><dd>Suspensión por robo o extravío.</dd>
         <dt>SP / EM</dt><dd>Suspendida / enrutada a mensaje.</dd>
-        <dt>ICCID / IMEI</dt><dd>Número de la SIM / número del equipo.</dd>
+        <dt>ICCID / IMEI</dt><dd>Número del SIM (empieza con 8952) / número del equipo. Se validan en PAC → Consulta IMEI-ICCID.</dd>
         <dt>MSW</dt><dd>Miniswitch: soporte de pospago y prepago que levanta TT. OMT no lo contacta.</dd>
         <dt>TT</dt><dd>Trouble Ticket (reporte de falla).</dd>
         <dt>AHT</dt><dd>Tiempo promedio por llamada. Ideal: 8 min.</dd>
