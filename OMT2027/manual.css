@@ -166,3 +166,10 @@ details.caso > :last-child { margin-bottom: 16px; }
 .plantilla > span { font-family: Inter, sans-serif; color: #0088b8 !important; }
 html.dark .plantilla > span { color: #5ccff5 !important; }
 .plantilla:hover { background: var(--surface-2); }
+
+/* ---------- Llamada sin audio: bien visible ---------- */
+.sin-audio { display: flex; gap: 16px; align-items: flex-start; margin: 18px 0; padding: 18px 20px; border-radius: 14px; background: #ffb400; color: #1a1f36; }
+.sin-audio > i { font-size: 34px; flex-shrink: 0; margin-top: 2px; }
+.sin-audio p { color: #1a1f36 !important; margin: 4px 0 !important; font-size: 15px !important; }
+.sin-audio .sa-tit { font-size: 19px !important; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.sin-audio .sa-script { font-size: 16.5px !important; font-weight: 700; font-style: italic; background: rgba(255,255,255,.55); border-radius: 10px; padding: 8px 12px; }
