@@ -5,7 +5,7 @@
 //  - turnos, alertas, desconexiones y línea del día (esto último también en la página del asesor)
 // Si no cargan las librerías de animación todo se ve igual, solo que sin rodar.
 // =====================================================================
-import { horarioDe } from "./horarios.js?v=20261224h";
+import { horarioDe } from "./horarios.js?v=20261224i";
 export const pad = (n) => String(n).padStart(2, '0');
 export const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 export const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -22,8 +22,8 @@ class NumVivo extends HTMLElement {
         const v = Math.max(0, Math.floor(+this.getAttribute(tiempo ? 's' : 'n') || 0));
         if (!vivo()) { this.p = null; this.textContent = tiempo ? mmss(v) : v; return; }
         const partes = tiempo ? [Math.floor(v / 60), v % 60] : [v];
-        if (!this.p) {
-            this.textContent = '';
+        if (!this.p || this.esTiempo !== tiempo) { // si el mismo número pasa de "min" a cronómetro (o al revés) se arma de nuevo
+            this.esTiempo = tiempo; this.textContent = '';
             this.p = partes.map((_, i) => {
                 if (i) this.append(':');
                 const f = document.createElement('number-flow');

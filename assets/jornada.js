@@ -7,8 +7,8 @@
 //  - Se perdona 1 minuto.
 // Solo cálculos y texto. Lo usan index.html (computadora y teléfono) y super/dash.html.
 // =====================================================================
-import { hhmm } from "./panel-vivo.js?v=20261224h";
-import { durTxt } from "./mi-dia.js?v=20261224h";
+import { hhmm } from "./panel-vivo.js?v=20261224i";
+import { durTxt } from "./mi-dia.js?v=20261224i";
 
 const MIN = 60000;
 export const JORNADA = 480 * MIN, ABRE = 7, CIERRA = 22, PERDONA = 60;

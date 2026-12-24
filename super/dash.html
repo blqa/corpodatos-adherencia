@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224h"></script>
+    <script src="../assets/theme.js?v=20261224i"></script>
     <script>document.documentElement.classList.add("dark", "super");</script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261224h">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224h">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261224h" media="(max-width: 767px)">
-    <script src="../assets/ext-estado.js?v=20261224h"></script>
-    <script src="../assets/vendor/fx-libs.js?v=20261224h" defer></script>
-    <script src="../assets/fx.js?v=20261224h" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261224i">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261224i">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261224i" media="(max-width: 767px)">
+    <script src="../assets/ext-estado.js?v=20261224i"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261224i" defer></script>
+    <script src="../assets/fx.js?v=20261224i" defer></script>
     <style>
         .auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }
         .mon-sum { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 6px 2px; border-radius: 10px; }
@@ -353,10 +353,10 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { instalarEditor } from "../assets/editor.js";
-        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224h";
-        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261224h";
-        import { jornadaDe, resumenJornada } from "../assets/jornada.js?v=20261224h";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20261224h";
+        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224i";
+        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261224i";
+        import { jornadaDe, resumenJornada } from "../assets/jornada.js?v=20261224i";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20261224i";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
