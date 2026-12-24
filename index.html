@@ -11,15 +11,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261224c"></script>
+    <script src="assets/theme.js?v=20261224e"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css">
-    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224c">
-    <link rel="stylesheet" href="assets/fx.css?v=20261224c">
-    <script src="assets/ext-estado.js?v=20261224c"></script>
-    <script src="assets/vendor/fx-libs.js?v=20261224c" defer></script>
-    <script src="assets/fx.js?v=20261224c" defer></script>
-    <script src="assets/tour.js?v=20261224c" defer></script>
+    <link rel="stylesheet" href="assets/ui.css?v=20261224e">
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224e">
+    <link rel="stylesheet" href="assets/fx.css?v=20261224e">
+    <script src="assets/ext-estado.js?v=20261224e"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261224e" defer></script>
+    <script src="assets/fx.js?v=20261224e" defer></script>
+    <script src="assets/tour.js?v=20261224e" defer></script>
 
     <style>
         body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none; }
@@ -82,6 +82,42 @@
         .pref-row:first-child { border-top: 0; padding-top: 0; }
         .segmented.w-full { display: flex; } .segmented.w-full button { flex: 1; }
 
+        /* Mi día / ¿Hay lugar? / Mi semana */
+        .fila-dia { display: grid; gap: 20px; align-items: start; }
+        @media (min-width: 1024px) { .fila-dia:not(.sin-lado) { grid-template-columns: minmax(0, 1fr) 336px; } }
+        .fila-dia > *, .lado > * { min-width: 0; }
+        .lado { display: flex; flex-direction: column; gap: 20px; }
+        .hero-turno { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--ok) 14%, transparent); }
+        .hero-turno i { display: block; height: 100%; border-radius: 0 9px 9px 0; background: var(--ok); transition: width 1.2s cubic-bezier(.16, 1, .3, 1); }
+        .hero[data-state="bath"] .hero-turno i { background: var(--bath); } .hero[data-state="food"] .hero-turno i { background: var(--food); } .hero[data-state="quality"] .hero-turno i { background: var(--quality); }
+        .hero { position: relative; overflow: hidden; }
+        .lugar { --l: var(--text-3); display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--l) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--l) 28%, var(--border)); transition: background-color .4s, border-color .4s; }
+        .lugar-ok { --l: var(--ok); } .lugar-warn { --l: var(--warn); } .lugar-danger { --l: var(--danger); } .lugar-bath { --l: var(--bath); } .lugar-food { --l: var(--food); }
+        .lugar-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; font-size: 19px; color: var(--l); background: color-mix(in srgb, var(--l) 16%, transparent); flex-shrink: 0; transition: color .4s, background-color .4s; }
+        .sem-fila { display: grid; grid-template-columns: 32px 1fr 62px; align-items: center; gap: 10px; height: 26px; }
+        .sem-fila > :last-child { text-align: right; white-space: nowrap; }
+        .sem-dia { font-size: 12.5px; color: var(--text-2); text-transform: capitalize; }
+        .sem-hoy .sem-dia { font-weight: 700; color: var(--brand-text); }
+        .sem-barra { display: flex; gap: 2px; height: 12px; }
+        .sem-barra i { min-width: 3px; border-radius: 2px; transition: width .8s cubic-bezier(.16, 1, .3, 1); }
+        .sem-barra i:last-child { border-radius: 2px 4px 4px 2px; }
+        .sem-fila > .sem-vacio { grid-column: 2 / -1; text-align: left; }
+        .tot { padding: 14px 18px; border-left: 1px solid var(--border); }
+        .tot:first-child { border-left: 0; }
+        @media (max-width: 639px) { .tot { padding: 12px 16px; } .tot:nth-child(odd) { border-left: 0; } .tot:nth-child(n+3) { border-top: 1px solid var(--border); } }
+        @media (max-width: 639px) {
+            #btn-tour { display: none; }
+            .topbar .btn-icon { width: 34px; }
+            #sec-historial .table th, #sec-historial .table td { padding-left: 10px; padding-right: 10px; }
+            #sec-historial .table .chip { white-space: normal; height: auto; min-height: 24px; padding-top: 4px; padding-bottom: 4px; }
+            #sec-historial .table td:first-child { font-size: 13px; }
+        }
+        #btn-avisos.on { color: var(--warn); }
+        #btn-avisos.on i { animation: campana 1s ease; transform-origin: 50% 0; }
+        @keyframes campana { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } }
+        num-vivo { display: inline-block; font-variant-numeric: tabular-nums; }
+        num-vivo number-flow { --number-flow-char-height: 1em; --number-flow-mask-height: .12em; }
+
         /* Tarjetas compactas en celular */
         @media (max-width: 639px) {
             .state-card { display: grid !important; grid-template-columns: 100px 1fr; column-gap: 16px; row-gap: 6px; text-align: left !important; align-items: center; padding: 16px !important; }
@@ -142,6 +178,7 @@
                 </div>
                 <span id="ext-chip" class="chip chip-neutral hidden sm:inline-flex mr-1" title="Estado de la extensión de Chrome"><i class="ph-bold ph-plugs"></i><span>Extensión</span></span>
                 <a href="documento.html" id="btn-documento" class="btn btn-secondary btn-sm !h-9 mr-1"><i class="ph-bold ph-book-open-text"></i><span class="hidden sm:inline">Documento OMT</span></a>
+                <button onclick="cambiarAvisos()" id="btn-avisos" class="btn btn-ghost btn-icon"><i class="ph-bold ph-bell-slash"></i></button>
                 <button onclick="iniciarTour()" id="btn-tour" class="btn btn-ghost btn-icon" title="Ver el tour"><i class="ph-bold ph-question"></i></button>
                 <button onclick="abrirPersonalizar()" id="btn-personalizar" class="btn btn-ghost btn-icon" title="Personalizar mi pantalla"><i class="ph-bold ph-sliders-horizontal"></i></button>
                 <button onclick="toggleTheme()" id="btn-tema" class="btn btn-ghost btn-icon" title="Cambiar tema"><i data-theme-icon class="ph-bold ph-moon"></i></button>
@@ -184,6 +221,7 @@
                     <p class="eyebrow mb-0.5">En curso</p>
                     <div id="hero-timer" class="tnum text-[30px] sm:text-[34px] md:text-[42px] font-bold tracking-tight leading-none">00:00</div>
                 </div>
+                <div class="hero-turno hidden" id="hero-turno"><i style="width:0"></i></div>
             </section>
 
             <!-- Pausas -->
@@ -268,37 +306,37 @@
                 </div>
             </section>
 
-            <!-- Historial -->
+            <div class="fila-dia" id="fila-dia">
+            <!-- Mi día -->
             <section id="sec-historial" class="card overflow-hidden flex flex-col">
                 <div class="card-header flex-wrap">
                     <div class="flex items-center gap-2.5">
-                        <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-list-bullets"></i></div>
-                        <h3 class="h-card">Mi historial</h3>
+                        <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-clock-counter-clockwise"></i></div>
+                        <h3 class="h-card">Mi día</h3>
                     </div>
                     <input type="date" id="filtro-fecha-agente" onchange="cambiarDiaHistorial()" class="input !h-9 !w-auto !text-[13px] font-medium">
                 </div>
 
-                <div class="grid grid-cols-3 border-b divider">
-                    <div class="px-4 py-3.5 flex items-center gap-3">
-                        <span class="dot bg-bath !w-2 !h-2"></span>
-                        <div><p class="text-[12px] subtle">Baño</p><p class="tnum font-semibold text-1" id="hist-tot-bath">00:00</p></div>
-                    </div>
-                    <div class="px-4 py-3.5 flex items-center gap-3 border-l divider">
-                        <span class="dot bg-food !w-2 !h-2"></span>
-                        <div><p class="text-[12px] subtle">Comida</p><p class="tnum font-semibold text-1" id="hist-tot-food">00:00</p></div>
-                    </div>
-                    <div class="px-4 py-3.5 flex items-center gap-3 border-l divider">
-                        <span class="dot bg-quality !w-2 !h-2"></span>
-                        <div><p class="text-[12px] subtle">Calidad</p><p class="tnum font-semibold text-1" id="hist-tot-quality">00:00</p></div>
-                    </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 border-b divider">
+                    <div class="tot"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-bath"></span>Baño</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="hist-tot-bath">00:00</p></div>
+                    <div class="tot"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-food"></span>Comida</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="hist-tot-food">00:00</p></div>
+                    <div class="tot"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-quality"></span>Calidad</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="hist-tot-quality">00:00</p></div>
+                    <div class="tot"><p class="text-[12px] subtle flex items-center gap-2"><i class="ld-muestra !w-3 !h-2"></i>Desconexiones</p><p class="tnum text-lg font-semibold text-1 mt-0.5"><num-vivo id="hist-tot-desc" n="0"></num-vivo></p></div>
                 </div>
 
+                <div class="border-b divider hidden" id="mi-linea"></div>
+
+                <div class="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
+                    <div class="segmented" id="filtro-eventos">
+                        <button data-f="" class="active">Todo</button><button data-f="pausa">Pausas</button><button data-f="desc">Desconexiones</button>
+                    </div>
+                </div>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="table">
                         <thead>
                             <tr>
                                 <th>Hora</th>
-                                <th>Pausa</th>
+                                <th>Qué pasó</th>
                                 <th class="!text-right">Duración</th>
                             </tr>
                         </thead>
@@ -307,9 +345,36 @@
                 </div>
             </section>
 
+            <div class="lado">
+                <section id="sec-turnos" class="card hidden">
+                    <div class="card-header"><h3 class="h-card">¿Hay lugar para salir?</h3></div>
+                    <div class="p-4 flex flex-col gap-3" id="lugares"></div>
+                </section>
+                <section id="sec-semana" class="card">
+                    <div class="card-header"><h3 class="h-card">Mi semana</h3><span class="text-[12.5px] subtle tnum" id="semana-rango"></span></div>
+                    <div class="p-5" id="semana"></div>
+                </section>
+            </div>
+            </div>
+
+            <!-- Horarios del equipo -->
+            <section id="sec-equipo" class="card overflow-hidden hidden">
+                <div class="card-header flex-wrap">
+                    <div class="flex items-center gap-2.5">
+                        <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-calendar-dots"></i></div>
+                        <div class="leading-tight"><h3 class="h-card">Horarios del equipo</h3><p class="text-[12.5px] subtle mt-0.5" id="equipo-nota"></p></div>
+                    </div>
+                    <div class="segmented" id="equipo-dia"><button data-d="0" class="active">Hoy</button><button data-d="1">Mañana</button></div>
+                </div>
+                <div class="overflow-x-auto" id="equipo"></div>
+                <div id="equipo-libres"></div>
+            </section>
+
             <p class="text-center text-[12px] subtle pb-2">Tus pausas se registran solas desde Touchpoint y se actualizan en vivo.</p>
         </main>
     </div>
+
+    <div id="aviso" class="toast hidden" role="status"><i class="ph-fill ph-bell-ringing"></i><span></span></div>
 
     <!-- Panel: personalizar -->
     <div id="pers-overlay" class="backdrop hidden opacity-0" onclick="cerrarPersonalizar()">
@@ -359,7 +424,10 @@
                     <div class="flex flex-col gap-2.5 mt-1">
                         <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="hero"> Estado actual (banner de arriba)</label>
                         <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="quality"> Tarjeta de calidad</label>
-                        <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="historial"> Mi historial</label>
+                        <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="historial"> Mi día (línea del tiempo e historial)</label>
+                        <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="turnos"> ¿Hay lugar para salir?</label>
+                        <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="semana"> Mi semana</label>
+                        <label class="flex items-center gap-2.5 text-sm text-1 cursor-pointer"><input type="checkbox" class="checkbox" data-mostrar="equipo"> Horarios del equipo</label>
                     </div>
                 </div>
                 <div class="pref-row">
@@ -377,8 +445,11 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, getDoc, updateDoc, setDoc, addDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, setDoc, addDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { crearAvisos, catDe, cuentas, desconexiones, enPausa, hhmm, htmlLinea, morph, tooltipLinea } from "./assets/panel-vivo.js?v=20261224e";
+        import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224e";
+        import { aMin, choques, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224e";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -517,12 +588,19 @@
 
             onSnapshot(doc(db, "config", "global"), (d) => {
                 if (d.exists() && d.data().limites) configGlobal.limites = d.data().limites;
+                if (d.exists()) { configGlobal.turnos = d.data().turnos; configGlobal.toleranciaEntrada = d.data().toleranciaEntrada ?? 5; }
+                refrescarMiDia();
                 actualizarTextosLimitesUI();
             });
 
             escucharSesionActivaHOY();
             escucharHistorialTiempos();
             escucharExtension();
+            escucharHorarios();
+            escucharLugares();
+            cargarSemana();
+            pintarCampana();
+            setInterval(() => { if (!document.hidden) { actualizarBannerHero(); refrescarMiDia(); pintarEquipo(); } }, 15000);
             if (asesorDatos.preferencias) aplicarPrefsRemotas(asesorDatos.preferencias);
 
             if (timerRelojes) clearInterval(timerRelojes);
@@ -548,6 +626,7 @@
                 }
                 actualizarBannerHero();
                 actualizarCronometrosVIVO();
+                refrescarMiDia();
             });
         }
 
@@ -559,10 +638,8 @@
             const estado = sesionFirebase.estadoActivo;
             const meta = metaEstado[estado];
             const sub = document.getElementById('hero-sub');
-            if (sesionFirebase.primeraConexion) {
-                sub.textContent = 'Conectado desde las ' + new Date(sesionFirebase.primeraConexion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-                sub.classList.remove('hidden');
-            } else sub.classList.add('hidden');
+            const textoSub = textoTurno();
+            sub.textContent = textoSub; sub.classList.toggle('hidden', !textoSub);
 
             const fuera = meta && sesionFirebase.desconectadoEn && !ExtEstado.sigueAdentro(asesorDatos.id, sesionFirebase);
             banner.style.borderColor = fuera ? 'var(--danger-border)' : '';
@@ -648,6 +725,9 @@
                 caja.classList.toggle(`is-active-${estado}`, activo);
                 document.getElementById(`live-${estado}`).classList.toggle('hidden', !activo);
             });
+            revisarAvisos();
+            pintarLugares();
+            if (new Date().getSeconds() % 5 === 0 || enPausa(sesionFirebase)) pintarEventos();
         }
 
         function formatTiempo(segundosTotales) {
@@ -676,41 +756,236 @@
             });
         }
 
-        window.cambiarDiaHistorial = () => escucharHistorialTiempos();
+        window.cambiarDiaHistorial = () => { registrosListos = false; escucharHistorialTiempos(); };
 
-        window.actualizarHistorialFecha = function() {
-            const tbody = document.getElementById('tabla-historial');
-            const fechaInput = document.getElementById('filtro-fecha-agente').value;
-            if (!fechaInput) return;
+        window.actualizarHistorialFecha = () => { registrosListos = true; refrescarMiDia(); };
 
-            // Solo pausas (baño, comida, calidad); los eventos de conexión no se muestran aquí
-            const registrosDelDia = misRegistrosTotales.filter(log =>
-                getFechaISO(log.fechaObj) === fechaInput && !log.pausa_sigue && (metaEstado[log.estado] || metaEstadoReverse[log.estado]));
+        // =====================================================================
+        // MI DÍA: línea del tiempo, pausas y desconexiones
+        // =====================================================================
+        let registrosListos = false, filtroEventos = '';
+        const conectadoAhora = () => { const e = ExtEstado.ver(asesorDatos.id); return !!(e && e.touchpoint && Date.now() - e.ultimoPulso < ExtEstado.LIMITE); };
+        const miCuenta = () => cuentas(asesorDatos, sesionFirebase, configGlobal);
+        const tardanza = (ms, fecha) => { const h = horarioDe(asesorDatos, fecha); return ms && h?.entrada ? { min: Math.max(0, Math.round((ms - h.entrada) / 60000)), tol: configGlobal.toleranciaEntrada ?? 5 } : null; };
 
-            let totalB = 0, totalC = 0, totalQ = 0;
-            let html = '';
+        function textoTurno() {
+            if (!asesorDatos) return '';
+            const c = miCuenta(), ahora = Date.now(), h = horarioDe(asesorDatos, new Date()), partes = [];
+            const barra = document.getElementById('hero-turno');
+            const hayTurno = !!(h?.entrada && h?.salida && h.salida > h.entrada);
+            barra.classList.toggle('hidden', !hayTurno);
+            if (hayTurno) barra.firstElementChild.style.width = Math.min(100, Math.max(0, (ahora - h.entrada) / (h.salida - h.entrada) * 100)).toFixed(1) + '%';
+            if (c.vuelve) partes.push(c.resta > 0 ? `Vuelve antes de las ${hhmm(c.vuelve)} para no pasarte` : `Debías volver a las ${hhmm(c.vuelve)}`);
+            else {
+                if (sesionFirebase.primeraConexion) partes.push(`Entraste a las ${hhmm(sesionFirebase.primeraConexion)}`);
+                const mc = miComida(), minAhora = new Date().getHours() * 60 + new Date().getMinutes();
+                if (mc !== null && hayTurno && c.usado.food < 60 && minAhora < mc + 60 && ahora < h.salida) partes.push(minAhora >= mc ? `Ya te toca comer (${deMin(mc)})` : `Comes a las ${deMin(mc)}`);
+                if (hayTurno && ahora < h.salida) partes.push(ahora < h.entrada ? `Tu turno empieza a las ${hhmm(h.entrada)}` : `Sales a las ${hhmm(h.salida)}, en ${durTxt((h.salida - ahora) / 60000)}`);
+            }
+            return partes.join(' · ');
+        }
 
-            registrosDelDia.forEach(log => {
-                if (log.estado === 'Baño' || log.estado === 'bath') totalB += log.duracion_segundos;
-                if (log.estado === 'Comida' || log.estado === 'food') totalC += log.duracion_segundos;
-                if (log.estado === 'Calidad' || log.estado === 'quality') totalQ += log.duracion_segundos;
-
-                const horaStr = log.fechaObj.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-                const meta = metaEstado[log.estado] || metaEstadoReverse[log.estado];
-
-                html += `
-                    <tr class="group">
-                        <td class="tnum muted">${horaStr}</td>
-                        <td><span class="chip ${meta.chip}"><i class="ph-fill ${meta.icon}"></i> ${meta.label}</span>${log.tras_desconexion ? ` <span class="chip chip-danger !h-5 !text-[11px]">${formatTiempo(log.seg_fuera_touchpoint || 0)} fuera de Touchpoint</span>` : ''}</td>
-                        <td class="!text-right tnum font-semibold">${formatTiempo(log.duracion_segundos)}</td>
-                    </tr>`;
+        function datosDelDia() {
+            const dia = document.getElementById('filtro-fecha-agente').value, hoy = dia === getFechaISO(), ahora = Date.now();
+            const regs = misRegistrosTotales.filter(r => getFechaISO(r.fechaObj) === dia), fecha = new Date(dia + 'T12:00:00');
+            const h = horarioDe(asesorDatos, fecha), ses = hoy ? sesionFirebase : null;
+            const desc = desconexiones(regs, { ses, hoy, ahora, dentro: hoy && conectadoAhora(), salida: h?.salida });
+            return { dia, hoy, ahora, regs, fecha, h, ses, desc };
+        }
+        function refrescarMiDia() {
+            if (!registrosListos || !asesorDatos) return;
+            const { hoy, ahora, regs, h, ses, desc } = datosDelDia();
+            const tot = { bath: 0, food: 0, quality: 0 }, pausas = [];
+            regs.forEach(r => {
+                const key = catDe(r); if (!key || r.pausa_sigue || r.tipo_evento === 'PAUSA_NO_PERMITIDA' || !r.duracion_segundos) return;
+                tot[key] += r.duracion_segundos;
+                const fin = r.fin || r.fechaObj.getTime();
+                pausas.push({ key, label: metaEstado[key].label, ini: r.inicio || fin - r.duracion_segundos * 1000, fin, seg: r.duracion_segundos });
             });
+            if (enPausa(ses) && metaEstado[ses.estadoActivo] && ses.tiempoInicioEstado)
+                pausas.push({ key: ses.estadoActivo, label: metaEstado[ses.estadoActivo].label, ini: ses.tiempoInicioEstado, fin: ahora, seg: Math.floor((ahora - ses.tiempoInicioEstado) / 1000), enCurso: true });
+            ['bath', 'food', 'quality'].forEach(k => { const e = document.getElementById('hist-tot-' + k), t = formatTiempo(tot[k]); if (e.textContent !== t) e.innerText = t; });
+            document.getElementById('hist-tot-desc').setAttribute('n', desc.filter(d => !d.salida).length);
 
-            tbody.innerHTML = html || `<tr><td colspan="3" class="empty"><i class="ph ph-coffee"></i>No hay pausas registradas en esta fecha.</td></tr>`;
-            document.getElementById('hist-tot-bath').innerText = formatTiempo(totalB);
-            document.getElementById('hist-tot-food').innerText = formatTiempo(totalC);
-            document.getElementById('hist-tot-quality').innerText = formatTiempo(totalQ);
-        };
+            const login = regs.find(r => r.tipo_evento === 'LOGIN'), salio = desc.find(d => d.salida), ultimo = Math.max(0, ...regs.map(r => r.fin || r.fechaObj.getTime()));
+            const desde = (hoy && ses?.primeraConexion) || login?.fin || null;
+            const hasta = salio ? salio.ini : (hoy ? (conectadoAhora() || enPausa(ses) ? ahora : Math.max(desde || 0, ses?.ultimaDesconexion || 0, ultimo)) : ultimo);
+            const cont = document.getElementById('mi-linea'), hay = pausas.length || desc.length || desde;
+            cont.classList.toggle('hidden', !hay);
+            if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
+            if (hay) morph(cont.firstElementChild, htmlLinea({ uno: true, estrecha: cont.clientWidth < 520, hoy, ahora,
+                txtDesc: (d) => d.tipo === 'expulsion' ? 'Te desconectó el sistema' : 'Saliste de Touchpoint',
+                filas: [{ nombre: 'Yo', pausas, desc, desde, hasta: Math.max(hasta, desde || 0), total: tot.bath + tot.food + tot.quality, turno: h?.entrada && h?.salida ? [h.entrada, h.salida] : null }] }));
+            pintarEventos();
+            pintarSemana();
+        }
+        function pintarEventos() {
+            if (!registrosListos) return;
+            const { hoy, ahora, regs, fecha, ses, desc } = datosDelDia();
+            const entrada = (hoy && ses?.primeraConexion) || regs.find(r => r.tipo_evento === 'LOGIN')?.fin;
+            const L = eventosDe({ regs, desc, ses, hoy, ahora, meta: metaEstado, tarde: tardanza(entrada, fecha) });
+            const nada = { '': 'No hay nada registrado en esta fecha.', pausa: 'No hay pausas en esta fecha.', desc: 'Sin desconexiones. ¡Bien ahí!' }[filtroEventos];
+            const html = htmlEventos(L, filtroEventos) || `<tr><td colspan="3" class="empty"><i class="ph ph-${filtroEventos === 'desc' ? 'plugs-connected' : 'coffee'}"></i>${nada}</td></tr>`;
+            const tb = document.getElementById('tabla-historial');
+            // Si solo cambió el cronómetro, se actualiza ese número sin volver a dibujar la tabla
+            const molde = html.replace(/<num-vivo s="\d+">/g, '<num-vivo>');
+            if (tb.__m === molde) { const s = html.match(/<num-vivo s="(\d+)">/); if (s) tb.querySelector('num-vivo')?.setAttribute('s', s[1]); return; }
+            tb.__m = molde; tb.innerHTML = html;
+        }
+        document.getElementById('filtro-eventos').addEventListener('click', (e) => {
+            const b = e.target.closest('button'); if (!b) return;
+            filtroEventos = b.dataset.f;
+            document.querySelectorAll('#filtro-eventos button').forEach(x => x.classList.toggle('active', x === b));
+            pintarEventos();
+        });
+        window.addEventListener('resize', refrescarMiDia);
+
+        // =====================================================================
+        // ¿HAY LUGAR PARA SALIR? (mismas reglas que la extensión; no muestra nombres)
+        // =====================================================================
+        let sesionesTodas = null, limitesTodos = {}, equipo = [], equipoPedido = null;
+        // Nombre, límites y horario de cada quien: cambian poco, se guardan 30 min para ahorrar lecturas
+        function cargarEquipo() {
+            return equipoPedido = equipoPedido || (async () => {
+                try {
+                    const g = JSON.parse(sessionStorage.getItem('equipo') || 'null');
+                    if (g && Date.now() - g.ts < 1800000) equipo = g.e;
+                    else {
+                        equipo = [];
+                        (await getDocs(collection(db, 'operadores'))).forEach(d => { const o = d.data(); equipo.push({ id: d.id, nombre: o.nombreCorto || nombreDeRol(d.id) || o.nombre || d.id, limites: o.limites || null, horarios: o.horarios || null }); });
+                        sessionStorage.setItem('equipo', JSON.stringify({ ts: Date.now(), e: equipo }));
+                    }
+                } catch (e) { console.warn('equipo', e); }
+                equipo.forEach(o => { if (o.limites) limitesTodos[o.id] = o.limites; });
+                pintarEquipo();
+            })();
+        }
+
+        // =====================================================================
+        // HORARIOS DEL EQUIPO: turnos del ROL y las comidas que guardó el supervisor
+        // =====================================================================
+        let comidas = {}, equipoDia = 0, avisadaComida = '';
+        const miComida = (f = new Date()) => aMin(comidas[isoDe(f)]?.[asesorDatos?.id]);
+        function escucharHorarios() {
+            onSnapshot(doc(db, 'hoja', 'rol'), (d) => {
+                let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
+                usarRol(filas); pintarEquipo(); actualizarBannerHero(); refrescarMiDia();
+            }, (e) => console.warn('rol', e));
+            onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data()?.dias || {}; pintarEquipo(); actualizarBannerHero(); }, (e) => console.warn('comidas', e));
+            if (prefs.mostrar.equipo) cargarEquipo();
+        }
+        function pintarEquipo() {
+            const sec = document.getElementById('sec-equipo'), f = new Date(); f.setDate(f.getDate() + equipoDia);
+            if (!asesorDatos || !prefs.mostrar.equipo || !equipo.length) { sec.classList.add('hidden'); return; }
+            const { gente, libres } = datosDia(equipo, f, { limites: configGlobal.limites, nombre: (o) => o.nombre });
+            const hoyVacio = !gente.length && !libres.length; sec.classList.toggle('hidden', hoyVacio && !equipoDia); if (hoyVacio && !equipoDia) return;
+            const del = comidas[isoDe(f)] || {}, plan = {};
+            gente.forEach(g => { const m = aMin(del[g.id]); if (m !== null && m >= g.ini && m <= g.fin - g.dur) plan[g.id] = m; });
+            const yo = gente.find(g => g.id === asesorDatos.id), cont = document.getElementById('equipo'), dia = equipoDia ? 'Mañana' : 'Hoy';
+            document.getElementById('equipo-nota').textContent = yo
+                ? `${dia} trabajas de ${deMin(yo.ini)} a ${deMin(yo.fin)}${plan[yo.id] !== undefined ? ` y comes a las ${deMin(plan[yo.id])}` : ''}`
+                : (libres.some(l => l.id === asesorDatos.id) ? `${dia} no trabajas` : '');
+            if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
+            morph(cont.firstElementChild, htmlPlan({ gente, plan, yo: asesorDatos.id, hoy: !equipoDia }));
+            cont.classList.toggle('hidden', !gente.length);
+            const h = (gente.length ? (Object.keys(plan).length ? '' : '<p class="text-[12.5px] subtle px-5 pb-3">Tu supervisor todavía no pone las horas de comida de este día.</p>') : '<p class="empty !py-8">Todavía no hay horarios para este día.</p>') + htmlLibres(libres), l = document.getElementById('equipo-libres');
+            if (l.__h !== h) { l.innerHTML = h; l.__h = h; }
+        }
+        document.getElementById('equipo-dia').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; equipoDia = +b.dataset.d; document.querySelectorAll('#equipo-dia button').forEach(x => x.classList.toggle('active', x === b)); pintarEquipo(); });
+
+        const esperandoLugar = new Set();
+        const esFechaHoy = (f) => f === new Date().toLocaleDateString() || f === getFechaISO();
+        async function escucharLugares() {
+            if (!prefs.mostrar.turnos || sesionesTodas) return;
+            sesionesTodas = {};
+            await cargarEquipo();
+            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => sesionesTodas[d.id] = d.data()); sesionesTodas.__ok = true; pintarLugares(); }, (e) => console.warn('lugares', e));
+        }
+        function pintarLugares() {
+            const sec = document.getElementById('sec-turnos');
+            const c = asesorDatos && miCuenta(), { __ok, ...ses } = sesionesTodas || {};
+            const R = __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: esFechaHoy }) : null;
+            if (sec.classList.contains('hidden') === !!R) { sec.classList.toggle('hidden', !R); pintarLado(); }
+            if (!R) return;
+            [...esperandoLugar].forEach(k => {
+                if (R[k] && !R[k].lleno) { esperandoLugar.delete(k); const t = k === 'food' ? 'Ya puedes salir a comer' : 'Ya hay lugar en el baño'; Avisos.lanzar(t + '.', true); avisar(t); }
+            });
+            const cont = document.getElementById('lugares');
+            if (!cont.firstElementChild) cont.innerHTML = '<div></div>';
+            morph(cont.firstElementChild, `<div class="flex flex-col gap-3">${htmlLugares(R, { meta: metaEstado, misSeg: c.usado, misLim: c.lim, activo: c.activo, esperando: esperandoLugar })}</div>`);
+        }
+        window.avisarLugar = (k) => { if (!esperandoLugar.delete(k)) { esperandoLugar.add(k); Avisos.permiso(); avisar('Te aviso en cuanto haya lugar. Deja esta página abierta.'); } pintarLugares(); };
+        function pintarLado() {
+            const sem = document.getElementById('sec-semana'), tur = document.getElementById('sec-turnos');
+            sem.style.display = prefs.mostrar.semana ? '' : 'none'; tur.style.display = prefs.mostrar.turnos ? '' : 'none';
+            const lado = prefs.mostrar.semana || (prefs.mostrar.turnos && !tur.classList.contains('hidden'));
+            document.getElementById('fila-dia').classList.toggle('sin-lado', !lado || !prefs.mostrar.historial);
+            document.querySelector('.lado').style.display = lado ? '' : 'none';
+            if (asesorDatos && dashboardIniciado) { escucharLugares(); cargarSemana(); if (prefs.mostrar.equipo) cargarEquipo(); pintarEquipo(); }
+        }
+
+        // =====================================================================
+        // MI SEMANA: los días pasados se guardan en esta PC para no volver a leerlos de la base
+        // =====================================================================
+        let semana = {}, semanaPedida = false;
+        async function cargarSemana() {
+            if (semanaPedida || !prefs.mostrar.semana || !asesorDatos) return;
+            semanaPedida = true;
+            const dias = diasSemana(), hoy = iso(new Date()), clave = 'semana:' + asesorDatos.id;
+            let g = {}; try { g = JSON.parse(localStorage.getItem(clave) || '{}'); } catch (e) {}
+            const faltan = [];
+            dias.forEach(f => { const k = iso(f); if (k >= hoy) return; if (g[k] && Date.now() - g[k].ts < 12 * 3600000) semana[k] = g[k].d; else faltan.push(k); });
+            pintarSemana();
+            if (!faltan.length) return;
+            try {
+                const snap = await getDocs(query(collection(db, 'registros_tiempos'), where('fecha', '>=', new Date(faltan[0] + 'T00:00:00')), where('fecha', '<=', new Date(faltan[faltan.length - 1] + 'T23:59:59'))));
+                const por = {}; snap.forEach(d => { const r = d.data(); if (r.asesor_id === asesorDatos.id && r.fecha) (por[iso(r.fecha.toDate())] = por[iso(r.fecha.toDate())] || []).push(r); });
+                const nuevo = {};
+                dias.forEach(f => { const k = iso(f); if (k < hoy) { if (faltan.includes(k)) semana[k] = resumirDia(por[k] || []); nuevo[k] = { ts: faltan.includes(k) ? Date.now() : g[k].ts, d: semana[k] }; } });
+                try { localStorage.setItem(clave, JSON.stringify(nuevo)); } catch (e) {}
+            } catch (e) { console.warn('semana', e); faltan.forEach(k => semana[k] = null); }
+            pintarSemana();
+        }
+        function pintarSemana() {
+            if (!prefs.mostrar.semana || !asesorDatos) return;
+            const dias = diasSemana(), c = miCuenta(), cont = document.getElementById('semana');
+            const datos = { ...semana };
+            if (document.getElementById('filtro-fecha-agente').value === getFechaISO() && registrosListos) semana.__desc = datosDelDia().desc.filter(d => !d.salida).length;
+            datos[iso(new Date())] = { ...c.usado, entrada: sesionFirebase.primeraConexion || null, desc: semana.__desc || 0 }; delete datos.__desc;
+            const f = (d) => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace(/[.]| de(?= )/g, '');
+            document.getElementById('semana-rango').textContent = `${f(dias[0])} al ${f(dias[6])}`;
+            if (!cont.firstElementChild) cont.innerHTML = '<div></div>';
+            morph(cont.firstElementChild, htmlSemana({ dias, datos, ag: asesorDatos, lim: c.lim, tol: configGlobal.toleranciaEntrada ?? 5, meta: metaEstado }));
+        }
+
+        // =====================================================================
+        // AVISOS: 2 minutos antes de que se acabe tu tiempo y al acabarse
+        // =====================================================================
+        const Avisos = crearAvisos('avisosAsesor', 'Mi adherencia');
+        let avisado = {};
+        function revisarAvisos() {
+            const mc = miComida(), d = new Date(), hoyC = isoDe(d) + mc;
+            if (mc !== null && avisadaComida !== hoyC && d.getHours() * 60 + d.getMinutes() === mc && !enPausa(sesionFirebase)) { avisadaComida = hoyC; Avisos.lanzar('Ya te toca salir a comer.'); if (Avisos.on) avisar('Ya te toca salir a comer'); }
+            const c = miCuenta(), k = c.activo && c.resta !== null ? c.activo + sesionFirebase.tiempoInicioEstado : null;
+            if (!k) { avisado = {}; return; }
+            const de = c.activo === 'food' ? 'comida' : 'baño', nuevo = avisado.k !== k;
+            if (nuevo) avisado = { k, dos: c.resta <= 120, cero: c.resta <= 0 };
+            if (!avisado.dos && c.resta <= 120) { avisado.dos = true; Avisos.lanzar(`Te quedan 2 minutos de ${de}.`); if (Avisos.on) avisar(`Te quedan 2 minutos de ${de}`); }
+            if (!avisado.cero && c.resta <= 0) { avisado.cero = true; Avisos.lanzar(`Se acabó tu tiempo de ${de}.`); if (Avisos.on) avisar(`Se acabó tu tiempo de ${de}`, true); }
+        }
+        let tAviso;
+        function avisar(txt, error) {
+            const t = document.getElementById('aviso'); t.querySelector('span').textContent = txt;
+            t.className = `toast ${error ? 'toast-error' : ''}`; void t.offsetWidth; t.classList.add('fade-in');
+            clearTimeout(tAviso); tAviso = setTimeout(() => t.classList.add('hidden'), 4500);
+        }
+        function pintarCampana() {
+            const b = document.getElementById('btn-avisos');
+            b.classList.toggle('on', Avisos.on); b.setAttribute('aria-pressed', Avisos.on);
+            b.title = Avisos.on ? 'Avisos activados: te suena 2 minutos antes' : 'Avisarme antes de que se acabe mi tiempo';
+            b.innerHTML = `<i class="${Avisos.on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`;
+        }
+        window.cambiarAvisos = () => { const on = Avisos.cambiar(); pintarCampana(); avisar(on ? 'Te aviso con sonido 2 minutos antes de que se acabe tu tiempo.' : 'Avisos apagados.'); };
 
         // =====================================================================
         // ESTADO DE LA EXTENSIÓN (extension_estado/{id}, lo escribe la extensión cada ~1 min)
@@ -760,7 +1035,7 @@
             grafito: { c: '#334155', c6: '#1e293b', d: '#64748b', t: '#334155', td: '#cbd5e1', g: ['#475569', '#1e293b'] }
         };
         const PREFS_BASE = { tema: 'claro', acento: 'indigo', intensidad: 'sutil', contador: 'anillo', densidad: 'comoda', texto: 'normal',
-                             mostrar: { hero: true, quality: true, historial: true }, orden: ['bath', 'food', 'quality'] };
+                             mostrar: { hero: true, quality: true, historial: true, turnos: true, semana: true, equipo: true }, orden: ['bath', 'food', 'quality'] };
         const NOMBRES_CARD = { bath: 'Sanitario', food: 'Comida', quality: 'Calidad' };
         const clonar = (o) => JSON.parse(JSON.stringify(o));
         const normalizar = (p) => {
@@ -797,6 +1072,7 @@
             // Secciones visibles y orden
             document.getElementById('hero-banner').style.display = prefs.mostrar.hero ? '' : 'none';
             document.getElementById('sec-historial').style.display = prefs.mostrar.historial ? '' : 'none';
+            pintarLado();
             const visibles = prefs.orden.filter(k => k !== 'quality' || prefs.mostrar.quality);
             prefs.orden.forEach((k, i) => {
                 const c = document.getElementById(`card-${k}`);
@@ -844,8 +1120,8 @@
         window.moverCard = (i, dir) => { const o = prefs.orden; [o[i], o[i + dir]] = [o[i + dir], o[i]]; guardarPrefs(); };
         window.restablecerPrefs = () => { prefs = normalizar({ tour: prefs.tour }); guardarPrefs(); };
         // Tour: se recuerda en el perfil para que no salga otra vez en otra PC
-        window.tourVisto = () => !!prefs.tour;
-        window.marcarTour = () => { if (!prefs.tour) { prefs.tour = 1; guardarPrefs(); } };
+        window.tourVisto = () => +prefs.tour || 0; // 2 = ya vio también las novedades
+        window.marcarTour = () => { if (prefs.tour !== 2) { prefs.tour = 2; guardarPrefs(); } };
         window.toggleTheme = () => { prefs.tema = document.documentElement.classList.contains('dark') ? 'claro' : 'oscuro'; guardarPrefs(); };
         document.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cambiarPref(g.dataset.pref, b.dataset.v); }));
         document.querySelectorAll('[data-mostrar]').forEach(c => c.addEventListener('change', () => { prefs.mostrar[c.dataset.mostrar] = c.checked; guardarPrefs(); }));

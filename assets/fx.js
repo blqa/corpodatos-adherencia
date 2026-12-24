@@ -282,10 +282,12 @@
         // Filas del historial: solo animan cuando de verdad cambian
         var tb = $('#tabla-historial');
         if (tb) {
-            var firma = '';
+            var firma = '', filasListas = 0;
             new MutationObserver(function () {
                 var f = tb.textContent; if (f === firma) return; firma = f;
                 if (!vivo()) return;
+                if (filasListas && $$('tr', tb).length <= filasListas + 1 && $$('tr', tb).length >= filasListas) { filasListas = $$('tr', tb).length; return; } // solo cambió un dato
+                filasListas = $$('tr', tb).length;
                 $$('tr', tb).forEach(function (tr, i) { tr.style.setProperty('--i', i); tr.classList.add('fx-row'); });
             }).observe(tb, { childList: true });
         }

@@ -2,9 +2,10 @@
 // Monitor del supervisor: cálculos y dibujo (lo usa super/dash.html)
 //  - <num-vivo>: número o cronómetro que rueda al cambiar
 //  - pintarLista: actualiza solo lo que cambió y mueve las tarjetas con animación
-//  - turnos, alertas y línea del día
+//  - turnos, alertas, desconexiones y línea del día (esto último también en la página del asesor)
 // Si no cargan las librerías de animación todo se ve igual, solo que sin rodar.
 // =====================================================================
+import { horarioDe } from "./horarios.js?v=20261224e";
 export const pad = (n) => String(n).padStart(2, '0');
 export const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 export const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -89,7 +90,6 @@ export function pintarListas(listas) {
 }
 
 // ---------- Cuentas de un asesor, con la pausa en curso incluida ----------
-const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 export const enPausa = (ses) => !!(ses && ses.estadoActivo && ses.estadoActivo !== 'null');
 export function cuentas(ag, ses, cfg, ahora = Date.now()) {
     const t = ses?.tiemposAcumulados || {};
@@ -103,12 +103,8 @@ export function cuentas(ag, ses, cfg, ahora = Date.now()) {
     return { usado, lim, exc, activo, corre, resta, excede: exc.bath || exc.food, noListo: usado.bath + usado.food + usado.quality,
         vuelve: resta !== null ? ahora + resta * 1000 : null };
 }
-export function horarioHoy(ag) {
-    const h = ag.horarios?.[DIAS[new Date().getDay()]];
-    if (!h?.activo || !h.entrada) return null;
-    const a = (hm) => { const [x, y] = hm.split(':'); const d = new Date(); d.setHours(+x, +y, 0, 0); return d.getTime(); };
-    return { txt: h.entrada, entrada: a(h.entrada), salida: h.salida ? a(h.salida) : null };
-}
+/** Horario de hoy según el ROL (o el de Personal si el ROL no trae la fecha). null si descansa. */
+export function horarioHoy(ag) { const h = horarioDe(ag, new Date()); return h && h.entrada ? h : null; }
 
 // ---------- Turnos: quién está fuera y cuándo se libera el lugar ----------
 const MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -146,7 +142,7 @@ export function htmlTurno(key, meta, gente, cfg) {
 }
 
 // ---------- Alertas: solo lo que pide que hagas algo ----------
-export function alertasDe({ ag, ses, c, cx, ext, nombre, meta, cfg, ahora = Date.now() }) {
+export function alertasDe({ ag, ses, c, cx, ext, nombre, meta, cfg, comida = null, ahora = Date.now() }) {
     const L = [], n = esc(nombre);
     if (c.activo && c.resta !== null) {
         const de = meta[c.activo].label.toLowerCase();
@@ -156,6 +152,9 @@ export function alertasDe({ ag, ses, c, cx, ext, nombre, meta, cfg, ahora = Date
     const h = horarioHoy(ag);
     if (h && !ses?.primeraConexion && !cx.conectado && ahora > h.entrada + (cfg.toleranciaEntrada ?? 5) * 60000 && (!h.salida || ahora < h.salida))
         L.push({ k: 'falta', peso: 1, nivel: 'danger', icon: 'ph-user-minus', t: `${n} no se ha conectado`, s: `Entraba a las ${esc(h.txt)}`, aviso: `${nombre} no se ha conectado (entraba a las ${h.txt})` });
+    // comida = hora que le pusiste en "Horarios del día"
+    if (comida && cx.conectado && !c.activo && c.usado.food < 60 && ahora >= comida && ahora < comida + 3600000)
+        L.push({ k: 'comer', peso: 2, nivel: 'warn', icon: 'ph-fork-knife', t: `Le toca comer a ${n}`, s: `Su hora era a las ${hhmm(comida)}` });
     if (cx.conectado && ext.nivel === 'warn') L.push({ k: 'ext', peso: 3, nivel: 'warn', icon: 'ph-plugs', t: `Revisa la extensión de ${n}`, s: esc(ext.det) });
     return L.map(a => ({ ...a, id: `al-${a.k}-${ag.id}`, ag: ag.id }));
 }
@@ -164,20 +163,18 @@ export const htmlAlerta = (a) => `<button class="alerta alerta-${a.nivel}" oncli
     <span class="min-w-0 flex-1 text-left"><span class="block text-[13.5px] font-semibold text-1 leading-snug">${a.t}</span><span class="block text-[12.5px] muted tnum leading-snug">${a.s}</span></span>
     <i class="ph-bold ph-caret-right subtle"></i></button>`;
 
-// ---------- Avisos con sonido y notificación (los prende el supervisor con la campana) ----------
+// ---------- Avisos con sonido y notificación (se prenden con la campana) ----------
 let audio = null;
-export const Avisos = {
-    on: (() => { try { return localStorage.getItem('avisosSuper') === '1'; } catch (e) { return false; } })(),
+export const crearAvisos = (clave, titulo) => ({
+    on: (() => { try { return localStorage.getItem(clave) === '1'; } catch (e) { return false; } })(),
     cambiar() {
         this.on = !this.on;
-        try { localStorage.setItem('avisosSuper', this.on ? '1' : '0'); } catch (e) {}
-        if (this.on) {
-            this.sonar();
-            // El permiso de Chrome es para avisar cuando estás en otra pestaña; el sonido funciona aunque digas que no
-            if ('Notification' in window && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {});
-        }
+        try { localStorage.setItem(clave, this.on ? '1' : '0'); } catch (e) {}
+        if (this.on) { this.sonar(); this.permiso(); }
         return this.on;
     },
+    // El permiso de Chrome es para avisar cuando estás en otra pestaña; el sonido funciona aunque digas que no
+    permiso() { if ('Notification' in window && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); },
     sonar() {
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
@@ -189,33 +186,79 @@ export const Avisos = {
             });
         } catch (e) {}
     },
-    lanzar(txt) {
-        if (!this.on) return;
+    lanzar(txt, siempre = false) {
+        if (!this.on && !siempre) return;
         this.sonar();
-        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Adherencia', { body: txt, tag: txt }); } catch (e) {} }
+        try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {}
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(titulo, { body: txt, tag: txt }); } catch (e) {} }
     }
-};
+});
+
+// ---------- Desconexiones de UN asesor en un día ----------
+// regs: sus registros del día. Devuelve [{ ini, fin, seg, tipo, cat, sigue, salida }]
+//   tipo: 'expulsion' (lo sacó el sistema), 'enPausa' (se salió estando en pausa) o 'logout'
+//   fin null = no quedó registrado a qué hora volvió. salida = fue la última del día (se fue a su casa).
+const NORM = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
+export const catDe = (r) => NORM[r.estado] || null;
+const finDe = (r) => r.fin || r.fecha.toDate().getTime();
+export function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida = null, ahora = Date.now() } = {}) {
+    const L = [], orden = [...regs].sort((a, b) => finDe(a) - finDe(b));
+    orden.forEach((r, i) => {
+        const ini = finDe(r), cat = catDe(r);
+        if (r.pausa_sigue) {
+            const d = { ini, cat, tipo: r.tipo_evento === 'EXPULSION_SISTEMA' ? 'expulsion' : 'enPausa', fin: null };
+            const regreso = orden.slice(i + 1).find(x => !x.pausa_sigue && x.tras_desconexion && catDe(x) === cat);
+            if (regreso) d.fin = finDe(regreso);
+            else if (hoy && enPausa(ses) && ses.desconectadoEn && !dentro) d.sigue = true;
+            L.push(d); return;
+        }
+        if (cat || (r.tipo_evento !== 'LOGOUT_MANUAL' && r.tipo_evento !== 'EXPULSION_SISTEMA')) return;
+        if (!r.duracion_segundos || r.duracion_segundos < 3) return; // eco: cerró la pestaña después de cerrar sesión
+        const d = { ini, cat: null, tipo: 'logout', fin: null };
+        const sig = orden.slice(i + 1).find(x => finDe(x) > ini + 3000 && (x.duracion_segundos || 0) >= 3);
+        if (sig) { if (!catDe(sig) && sig.inicio > ini) d.fin = sig.inicio; } // si lo siguiente fue una pausa, no se sabe a qué hora volvió
+        else if (!hoy) d.salida = true;
+        else if (ses && !enPausa(ses) && ses.tiempoInicioEstado > ini) d.fin = ses.tiempoInicioEstado;
+        else if (!dentro && !enPausa(ses)) { d.sigue = true; if (salida && ini >= salida - 600000) d.salida = true; }
+        L.push(d);
+    });
+    return L.map(d => ({ ...d, seg: d.fin ? Math.round((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? Math.round((ahora - d.ini) / 1000) : null) }))
+        .filter(d => d.seg === null || d.seg >= 30); // menos de medio minuto es una recarga
+}
 
 // ---------- Línea del día ----------
 const HORA = 3600000;
-export function htmlLinea({ filas, hoy, ahora = Date.now() }) {
+const TXT_DESC = (d) => d.tipo === 'expulsion' ? 'Lo sacó el sistema' : (d.tipo === 'enPausa' ? 'Salió de Touchpoint en pausa' : 'Fuera de Touchpoint');
+/** uno: true → una sola línea alta, para la página del asesor */
+export function htmlLinea({ filas, hoy, ahora = Date.now(), uno = false, estrecha = false, txtDesc = TXT_DESC }) {
     const ini = [], fin = [];
-    filas.forEach(f => { f.pausas.forEach(p => { ini.push(p.ini); fin.push(p.fin); }); if (f.desde) { ini.push(f.desde); fin.push(f.hasta); } });
+    filas.forEach(f => {
+        f.pausas.forEach(p => { ini.push(p.ini); fin.push(p.fin); });
+        (f.desc || []).forEach(d => { ini.push(d.ini); fin.push(d.fin || d.ini); });
+        if (f.desde) { ini.push(f.desde); fin.push(f.hasta); }
+        if (f.turno) { ini.push(f.turno[0]); fin.push(f.turno[1]); }
+    });
     if (!ini.length) return '<div class="linea-dia"></div>';
     const base = new Date(Math.min(...ini)); base.setMinutes(0, 0, 0);
     const a = base.getTime(), tope = Math.max(...fin, hoy ? ahora : 0);
     const b = Math.max(a + 6 * HORA, a + Math.ceil((tope - a) / HORA) * HORA), x = (ms) => ((Math.min(Math.max(ms, a), b) - a) / (b - a) * 100).toFixed(2);
-    const horas = Math.round((b - a) / HORA), paso = horas > 12 ? 2 : 1, marcas = [];
+    const horas = Math.round((b - a) / HORA), paso = horas > 12 || estrecha ? 2 : 1, marcas = [];
     for (let i = 0; i <= horas; i += paso) marcas.push(a + i * HORA);
+    const datos = (o) => `data-v="${esc(o.v)}" data-n="${esc(o.n)}" data-h="${esc(o.h)}" data-a="${esc(o.a || '')}" data-x="${esc(o.x || '')}" aria-label="${esc([o.a, o.n, o.h, o.v].filter(Boolean).join(', '))}"`;
     const barra = (p) => `<button class="ld-barra ${p.enCurso ? 'ld-vivo' : ''}" style="left:${x(p.ini)}%;width:${Math.max(0, x(p.fin) - x(p.ini)).toFixed(2)}%;--c:var(--serie-${p.key})"
-        data-v="${mmss(p.seg)}" data-n="${esc(p.label)}" data-h="${hhmm(p.ini)} – ${p.enCurso ? 'ahora' : hhmm(p.fin)}" data-a="${esc(p.asesor)}" data-x="${esc(p.extra || '')}"
-        aria-label="${esc(`${p.asesor}: ${p.label}, ${hhmm(p.ini)} a ${p.enCurso ? 'ahora' : hhmm(p.fin)}, ${mmss(p.seg)}`)}" ${p.id ? `onclick="App.Editor.registro('${esc(p.id)}')"` : ''}></button>`;
-    return `<div class="linea-dia">
+        ${datos({ v: mmss(p.seg), n: p.label, h: `${hhmm(p.ini)} – ${p.enCurso ? 'ahora' : hhmm(p.fin)}`, a: p.asesor, x: p.extra })} ${p.id ? `onclick="App.Editor.registro('${esc(p.id)}')"` : ''}></button>`;
+    const corte = (d, f) => {
+        if (d.salida) return '';
+        const hasta = d.fin || (d.sigue ? ahora : d.ini);
+        return `<button class="ld-desc ${d.cat ? 'ld-desc-pausa' : ''}" style="left:${x(d.ini)}%;width:${Math.max(0, x(hasta) - x(d.ini)).toFixed(2)}%;--c:var(--danger)"
+            ${datos({ v: d.seg !== null ? mmss(d.seg) : 'Desconexión', n: txtDesc(d), h: d.fin ? `${hhmm(d.ini)} – ${hhmm(d.fin)}` : (d.sigue ? `desde las ${hhmm(d.ini)}` : `a las ${hhmm(d.ini)}`), a: uno ? '' : f.nombre, x: !d.fin && !d.sigue ? 'No quedó registrado a qué hora volvió' : '' })}></button>`;
+    };
+    return `<div class="linea-dia ${uno ? 'ld-uno' : ''}">
         <div class="ld-eje"><span></span><div class="ld-pista">${marcas.map(m => `<span style="left:${x(m)}%">${hhmm(m)}</span>`).join('')}</div><span class="text-right">Total</span></div>
         <div class="ld-cuerpo">
             <div class="ld-rejilla"><span></span><div class="ld-pista">${marcas.map(m => `<i style="left:${x(m)}%"></i>`).join('')}${hoy ? `<b style="left:${x(ahora)}%"></b>` : ''}</div><span></span></div>
             ${filas.map(f => `<div class="ld-fila"><span class="truncate" title="${esc(f.nombre)}">${esc(f.nombre)}</span>
-                <div class="ld-pista">${f.desde ? `<u style="left:${x(f.desde)}%;width:${(x(f.hasta) - x(f.desde)).toFixed(2)}%"></u>` : ''}${f.pausas.map(barra).join('')}</div>
+                <div class="ld-pista">${f.turno ? `<s style="left:${x(f.turno[0])}%;width:${(x(f.turno[1]) - x(f.turno[0])).toFixed(2)}%"></s>` : ''}${f.desde ? `<u style="left:${x(f.desde)}%;width:${(x(f.hasta) - x(f.desde)).toFixed(2)}%"></u>` : ''}${f.pausas.map(barra).join('')}${(f.desc || []).map(d => corte(d, f)).join('')}</div>
                 <span class="tnum text-right">${mmss(f.total)}</span></div>`).join('')}
         </div></div>`;
 }
@@ -226,7 +269,7 @@ export function tooltipLinea(cont) {
         const d = b.dataset; t.textContent = '';
         const s = document.createElement('strong'); s.textContent = d.v;
         const l = document.createElement('span'); const k = document.createElement('i'); k.style.background = getComputedStyle(b).getPropertyValue('--c'); l.append(k, d.n);
-        const p = document.createElement('p'); p.textContent = `${d.a} · ${d.h}`;
+        const p = document.createElement('p'); p.textContent = [d.a, d.h].filter(Boolean).join(' · ');
         t.append(s, l, p);
         if (d.x) { const e = document.createElement('p'); e.textContent = d.x; t.append(e); }
         t.hidden = false;
@@ -234,9 +277,9 @@ export function tooltipLinea(cont) {
         t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
         t.style.top = (r.top - t.offsetHeight - 10 < 8 ? r.bottom + 10 : r.top - t.offsetHeight - 10) + 'px';
     };
-    cont.addEventListener('pointerover', (e) => ver(e.target.closest('.ld-barra')));
+    cont.addEventListener('pointerover', (e) => ver(e.target.closest('.ld-barra, .ld-desc')));
     cont.addEventListener('pointerleave', () => ver(null));
-    cont.addEventListener('focusin', (e) => ver(e.target.closest('.ld-barra')));
+    cont.addEventListener('focusin', (e) => ver(e.target.closest('.ld-barra, .ld-desc')));
     cont.addEventListener('focusout', () => ver(null));
     addEventListener('scroll', () => ver(null), true);
 }

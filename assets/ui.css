@@ -375,3 +375,70 @@ html.super ::selection { background: rgba(58, 111, 224, .5); color: #fff; }
 .edit-btn { opacity: .0; transition: opacity .15s; }
 tr:hover .edit-btn, .agent-card:hover .edit-btn, .edit-btn:focus { opacity: 1; }
 @media (hover: none) { .edit-btn { opacity: .8; } }
+
+/* ---------- Línea del día (supervisor y asesor) ----------
+   Colores validados para distinguirse en claro y en oscuro, también con daltonismo. */
+:root { --serie-bath: #7c3aed; --serie-food: #ea580c; --serie-quality: #0284c7; }
+html.dark { --serie-bath: #8b6cf0; --serie-food: #e0701f; --serie-quality: #1f9bd8; }
+.s-bath { background: var(--serie-bath); } .s-food { background: var(--serie-food); } .s-quality { background: var(--serie-quality); }
+.linea-dia { min-width: 640px; padding: 14px 20px 16px; }
+.ld-eje, .ld-fila, .ld-rejilla { display: grid; grid-template-columns: 116px 1fr 52px; gap: 14px; align-items: center; }
+.ld-eje { height: 22px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ld-eje .ld-pista span { position: absolute; transform: translateX(-50%); top: 2px; }
+.ld-pista { position: relative; height: 100%; }
+.ld-cuerpo { position: relative; }
+.ld-fila { height: 30px; font-size: 13px; color: var(--text); }
+.ld-fila > .tnum { color: var(--text-2); font-size: 12.5px; }
+.ld-rejilla { position: absolute; inset: 0; pointer-events: none; }
+.ld-rejilla i { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--border-strong) 55%, transparent); }
+.ld-rejilla b { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 9px; background: var(--brand-text); box-shadow: 0 0 12px var(--brand); transition: left 1s linear; }
+.ld-pista u { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 9px; background: var(--border-strong); }
+.ld-barra { position: absolute; top: 50%; height: 14px; margin-top: -7px; min-width: 5px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 2px var(--surface); cursor: pointer; transition: filter .15s, transform .15s; }
+.ld-barra::before { content: ''; position: absolute; inset: -8px -5px; }
+.ld-barra:hover { filter: brightness(1.25); transform: scaleY(1.2); z-index: 2; }
+.ld-vivo { animation: ldVivo 1.8s ease-in-out infinite; }
+@keyframes ldVivo { 50% { filter: brightness(1.35); } }
+.ld-tip { position: fixed; z-index: 90; pointer-events: none; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); font-size: 12.5px; color: var(--text-2); max-width: 260px; }
+.ld-tip strong { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 10px; }
+.ld-tip i { display: inline-block; width: 12px; height: 3px; border-radius: 9px; margin-right: 6px; vertical-align: middle; }
+.ld-tip p { margin-top: 3px; }
+.ld-barra:focus-visible, .ld-desc:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
+/* Fuera de Touchpoint: rayado rojo, para que no dependa solo del color */
+.ld-desc, .ld-muestra { background: repeating-linear-gradient(135deg, var(--danger) 0 3px, transparent 3px 6px), color-mix(in srgb, var(--danger) 30%, var(--surface)); border: 1px solid var(--danger); }
+.ld-desc { position: absolute; top: 50%; height: 14px; margin-top: -7px; min-width: 6px; border-radius: 3px; cursor: default; box-shadow: 0 0 0 2px var(--surface); }
+.ld-desc::before { content: ''; position: absolute; inset: -8px -5px; }
+.ld-desc-pausa { height: 6px; margin-top: 3px; box-shadow: none; z-index: 1; }
+.ld-muestra { display: inline-block; width: 18px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.ld-pista s { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: var(--surface-3); opacity: .75; }
+
+/* Una sola línea, más alta (página del asesor) */
+.linea-dia.ld-uno { min-width: 0; padding: 14px 24px 18px; }
+.ld-uno .ld-eje, .ld-uno .ld-fila, .ld-uno .ld-rejilla { display: block; }
+.ld-uno .ld-eje > span, .ld-uno .ld-rejilla > span, .ld-uno .ld-fila > span { display: none; }
+.ld-uno .ld-fila { height: 58px; }
+.ld-uno .ld-eje .ld-pista { height: 22px; }
+.ld-uno .ld-pista u { height: 6px; margin-top: -3px; background: color-mix(in srgb, var(--ok) 55%, var(--surface-3)); }
+.ld-uno .ld-barra { height: 34px; margin-top: -17px; border-radius: 7px; min-width: 7px; }
+.ld-uno .ld-desc { height: 34px; margin-top: -17px; border-radius: 7px; min-width: 8px; }
+.ld-uno .ld-desc-pausa { height: 10px; margin-top: 7px; border-radius: 4px; }
+
+/* Horarios del día: turno, comida y salida de todos */
+.ld-plan { min-width: 620px; }
+.ld-plan .ld-eje, .ld-plan .ld-fila, .ld-plan .ld-rejilla { grid-template-columns: 158px 1fr 62px; }
+.ld-plan .ld-fila { height: 36px; }
+.ld-plan .ld-rejilla { z-index: 0; } .ld-plan .ld-fila { position: relative; }
+.ld-plan .ld-rejilla b { z-index: 3; }
+.pl-turno { position: absolute; top: 6px; bottom: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; border-radius: 8px; font-size: 11px; font-variant-numeric: tabular-nums;
+            color: var(--text-2); background: color-mix(in srgb, var(--brand) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--brand) 34%, var(--border)); }
+.pl-guardia { background: color-mix(in srgb, var(--warn) 13%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.pl-turno em { font-style: normal; font-weight: 600; color: var(--warn); margin-right: auto; margin-left: 10px; }
+.ld-barra.pl-comida { height: 24px; margin-top: -12px; border-radius: 6px; }
+.pl-prov { opacity: .72; outline: 1.5px dashed var(--c); outline-offset: 2px; }
+.pl-choque { outline: 2px solid var(--danger); outline-offset: 2px; opacity: 1; }
+.pl-editable .pl-comida { cursor: grab; touch-action: none; }
+.pl-comida.pl-arrastra { cursor: grabbing; transform: scale(1.12, 1.25); z-index: 6; filter: brightness(1.15); }
+.ld-plan:not(.pl-editable) .pl-comida { cursor: default; }
+.pl-ico { color: var(--serie-food); margin-right: 5px; font-size: 12px; }
+.pl-mia { border-radius: 10px; background: color-mix(in srgb, var(--brand) 10%, transparent); box-shadow: -10px 0 0 color-mix(in srgb, var(--brand) 10%, transparent), 10px 0 0 color-mix(in srgb, var(--brand) 10%, transparent); font-weight: 600; }
+.pl-cubre { margin-top: 8px; height: 26px !important; border-top: 1px solid var(--border); font-size: 12px !important; color: var(--text-2) !important; }
+.pl-cubre .ld-pista span { top: 6px !important; font-weight: 600; }

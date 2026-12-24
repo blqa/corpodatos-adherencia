@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224c"></script>
+    <script src="../assets/theme.js?v=20261224e"></script>
     <script>document.documentElement.classList.add("dark", "super");</script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224c">
-    <script src="../assets/ext-estado.js?v=20261224c"></script>
-    <script src="../assets/vendor/fx-libs.js?v=20261224c" defer></script>
-    <script src="../assets/fx.js?v=20261224c" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261224e">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261224e">
+    <script src="../assets/ext-estado.js?v=20261224e"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261224e" defer></script>
+    <script src="../assets/fx.js?v=20261224e" defer></script>
     <style>
         .auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }
         .mon-sum { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 6px 2px; border-radius: 10px; }
@@ -30,7 +30,7 @@
         .kpi-btn { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
         .kpi-btn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--k) 55%, var(--border)); }
         .kpi-btn[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 12px 32px -14px var(--k); }
-        .kpi-btn:focus-visible, .turno-fila:focus-visible, .alerta:focus-visible, .ld-barra:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+        .kpi-btn:focus-visible, .turno-fila:focus-visible, .alerta:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
         .kpi-num { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text); }
         .kpi-btn.activa .kpi-num { color: var(--k); }
         .pips { display: flex; gap: 3px; height: 5px; }
@@ -64,31 +64,6 @@
         .mini { border-radius: 10px; padding: 8px 10px; background: var(--surface-3); min-width: 0; }
         .mini-barra { display: block; height: 3px; border-radius: 9px; margin: 6px 0 5px; background: color-mix(in srgb, var(--text-3) 25%, transparent); overflow: hidden; }
         .mini-barra i { display: block; height: 100%; border-radius: inherit; transition: width 1s linear, background-color .4s; }
-
-        /* Línea del día. Colores validados para distinguirse sobre azul marino, también con daltonismo */
-        html.super { --serie-bath: #8b6cf0; --serie-food: #e0701f; --serie-quality: #1f9bd8; }
-        .s-bath { background: var(--serie-bath); } .s-food { background: var(--serie-food); } .s-quality { background: var(--serie-quality); }
-        .linea-dia { min-width: 640px; padding: 14px 20px 16px; }
-        .ld-eje, .ld-fila, .ld-rejilla { display: grid; grid-template-columns: 116px 1fr 52px; gap: 14px; align-items: center; }
-        .ld-eje { height: 22px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-        .ld-eje .ld-pista span { position: absolute; transform: translateX(-50%); top: 2px; }
-        .ld-pista { position: relative; height: 100%; }
-        .ld-cuerpo { position: relative; }
-        .ld-fila { height: 30px; font-size: 13px; color: var(--text); }
-        .ld-fila > .tnum { color: var(--text-2); font-size: 12.5px; }
-        .ld-rejilla { position: absolute; inset: 0; pointer-events: none; }
-        .ld-rejilla i { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--border-strong) 55%, transparent); }
-        .ld-rejilla b { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 9px; background: var(--brand-text); box-shadow: 0 0 12px var(--brand); transition: left 1s linear; }
-        .ld-pista u { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 9px; background: var(--border-strong); }
-        .ld-barra { position: absolute; top: 50%; height: 14px; margin-top: -7px; min-width: 5px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 2px var(--surface); cursor: pointer; transition: filter .15s, transform .15s; }
-        .ld-barra::before { content: ''; position: absolute; inset: -8px -5px; }
-        .ld-barra:hover { filter: brightness(1.25); transform: scaleY(1.2); z-index: 2; }
-        .ld-vivo { animation: ldVivo 1.8s ease-in-out infinite; }
-        @keyframes ldVivo { 50% { filter: brightness(1.35); } }
-        .ld-tip { position: fixed; z-index: 90; pointer-events: none; padding: 10px 12px; border-radius: 12px; background: #0b1427; border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); font-size: 12.5px; color: var(--text-2); max-width: 260px; }
-        .ld-tip strong { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 10px; }
-        .ld-tip i { display: inline-block; width: 12px; height: 3px; border-radius: 9px; margin-right: 6px; vertical-align: middle; }
-        .ld-tip p { margin-top: 3px; }
 
         .reloj { font-size: 15px; font-weight: 600; color: var(--text); padding-right: 6px; }
         #btn-avisos.on { color: var(--warn); }
@@ -300,6 +275,28 @@
                         </details>
                     </section>
 
+                    <!-- Horarios del día -->
+                    <section class="card overflow-hidden" id="sec-plan">
+                        <div class="card-header flex-col lg:flex-row !items-start lg:!items-center">
+                            <div class="flex items-center gap-2.5">
+                                <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-calendar-dots"></i></div>
+                                <div class="leading-tight"><h2 class="h-card">Horarios del día</h2><p class="text-[12px] subtle mt-0.5" id="plan-nota"></p></div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button id="plan-deshacer" class="btn btn-ghost btn-sm hidden" onclick="App.Plan.deshacer()">Deshacer</button>
+                                <button id="plan-acomodar" class="btn btn-secondary btn-sm" onclick="App.Plan.reacomodar()" title="Reparte las comidas sin que se encimen"><i class="ph-bold ph-magic-wand"></i> Acomodar comidas</button>
+                                <button id="plan-guardar" class="btn btn-primary btn-sm hidden" onclick="App.Plan.guardar()"><i class="ph-bold ph-check"></i> Guardar</button>
+                                <div class="flex items-center gap-1 ml-1">
+                                    <button id="plan-antes" class="btn btn-ghost btn-icon btn-sm" onclick="App.Plan.mover(-1)" title="Día anterior"><i class="ph-bold ph-caret-left"></i></button>
+                                    <span class="text-[13.5px] font-semibold text-1 text-center w-[128px]" id="plan-dia"></span>
+                                    <button id="plan-despues" class="btn btn-ghost btn-icon btn-sm" onclick="App.Plan.mover(1)" title="Día siguiente"><i class="ph-bold ph-caret-right"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto" id="plan"></div>
+                        <div id="plan-libres"></div>
+                    </section>
+
                     <!-- Bitácora -->
                     <section class="card overflow-hidden">
                         <div class="card-header flex-col md:flex-row !items-start md:!items-center">
@@ -321,7 +318,10 @@
                             <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-food"></span> Total comida</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-food">00:00</p></div>
                             <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-quality"></span> Total calidad</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-quality">00:00</p></div>
                         </div>
-                        <div class="overflow-x-auto border-b divider hidden" id="linea-dia"></div>
+                        <div class="border-b divider hidden" id="linea-caja">
+                            <div class="overflow-x-auto" id="linea-dia"></div>
+                            <p class="text-[12px] subtle px-5 pb-3.5 flex items-center gap-2"><i class="ld-muestra"></i>Fuera de Touchpoint<span class="mx-1">·</span>Pasa el mouse para ver el detalle; toca una pausa para editarla</p>
+                        </div>
                         <div class="overflow-auto max-h-[480px]">
                             <table class="table min-w-[640px]">
                                 <thead><tr><th>Hora (fin)</th><th>Asesor</th><th>Pausa</th><th class="!text-right">Duración</th><th class="w-12"></th></tr></thead>
@@ -349,8 +349,10 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { instalarEditor } from "../assets/editor.js";
-        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, Avisos } from "../assets/panel-vivo.js?v=20261224c";
+        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224e";
+        import { acomodar, aMin, choques, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, usarRol } from "../assets/horarios.js?v=20261224e";
 
+        const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
             bath:    { icon: 'ph-toilet',     label: 'Baño', chip: 'chip-bath',    c: 'c-bath',    bg: 'bg-bath' },
             food:    { icon: 'ph-fork-knife', label: 'Comida',    chip: 'chip-food',    c: 'c-food',    bg: 'bg-food' },
@@ -370,6 +372,10 @@
                 listo: {},
                 avisados: null,
                 filasVistas: null,
+                fechaPlan: isoDe(new Date()),
+                comidas: null,
+                borrador: {},
+                arrastrando: false,
                 fechaFiltro: new Date().toLocaleDateString('en-CA')
             },
             config: {
@@ -432,15 +438,13 @@
             // Hora de primera conexión comparada con su horario de hoy
             puntualidad: (ag, ses) => {
                 if (!ses?.primeraConexion) return null;
-                const dias = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
-                const h = ag.horarios?.[dias[new Date().getDay()]];
+                const h = horarioHoy(ag); // primero lo que diga el ROL de hoy
                 const hora = Utils.hora(ses.primeraConexion);
-                if (!h?.activo || !h.entrada) return { tarde: false, chip: 'chip-neutral', txt: `Entró ${hora}`, det: 'Hoy no tiene horario de entrada' };
-                const [hh, mm] = h.entrada.split(':');
-                const ent = new Date(ses.primeraConexion); ent.setHours(+hh, +mm, 0, 0);
+                if (!h) return { tarde: false, chip: 'chip-neutral', txt: `Entró ${hora}`, det: 'Hoy no tiene horario de entrada' };
+                const ent = h.entrada;
                 const diff = Math.round((ses.primeraConexion - ent) / 60000);
-                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, chip: 'chip-danger', txt: `Entró ${hora} · ${diff} min tarde`, det: `Su entrada es a las ${h.entrada}` };
-                return { tarde: false, chip: 'chip-ok', txt: `Entró ${hora}`, det: `A tiempo (entrada ${h.entrada})` };
+                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, chip: 'chip-danger', txt: `Entró ${hora} · ${diff} min tarde`, det: `Su entrada es a las ${h.txt}` };
+                return { tarde: false, chip: 'chip-ok', txt: `Entró ${hora}`, det: `A tiempo (entrada ${h.txt})` };
             },
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
         };
@@ -591,7 +595,7 @@
                     if (ext.nivel === 'ok') extOk++;
                     if (punt?.tarde) tardes.push(nombre);
                     if (fuera[c.activo]) fuera[c.activo].push({ id: ag.id, nombre, ini, c, desde: ses.tiempoInicioEstado || ahora });
-                    alertas.push(...alertasDe({ ag, ses, c, cx, ext, nombre, meta: META, cfg, ahora }));
+                    alertas.push(...alertasDe({ ag, ses, c, cx, ext, nombre, meta: META, cfg, comida: App.Plan.deHoy(ag.id), ahora }));
 
                     if (term && !(ag.nombre || '').toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !ag.id.toLowerCase().includes(term)) return;
                     if (filtro === 'conectados' && !cx.conectado) return;
@@ -730,7 +734,7 @@
                 const d = new Date();
                 document.getElementById('reloj').textContent = Utils.hora(d.getTime());
                 if (!document.hidden || Avisos.on) App.UI.renderMonitor();
-                if (d.getSeconds() % 15 === 0 && !document.hidden) App.UI.renderLinea();
+                if (d.getSeconds() % 15 === 0 && !document.hidden) { App.UI.renderLinea(); App.Plan.pintar(); }
             },
             // Pausas del día elegido en la bitácora, una fila por asesor
             renderLinea: () => {
@@ -738,9 +742,11 @@
                 const dia = document.getElementById('filtro-fecha-historial').value, hoy = dia === new Date().toLocaleDateString('en-CA');
                 const term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
                 const KEY = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
-                const filas = {};
+                const filas = {}, porAsesor = {};
+                const delDia = App.state.registrosHistorial.filter(r => r.fecha.toDate().toLocaleDateString('en-CA') === dia);
+                delDia.forEach(r => (porAsesor[r.asesor_id] = porAsesor[r.asesor_id] || []).push(r));
                 const fila = (id, nombre) => (filas[id] = filas[id] || { nombre, pausas: [], total: 0 });
-                App.state.registrosHistorial.forEach(r => {
+                delDia.forEach(r => {
                     const key = KEY[r.estado]; if (!key || r.pausa_sigue || !r.duracion_segundos) return;
                     const op = App.state.operadores[r.asesor_id], nombre = op ? Utils.nombre(op) : (r.asesor_nombre || 'Asesor');
                     const fin = r.fin || r.fecha.toDate().getTime(), f = fila(r.asesor_id, nombre);
@@ -758,9 +764,14 @@
                         f.total += seg;
                     }
                 });
+                Object.entries(porAsesor).forEach(([id, regs]) => {
+                    const ag = App.state.operadores[id], ses = hoy ? App.state.sesiones[id] : null;
+                    const desc = desconexiones(regs, { ses, hoy, ahora, dentro: !!(ag && App.UI.conexion(ag, ses).enTP), salida: ag && hoy ? horarioHoy(ag)?.salida : null });
+                    if (desc.length) fila(id, ag ? Utils.nombre(ag) : (regs[0].asesor_nombre || 'Asesor')).desc = desc;
+                });
                 const lista = Object.entries(filas).filter(([id, f]) => !term || f.nombre.toLowerCase().includes(term) || id.toLowerCase().includes(term)
                     || (App.state.operadores[id]?.nombre || '').toLowerCase().includes(term)).map(([, f]) => f).sort((a, b) => a.nombre.localeCompare(b.nombre));
-                cont.classList.toggle('hidden', !lista.length);
+                document.getElementById('linea-caja').classList.toggle('hidden', !lista.length);
                 if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
                 morph(cont.firstElementChild, htmlLinea({ filas: lista, hoy, ahora }));
             },
@@ -816,6 +827,67 @@
             }
         };
 
+        // Horarios del día: turnos del ROL + comidas que acomodas aquí (config/comidas)
+        const nombreDia = (f) => { const hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1); const t = f.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]| de(?= )/g, ''); return isoDe(f) === isoDe(hoy) ? 'Hoy, ' + t : (isoDe(f) === isoDe(man) ? 'Mañana, ' + t : t.charAt(0).toUpperCase() + t.slice(1)); };
+        App.Plan = {
+            fechas: () => {
+                const hoy = isoDe(new Date()), r = fechasRol().filter(f => f >= hoy); if (r.length) return r;
+                return Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return isoDe(d); });
+            },
+            max: () => App.config.turnos.activo === false ? 0 : (App.config.turnos.comida || 0),
+            calcular: (iso) => {
+                const { gente, libres } = datosDia(Object.values(App.state.operadores), new Date(iso + 'T12:00:00'), { limites: App.config.limites, nombre: Utils.nombre });
+                const cabe = (o) => Object.fromEntries(gente.filter(g => o?.[g.id] !== undefined && o[g.id] >= g.ini && o[g.id] <= g.fin - g.dur).map(g => [g.id, o[g.id]]));
+                const guardadas = cabe(Object.fromEntries(Object.entries(App.state.comidas?.[iso] || {}).map(([id, h]) => [id, aMin(h)])));
+                const plan = acomodar(gente, cabe(App.state.borrador[iso] || guardadas), App.Plan.max());
+                return { gente, libres, guardadas, plan, malos: choques(gente, plan, App.Plan.max(), App.config.turnos.margenComida), prov: new Set(gente.filter(g => plan[g.id] !== guardadas[g.id]).map(g => g.id)) };
+            },
+            pintar: () => {
+                if (App.state.arrastrando || !App.state.listo.operadores) return;
+                const $ = (id) => document.getElementById(id), fechas = App.Plan.fechas();
+                if (!fechas.includes(App.state.fechaPlan)) App.state.fechaPlan = fechas[0];
+                const iso = App.state.fechaPlan, hoy = iso === isoDe(new Date()), i = fechas.indexOf(iso), ahora = Date.now();
+                const { gente, libres, guardadas, plan, malos, prov } = App.Plan.calcular(iso), estado = {};
+                if (hoy) gente.forEach(g => {
+                    const ses = App.state.sesiones[g.id], p = Utils.puntualidad(App.state.operadores[g.id], ses), h = horarioHoy(App.state.operadores[g.id]);
+                    estado[g.id] = p ? { icon: p.tarde ? 'ph-warning-circle' : 'ph-check-circle', c: p.tarde ? 'c-warn' : 'c-ok', txt: p.txt }
+                        : (h && ahora > h.entrada + (App.config.toleranciaEntrada ?? 5) * 60000 ? { icon: 'ph-x-circle', c: 'c-danger', txt: 'No ha entrado' } : { icon: 'ph-clock', c: 'subtle', txt: 'Todavía no entra' });
+                });
+                $('plan-dia').textContent = nombreDia(new Date(iso + 'T12:00:00'));
+                $('plan-antes').disabled = i <= 0; $('plan-despues').disabled = i >= fechas.length - 1;
+                const hayGuardadas = Object.keys(guardadas).length > 0, sucio = prov.size > 0 && gente.length > 0;
+                $('plan-guardar').classList.toggle('hidden', !sucio); $('plan-deshacer').classList.toggle('hidden', !App.state.borrador[iso]);
+                const nota = $('plan-nota');
+                nota.textContent = !gente.length ? '' : (malos.size ? 'Hay comidas encimadas: sepáralas o usa "Acomodar comidas"' : (!sucio ? 'Guardado: tus asesores ya lo ven' : (hayGuardadas ? 'Cambios sin guardar' : 'Comidas sugeridas: arrástralas si quieres y guarda para que tus asesores las vean')));
+                nota.style.color = malos.size ? 'var(--danger)' : (sucio && hayGuardadas ? 'var(--warn)' : '');
+                const cont = $('plan');
+                if (!cont.firstElementChild) {
+                    cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont);
+                    hacerArrastrable(cont, (id, m) => { const f = App.state.fechaPlan; App.state.borrador[f] = { ...App.Plan.calcular(f).plan, [id]: m }; App.Plan.pintar(); }, () => { App.state.arrastrando = true; }, () => { App.state.arrastrando = false; });
+                }
+                morph(cont.firstElementChild, htmlPlan({ gente, plan, provisional: prov, malos, estado, hoy, editable: true }));
+                cont.classList.toggle('hidden', !gente.length);
+                const hl = (gente.length ? '' : '<p class="empty !py-8">Nadie trabaja este día según el ROL.</p>') + htmlLibres(libres);
+                if ($('plan-libres').__h !== hl) { $('plan-libres').innerHTML = hl; $('plan-libres').__h = hl; }
+            },
+            mover: (d) => { const f = App.Plan.fechas(); App.state.fechaPlan = f[Math.min(f.length - 1, Math.max(0, f.indexOf(App.state.fechaPlan) + d))]; App.Plan.pintar(); },
+            reacomodar: () => { const f = App.state.fechaPlan; App.state.borrador[f] = acomodar(App.Plan.calcular(f).gente, {}, App.Plan.max()); App.Plan.pintar(); },
+            deshacer: () => { delete App.state.borrador[App.state.fechaPlan]; App.Plan.pintar(); },
+            guardar: async () => {
+                const f = App.state.fechaPlan;
+                if (!App.state.comidas) { Utils.toast('Todavía no cargan las comidas guardadas. Intenta en un momento.', 'error'); return; }
+                const ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+                const dias = Object.fromEntries(Object.entries(App.state.comidas).filter(([k]) => k >= isoDe(ayer))); // lo viejo ya no hace falta
+                dias[f] = Object.fromEntries(Object.entries(App.Plan.calcular(f).plan).map(([id, m]) => [id, deMin(m)]));
+                const b = document.getElementById('plan-guardar'); b.disabled = true;
+                try { await setDoc(doc(App.db, 'config', 'comidas'), { dias, actualizado: Date.now() }); App.state.comidas = dias; delete App.state.borrador[f]; App.Plan.pintar(); Utils.toast('Comidas guardadas. Tus asesores ya las ven.'); }
+                catch (e) { console.error(e); Utils.toast('No se pudo guardar (' + (e.code || 'error') + ').', 'error'); }
+                b.disabled = false;
+            },
+            // Hora de comida de hoy de un asesor, en ms (solo si ya la guardaste)
+            deHoy: (id) => { const m = aMin(App.state.comidas?.[isoDe(new Date())]?.[id]); if (m === null) return null; const d = new Date(); d.setHours(0, m, 0, 0); return d.getTime(); }
+        };
+
         App.Firebase = {
             // Solo el día elegido en la bitácora (antes: los últimos 2000 registros en cada carga)
             listenReportes: () => {
@@ -849,11 +921,17 @@
                     App.UI.renderMonitor();
                 }, (err) => console.error("extension_estado (¿falta en las reglas?)", err));
 
+                onSnapshot(doc(window.db, "hoja", "rol"), (d) => {
+                    let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
+                    usarRol(filas); App.UI.renderMonitor(); App.Plan.pintar();
+                }, (e) => console.warn('rol', e));
+                onSnapshot(doc(window.db, "config", "comidas"), (d) => { App.state.comidas = d.data()?.dias || {}; App.Plan.pintar(); }, (e) => console.warn('comidas', e));
+
                 onSnapshot(collection(window.db, "operadores"), (snap) => {
                     App.state.operadores = {};
                     snap.forEach(d => App.state.operadores[d.id] = { id: d.id, ...d.data() });
                     App.state.listo.operadores = true;
-                    App.UI.renderMonitor();
+                    App.UI.renderMonitor(); App.Plan.pintar();
                     App.UI.renderHistorialLocal();
                 });
 
@@ -862,7 +940,7 @@
                     // Acepta la fecha en formato local (extensión) o ISO (web del asesor)
                     snap.forEach(d => { if (Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
                     App.state.listo.sesiones = true;
-                    App.UI.renderMonitor(); App.UI.renderLinea();
+                    App.UI.renderMonitor(); App.UI.renderLinea(); App.Plan.pintar();
                 });
 
                 ['sec-conectados', 'sec-desconectados'].forEach(id => {
