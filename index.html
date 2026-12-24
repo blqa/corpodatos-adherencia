@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Mi Adherencia</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="assets/ui.css?v=20261224f">
     <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224f">
     <link rel="stylesheet" href="assets/fx.css?v=20261224f">
+    <link rel="stylesheet" href="assets/cel.css?v=20261224f" media="(max-width: 767px)">
     <script src="assets/ext-estado.js?v=20261224f"></script>
     <script src="assets/vendor/fx-libs.js?v=20261224f" defer></script>
     <script src="assets/fx.js?v=20261224f" defer></script>
@@ -449,6 +450,7 @@
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { crearAvisos, catDe, cuentas, desconexiones, enPausa, hhmm, htmlLinea, morph, tooltipLinea } from "./assets/panel-vivo.js?v=20261224f";
         import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224f";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261224f";
         import { comidasPuestas, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224f";
 
         const firebaseConfig = {
@@ -605,6 +607,7 @@
 
             if (timerRelojes) clearInterval(timerRelojes);
             timerRelojes = setInterval(actualizarCronometrosVIVO, 1000);
+            Cel.iniciar();
         }
 
         function actualizarTextosLimitesUI() {
@@ -614,8 +617,10 @@
             document.getElementById('limit-food').innerText = `${limC} min`;
         }
 
+        const llego = { sesion: false, rol: false }; // el teléfono espera los dos para no enseñar un estado que no es
         function escucharSesionActivaHOY() {
             onSnapshot(doc(db, "sesiones_activas", asesorDatos.id), (docSnap) => {
+                llego.sesion = true;
                 const data = docSnap.exists() ? docSnap.data() : null;
                 const fechaNormal = new Date().toLocaleDateString();
                 if (data && (data.fecha === fechaNormal || data.fecha === getFechaISO())) {
@@ -728,6 +733,7 @@
             revisarAvisos();
             pintarLugares();
             if (new Date().getSeconds() % 5 === 0 || enPausa(sesionFirebase)) pintarEventos();
+            Cel.tic();
         }
 
         function formatTiempo(segundosTotales) {
@@ -792,9 +798,7 @@
             const desc = desconexiones(regs, { ses, hoy, ahora, dentro: hoy && conectadoAhora(), salida: h?.salida });
             return { dia, hoy, ahora, regs, fecha, h, ses, desc };
         }
-        function refrescarMiDia() {
-            if (!registrosListos || !asesorDatos) return;
-            const { hoy, ahora, regs, h, ses, desc } = datosDelDia();
+        function pausasDelDia({ regs, ses, ahora }) {
             const tot = { bath: 0, food: 0, quality: 0 }, pausas = [];
             regs.forEach(r => {
                 const key = catDe(r); if (!key || r.pausa_sigue || r.tipo_evento === 'PAUSA_NO_PERMITIDA' || !r.duracion_segundos) return;
@@ -804,6 +808,11 @@
             });
             if (enPausa(ses) && metaEstado[ses.estadoActivo] && ses.tiempoInicioEstado)
                 pausas.push({ key: ses.estadoActivo, label: metaEstado[ses.estadoActivo].label, ini: ses.tiempoInicioEstado, fin: ahora, seg: Math.floor((ahora - ses.tiempoInicioEstado) / 1000), enCurso: true });
+            return { tot, pausas };
+        }
+        function refrescarMiDia() {
+            if (!registrosListos || !asesorDatos) return;
+            const dd = datosDelDia(), { hoy, ahora, regs, h, ses, desc } = dd, { tot, pausas } = pausasDelDia(dd);
             ['bath', 'food', 'quality'].forEach(k => { const e = document.getElementById('hist-tot-' + k), t = formatTiempo(tot[k]); if (e.textContent !== t) e.innerText = t; });
             document.getElementById('hist-tot-desc').setAttribute('n', desc.filter(d => !d.salida).length);
 
@@ -819,11 +828,13 @@
             pintarEventos();
             pintarSemana();
         }
+        function eventosDelDia({ hoy, ahora, regs, fecha, ses, desc }) {
+            const entrada = (hoy && ses?.primeraConexion) || regs.find(r => r.tipo_evento === 'LOGIN')?.fin;
+            return eventosDe({ regs, desc, ses, hoy, ahora, meta: metaEstado, tarde: tardanza(entrada, fecha) });
+        }
         function pintarEventos() {
             if (!registrosListos) return;
-            const { hoy, ahora, regs, fecha, ses, desc } = datosDelDia();
-            const entrada = (hoy && ses?.primeraConexion) || regs.find(r => r.tipo_evento === 'LOGIN')?.fin;
-            const L = eventosDe({ regs, desc, ses, hoy, ahora, meta: metaEstado, tarde: tardanza(entrada, fecha) });
+            const L = eventosDelDia(datosDelDia());
             const nada = { '': 'No hay nada registrado en esta fecha.', pausa: 'No hay pausas en esta fecha.', desc: 'Sin desconexiones. ¡Bien ahí!' }[filtroEventos];
             const html = htmlEventos(L, filtroEventos) || `<tr><td colspan="3" class="empty"><i class="ph ph-${filtroEventos === 'desc' ? 'plugs-connected' : 'coffee'}"></i>${nada}</td></tr>`;
             const tb = document.getElementById('tabla-historial');
@@ -873,8 +884,8 @@
         function escucharHorarios() {
             onSnapshot(doc(db, 'hoja', 'rol'), (d) => {
                 let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
-                usarRol(filas); pintarEquipo(); actualizarBannerHero(); refrescarMiDia();
-            }, (e) => console.warn('rol', e));
+                llego.rol = true; usarRol(filas); pintarEquipo(); actualizarBannerHero(); refrescarMiDia();
+            }, (e) => { llego.rol = true; console.warn('rol', e); });
             onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data() || {}; pintarEquipo(); actualizarBannerHero(); }, (e) => console.warn('comidas', e));
             if (prefs.mostrar.equipo) cargarEquipo();
         }
@@ -904,10 +915,13 @@
             await cargarEquipo();
             onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => sesionesTodas[d.id] = d.data()); sesionesTodas.__ok = true; pintarLugares(); }, (e) => console.warn('lugares', e));
         }
+        function verLugares() {
+            const { __ok, ...ses } = sesionesTodas || {};
+            return __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: esFechaHoy }) : null;
+        }
         function pintarLugares() {
             const sec = document.getElementById('sec-turnos');
-            const c = asesorDatos && miCuenta(), { __ok, ...ses } = sesionesTodas || {};
-            const R = __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: esFechaHoy }) : null;
+            const c = asesorDatos && miCuenta(), R = verLugares();
             if (sec.classList.contains('hidden') === !!R) { sec.classList.toggle('hidden', !R); pintarLado(); }
             if (!R) return;
             [...esperandoLugar].forEach(k => {
@@ -931,8 +945,8 @@
         // MI SEMANA: los días pasados se guardan en esta PC para no volver a leerlos de la base
         // =====================================================================
         let semana = {}, semanaPedida = false;
-        async function cargarSemana() {
-            if (semanaPedida || !prefs.mostrar.semana || !asesorDatos) return;
+        async function cargarSemana(siempre) { // en teléfono se usa aunque en la computadora esté oculta
+            if (semanaPedida || (!prefs.mostrar.semana && siempre !== true) || !asesorDatos) return;
             semanaPedida = true;
             const dias = diasSemana(), hoy = iso(new Date()), clave = 'semana:' + asesorDatos.id;
             let g = {}; try { g = JSON.parse(localStorage.getItem(clave) || '{}'); } catch (e) {}
@@ -949,12 +963,16 @@
             } catch (e) { console.warn('semana', e); faltan.forEach(k => semana[k] = null); }
             pintarSemana();
         }
+        function datosSemana() {
+            const datos = { ...semana };
+            if (document.getElementById('filtro-fecha-agente').value === getFechaISO() && registrosListos) semana.__desc = datosDelDia().desc.filter(d => !d.salida).length;
+            datos[iso(new Date())] = { ...miCuenta().usado, entrada: sesionFirebase.primeraConexion || null, desc: semana.__desc || 0 }; delete datos.__desc;
+            return datos;
+        }
         function pintarSemana() {
             if (!prefs.mostrar.semana || !asesorDatos) return;
             const dias = diasSemana(), c = miCuenta(), cont = document.getElementById('semana');
-            const datos = { ...semana };
-            if (document.getElementById('filtro-fecha-agente').value === getFechaISO() && registrosListos) semana.__desc = datosDelDia().desc.filter(d => !d.salida).length;
-            datos[iso(new Date())] = { ...c.usado, entrada: sesionFirebase.primeraConexion || null, desc: semana.__desc || 0 }; delete datos.__desc;
+            const datos = datosSemana();
             const f = (d) => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace(/[.]| de(?= )/g, '');
             document.getElementById('semana-rango').textContent = `${f(dias[0])} al ${f(dias[6])}`;
             if (!cont.firstElementChild) cont.innerHTML = '<div></div>';
@@ -988,7 +1006,7 @@
             b.title = Avisos.on ? 'Avisos activados: te suena 2 minutos antes' : 'Avisarme antes de que se acabe mi tiempo';
             b.innerHTML = `<i class="${Avisos.on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`;
         }
-        window.cambiarAvisos = () => { const on = Avisos.cambiar(); pintarCampana(); avisar(on ? 'Te aviso con sonido 2 minutos antes de que se acabe tu tiempo.' : 'Avisos apagados.'); };
+        window.cambiarAvisos = () => { const on = Avisos.cambiar(); pintarCampana(); avisar(on ? (matchMedia('(max-width: 767px)').matches ? 'Te suena mientras tengas esta página abierta y la pantalla encendida.' : 'Te aviso con sonido 2 minutos antes de que se acabe tu tiempo.') : 'Avisos apagados.'); };
 
         // =====================================================================
         // ESTADO DE LA EXTENSIÓN (extension_estado/{id}, lo escribe la extensión cada ~1 min)
@@ -1142,6 +1160,17 @@
             setTimeout(() => o.classList.add('hidden'), 250);
         };
         aplicarPrefs();
+
+        // =====================================================================
+        // VISTA DE TELÉFONO (assets/cel-asesor.js). En computadora no crea nada.
+        // =====================================================================
+        const irAFecha = (k) => { const e = document.getElementById('filtro-fecha-agente'); if (e.value === k) return; e.value = k; window.cambiarDiaHistorial(); };
+        const Cel = crearCelAsesor({
+            yo: () => asesorDatos, ses: () => sesionFirebase, cfg: () => configGlobal, prefs: () => prefs, equipo: () => equipo, comidas: () => comidas,
+            cuenta: miCuenta, dia: datosDelDia, pausas: pausasDelDia, eventos: eventosDelDia, listos: () => registrosListos, conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true),
+            lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos,
+            cargado: () => llego.sesion && llego.rol, irA: irAFecha, irAHoy: () => irAFecha(getFechaISO())
+        });
 
         // Auto-login silencioso
         if (asesorDatos && asesorDatos.id) {

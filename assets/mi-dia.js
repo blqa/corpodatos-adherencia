@@ -13,28 +13,29 @@ export const durTxt = (min) => { min = Math.max(0, Math.round(min)); const h = M
 export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ahora = Date.now() }) {
     const L = [];
     const primera = hoy && ses?.primeraConexion ? ses.primeraConexion : (regs.find(r => r.tipo_evento === 'LOGIN')?.fin || null);
-    if (primera) L.push({ ms: primera, t: 'otro', hora: hhmm(primera), chip: `<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Entraste</span>`,
+    if (primera) L.push({ ms: primera, t: 'otro', k: 'entro', ini: primera, fin: primera, tit: 'Entraste', hora: hhmm(primera), chip: `<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Entraste</span>`,
         nota: tarde ? (tarde.min > tarde.tol ? `${durTxt(tarde.min)} tarde` : 'A tiempo') : '' });
     regs.forEach(r => {
         const cat = catDe(r), fin = r.fin || r.fechaObj.getTime();
-        if (r.tipo_evento === 'PAUSA_NO_PERMITIDA') { L.push({ ms: fin, t: 'otro', hora: hhmm(fin), chip: `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>`, nota: cat ? `Ya no había lugar para ${meta[cat].label.toLowerCase()}` : '' }); return; }
+        if (r.tipo_evento === 'PAUSA_NO_PERMITIDA') { L.push({ ms: fin, t: 'otro', k: 'sinturno', ini: fin, fin, tit: 'Pausa sin turno', hora: hhmm(fin), chip: `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>`, nota: cat ? `Ya no había lugar para ${meta[cat].label.toLowerCase()}` : '' }); return; }
         if (!cat || r.pausa_sigue) return;
         const ini = r.inicio || fin - r.duracion_segundos * 1000;
-        L.push({ ms: ini, t: 'pausa', hora: `${hhmm(ini)} – ${hhmm(fin)}`, chip: `<span class="chip ${meta[cat].chip}"><i class="ph-fill ${meta[cat].icon}"></i> ${meta[cat].label}</span>`, dur: mmss(r.duracion_segundos),
+        L.push({ ms: ini, t: 'pausa', k: cat, ini, fin, tit: meta[cat].label, hora: `${hhmm(ini)} – ${hhmm(fin)}`, chip: `<span class="chip ${meta[cat].chip}"><i class="ph-fill ${meta[cat].icon}"></i> ${meta[cat].label}</span>`, dur: mmss(r.duracion_segundos),
             nota: r.editado_por_supervisor || r.agregado_por_supervisor || r.cerrado_por_supervisor ? 'Ajustada por tu supervisor' : '' });
     });
     if (hoy && enPausa(ses) && meta[ses.estadoActivo] && ses.tiempoInicioEstado) {
         const m = meta[ses.estadoActivo];
-        L.push({ ms: ses.tiempoInicioEstado, t: 'pausa', hora: `${hhmm(ses.tiempoInicioEstado)} – ahora`, chip: `<span class="chip ${m.chip}"><span class="dot dot-live"></span> ${m.label}</span>`, dur: `<num-vivo s="${Math.floor((ahora - ses.tiempoInicioEstado) / 1000)}"></num-vivo>` });
+        L.push({ ms: ses.tiempoInicioEstado, t: 'pausa', k: ses.estadoActivo, ini: ses.tiempoInicioEstado, fin: ahora, viva: true, tit: m.label, hora: `${hhmm(ses.tiempoInicioEstado)} – ahora`, chip: `<span class="chip ${m.chip}"><span class="dot dot-live"></span> ${m.label}</span>`, dur: `<num-vivo s="${Math.floor((ahora - ses.tiempoInicioEstado) / 1000)}"></num-vivo>` });
     }
     desc.forEach(d => {
         const de = d.cat ? TU[d.cat] : '';
         const hora = d.fin ? `${hhmm(d.ini)} – ${hhmm(d.fin)}` : hhmm(d.ini);
-        if (d.salida) { L.push({ ms: d.ini, t: 'otro', hora, chip: `<span class="chip chip-neutral"><i class="ph-bold ph-flag-checkered"></i> Terminaste el día</span>` }); return; }
+        if (d.salida) { L.push({ ms: d.ini, t: 'otro', k: 'salida', ini: d.ini, fin: d.ini, tit: 'Terminaste el día', hora, chip: `<span class="chip chip-neutral"><i class="ph-bold ph-flag-checkered"></i> Terminaste el día</span>` }); return; }
         const chip = d.tipo === 'expulsion' ? `<span class="chip chip-danger"><i class="ph-bold ph-warning"></i> Te desconectó el sistema</span>`
             : `<span class="chip chip-danger"><i class="ph-bold ph-plugs"></i> ${d.cat ? `Saliste de Touchpoint en ${de}` : 'Saliste de Touchpoint'}</span>`;
         const nota = d.sigue ? 'Sigues fuera' : (d.fin ? (d.cat ? `Volviste a entrar; el tiempo contó como ${de}` : '') : 'No quedó registrado a qué hora volviste');
-        L.push({ ms: d.ini, t: 'desc', hora, chip, dur: d.seg !== null ? mmss(d.seg) : '—', nota: d.tipo === 'expulsion' ? `Se acabó el tiempo de ${de}${nota ? '. ' + nota : ''}` : nota });
+        const tit = d.tipo === 'expulsion' ? 'Te desconectó el sistema' : (d.cat ? `Saliste de Touchpoint en ${de}` : 'Saliste de Touchpoint');
+        L.push({ ms: d.ini, t: 'desc', k: d.tipo === 'expulsion' ? 'expulsion' : 'desc', ini: d.ini, fin: d.fin || (d.sigue ? ahora : null), viva: !!d.sigue, enPausa: !!d.cat, tit, hora, chip, dur: d.seg !== null ? mmss(d.seg) : '—', nota: d.tipo === 'expulsion' ? `Se acabó el tiempo de ${de}${nota ? '. ' + nota : ''}` : nota });
     });
     return L.sort((a, b) => b.ms - a.ms);
 }
@@ -90,15 +91,24 @@ export function resumirDia(regs) {
     });
     return { ...t, entrada, desc: desconexiones(regs, {}).filter(d => !d.salida).length };
 }
+const hayDia = (d) => !!d && !!(d.entrada || d.bath + d.food + d.quality);
+/** Igual que el resumen del supervisor: pasarse cuenta desde 1 minuto de más */
+export const sePaso = (d, lim) => hayDia(d) && (d.bath - lim.bath >= 60 || d.food - lim.food >= 60);
+export function cuentaSemana({ dias, datos, ag, lim, tol }) {
+    const r = { conDatos: 0, bien: 0, conHora: 0, aTiempo: 0, desc: 0 };
+    dias.forEach(f => {
+        const d = datos[iso(f)], h = horarioDe(ag, f); if (!hayDia(d)) return;
+        r.conDatos++; if (!sePaso(d, lim)) r.bien++; r.desc += d.desc;
+        if (d.entrada && h?.entrada) { r.conHora++; if ((d.entrada - h.entrada) / 60000 <= tol) r.aTiempo++; }
+    });
+    return r;
+}
 export function htmlSemana({ dias, datos, ag, lim, tol, meta }) {
     const hoy = iso(new Date()), tope = Math.max(lim.bath + lim.food, ...Object.values(datos).filter(Boolean).map(d => d.bath + d.food + d.quality));
-    let conDatos = 0, bien = 0, conHora = 0, aTiempo = 0, desc = 0;
+    const { conDatos, bien, conHora, aTiempo, desc } = cuentaSemana({ dias, datos, ag, lim, tol });
     const filas = dias.map(f => {
         const k = iso(f), d = datos[k], h = horarioDe(ag, f), nom = f.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
-        const total = d ? d.bath + d.food + d.quality : 0, hay = d && (d.entrada || total);
-        // Igual que el resumen del supervisor: pasarse cuenta desde 1 minuto de más
-        const paso = hay && (d.bath - lim.bath >= 60 || d.food - lim.food >= 60);
-        if (hay) { conDatos++; if (!paso) bien++; desc += d.desc; if (d.entrada && h?.entrada) { conHora++; if ((d.entrada - h.entrada) / 60000 <= tol) aTiempo++; } }
+        const total = d ? d.bath + d.food + d.quality : 0, hay = hayDia(d), paso = sePaso(d, lim);
         const vacio = d === undefined && k < hoy ? 'Cargando…' : (h?.descanso ? 'Descanso' : (k > hoy ? '' : 'Sin registro'));
         const barra = d ? ["bath", "food", "quality"].filter(c => d[c] > 0) : [];
         return `<div class="sem-fila ${k === hoy ? 'sem-hoy' : ''}"><span class="sem-dia">${nom}</span>

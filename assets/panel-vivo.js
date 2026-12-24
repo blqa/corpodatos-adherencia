@@ -175,6 +175,8 @@ export const crearAvisos = (clave, titulo) => ({
     },
     // El permiso de Chrome es para avisar cuando estás en otra pestaña; el sonido funciona aunque digas que no
     permiso() { if ('Notification' in window && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); },
+    /** Los teléfonos solo dejan sonar después de un toque: se llama en el primero */
+    despertar() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} },
     sonar() {
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume();

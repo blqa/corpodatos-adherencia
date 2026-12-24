@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Documento OMT</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,6 +29,7 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="assets/ui.css?v=20261224f">
     <link rel="stylesheet" href="assets/fx.css?v=20261224f">
+    <link rel="stylesheet" href="assets/cel.css?v=20261224f" media="(max-width: 767px)">
     <script src="assets/fx.js?v=20261224f" defer></script>
     <style>
         .sec-link { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 14px; color: var(--text-2); text-align: left; }
@@ -161,6 +162,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { crearCelDoc } from "./assets/cel-doc.js?v=20261224f";
 
         const BASE = {
  "scripts": [
@@ -794,6 +796,7 @@
                 sessionStorage.setItem('docPanel', '1');
                 document.documentElement.classList.add('dark', 'super');
                 $('link-volver').href = 'super/dash.html'; $('volver-movil').href = 'super/dash.html'; $('txt-volver').textContent = 'Panel de supervisor';
+                CelDoc.pintar(actual, editando);
             }
             botonEditar();
         });
@@ -924,10 +927,17 @@
             $('subtitulo').textContent = sub;
             botonEditar();
             history.replaceState(null, '', '#' + sec);
+            CelDoc.pintar(sec, editando);
         }
         document.querySelectorAll('.sec-link').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.sec)));
         $('menu-movil').addEventListener('change', (e) => mostrar(e.target.value));
         ['buscar', 'buscar-m'].forEach(id => $(id).addEventListener('input', () => mostrar(actual)));
+        // Vista de teléfono (assets/cel-doc.js). En computadora no crea nada.
+        let comidas = {};
+        const CelDoc = crearCelDoc({ datos: () => D, diarios: datosDiarios, claves, comidas: () => comidas, mostrar, editando: () => editando,
+            busca: () => $('buscar').value || $('buscar-m').value, esPanel: () => sessionStorage.getItem('docPanel') === '1' });
+        CelDoc.iniciar();
+        if (matchMedia('(max-width: 767px)').matches) onSnapshot(doc(db, 'config', 'comidas'), (s) => { comidas = s.data() || {}; if (actual === 'rol') mostrar('rol'); }, () => {});
         mostrar(TITULOS[location.hash.slice(1)] ? location.hash.slice(1) : 'scripts');
     </script>
 </body>

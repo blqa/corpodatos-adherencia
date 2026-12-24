@@ -24,6 +24,8 @@ body { background: var(--bg); }
 .barra-telcel { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 0 16px; color: #fff; background: linear-gradient(100deg, var(--telcel) 0%, #0047c2 70%, var(--telcel-2) 140%); box-shadow: 0 2px 12px rgba(0, 30, 100, .25); }
 @media (min-width: 768px) { .barra-telcel { padding: 0 32px; } }
+/* Teléfono: el título en un renglón y sin que se asome la sombra del menú cerrado */
+@media (max-width: 767px) { .barra-telcel > div:first-child { flex: 1; } .barra-telcel p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .barra-telcel .btn-barra, .barra-telcel .marca, .barra-telcel .btn-examen { flex-shrink: 0; } body:not(.menu-abierto) .indice { box-shadow: none !important; } }
 .barra-telcel .marca { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.16); font-size: 20px; }
 .btn-barra { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; background: rgba(255,255,255,.12); transition: background .12s; }
 .btn-barra:hover { background: rgba(255,255,255,.24); }

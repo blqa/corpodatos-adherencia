@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Monitor en vivo · Adherencia</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="../assets/ui.css?v=20261224f">
     <link rel="stylesheet" href="../assets/fx.css?v=20261224f">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261224f" media="(max-width: 767px)">
     <script src="../assets/ext-estado.js?v=20261224f"></script>
     <script src="../assets/vendor/fx-libs.js?v=20261224f" defer></script>
     <script src="../assets/fx.js?v=20261224f" defer></script>
@@ -201,7 +202,7 @@
                 <div class="page-inner flex flex-col gap-5">
 
                     <!-- KPIs: al tocarlos filtran las tarjetas -->
-                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4" id="kpis">
+                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4" id="kpis" data-cel="ahora">
                         <button class="card kpi-btn" data-filtro="conectados" style="--k:var(--ok)">
                             <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Conectados</span><i class="ph-bold ph-headset c-ok text-lg"></i></span>
                             <span class="flex items-baseline gap-1.5"><num-vivo class="kpi-num" id="kpi-conectados" n="0"></num-vivo><span class="text-[13px] subtle tnum">de <span id="kpi-total">0</span></span></span>
@@ -225,7 +226,7 @@
                     </div>
 
                     <!-- Turnos y alertas -->
-                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch" data-cel="ahora">
                         <section class="card xl:col-span-2 overflow-hidden flex flex-col">
                             <div class="card-header"><h2 class="h-card">Quién está fuera</h2><span class="text-[12.5px] subtle" id="turnos-nota"></span></div>
                             <div class="grid grid-cols-1 md:grid-cols-3 flex-1" id="turnos"></div>
@@ -237,7 +238,7 @@
                     </div>
 
                     <!-- Monitor -->
-                    <section>
+                    <section data-cel="equipo">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                             <div class="flex items-center gap-2.5 flex-wrap">
                                 <h2 class="h-card flex items-center gap-2.5"><span class="dot dot-live c-ok"></span> En tiempo real</h2>
@@ -276,7 +277,7 @@
                     </section>
 
                     <!-- Horarios del día -->
-                    <section class="card overflow-hidden" id="sec-plan">
+                    <section class="card overflow-hidden" id="sec-plan" data-cel="horarios">
                         <div class="card-header flex-col lg:flex-row !items-start lg:!items-center">
                             <div class="flex items-center gap-2.5">
                                 <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-calendar-dots"></i></div>
@@ -298,7 +299,7 @@
                     </section>
 
                     <!-- Bitácora -->
-                    <section class="card overflow-hidden">
+                    <section class="card overflow-hidden" id="sec-bitacora" data-cel="bitacora">
                         <div class="card-header flex-col md:flex-row !items-start md:!items-center">
                             <div class="flex items-center gap-2.5">
                                 <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-clock-counter-clockwise"></i></div>
@@ -320,7 +321,7 @@
                         </div>
                         <div class="border-b divider hidden" id="linea-caja">
                             <div class="overflow-x-auto" id="linea-dia"></div>
-                            <p class="text-[12px] subtle px-5 pb-3.5 flex items-center gap-2"><i class="ld-muestra"></i>Fuera de Touchpoint<span class="mx-1">·</span>Pasa el mouse para ver el detalle; toca una pausa para editarla</p>
+                            <p class="text-[12px] subtle px-5 pb-3.5 flex items-center gap-2"><i class="ld-muestra"></i>Fuera de Touchpoint<span class="mx-1">·</span><span class="cel-no">Pasa el mouse para ver el detalle; toca una pausa para editarla</span></p>
                         </div>
                         <div class="overflow-auto max-h-[480px]">
                             <table class="table min-w-[640px]">
@@ -351,6 +352,7 @@
         import { instalarEditor } from "../assets/editor.js";
         import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224f";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261224f";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20261224f";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
@@ -629,6 +631,7 @@
                             <span class="chip ${ext.chip}" title="${Utils.esc(ext.det)}"><i class="ph-bold ${ext.icon}"></i>${ext.txt}</span>
                         </div>`;
 
+                    const datos = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini };
                     if (cx.conectado) {
                         let chip, centro;
                         if (cx.enPausa) {
@@ -651,7 +654,7 @@
                             centro = `
                                 <div class="rounded-xl surface-2 border divider px-4 h-[66px] flex items-center gap-2.5 text-[13px]"><i class="ph-bold ph-headset text-lg c-ok"></i><span><span class="subtle">Touchpoint:</span> <span class="text-1 font-medium">${Utils.esc(cx.estadoTP || 'Conectado')}</span></span></div>`;
                         }
-                        on.push({ id: 'ag-' + ag.id, pausa: cx.enPausa ? 1 : 0, nl: c.noListo, nombre, html: `
+                        on.push({ id: 'ag-' + ag.id, pausa: cx.enPausa ? 1 : 0, nl: c.noListo, nombre, datos, html: `
                             <div class="card agent-card relative p-4 flex flex-col gap-3 ${cx.enPausa ? 'en-pausa' : ''}" ${META[c.activo] ? `style="--k:var(--${c.exc[c.activo] ? 'danger' : c.activo})"` : ''}>
                                 ${lapiz}
                                 ${cabecera(chip)}
@@ -664,7 +667,7 @@
                                 ${pie}
                             </div>` });
                     } else {
-                        off.push({ id: 'ag-' + ag.id, nombre, html: `
+                        off.push({ id: 'ag-' + ag.id, nombre, datos, html: `
                             <div class="card agent-card off-card relative p-3.5 flex flex-col gap-2.5">
                                 ${lapiz}
                                 ${cabecera(`<span class="chip chip-neutral"><i class="ph-bold ph-plugs"></i>Desconectado</span>`)}
@@ -725,6 +728,7 @@
 
                 // Tarjetas
                 const nada = term || filtro ? 'Nadie coincide con el filtro.' : null;
+                Cel.monitor({ on, off, nada, alertas: alertas.length });
                 pintarListas([
                     { cont: $('lista-activos'), items: on, vacio: `<div class="col-span-full card empty !py-8"><i class="ph ph-plugs"></i>${nada || 'Nadie conectado en este momento.'}</div>` },
                     { cont: $('lista-desconectados'), items: off, vacio: `<div class="col-span-full text-[13px] subtle px-1">${nada || 'Todos están conectados.'}</div>` }
@@ -875,7 +879,11 @@
                 cont.classList.toggle('hidden', !gente.length);
                 const hl = (gente.length ? '' : '<p class="empty !py-8">Nadie trabaja este día según el ROL.</p>') + htmlLibres(libres);
                 if ($('plan-libres').__h !== hl) { $('plan-libres').innerHTML = hl; $('plan-libres').__h = hl; }
+                Cel.plan({ gente, libres, plan, prov, malos, estado, iso, hoy, fechas, sucio });
             },
+            // Para el teléfono: elegir el día y poner la comida a una hora (en computadora se arrastra)
+            irA: (iso) => { App.state.fechaPlan = iso; App.Plan.pintar(); },
+            poner: (id, m) => { const f = App.state.fechaPlan; App.state.borrador[f] = { ...App.Plan.calcular(f).plan, [id]: m }; App.Plan.pintar(); },
             mover: (d) => { const f = App.Plan.fechas(); App.state.fechaPlan = f[Math.min(f.length - 1, Math.max(0, f.indexOf(App.state.fechaPlan) + d))]; App.Plan.pintar(); },
             reacomodar: () => { const f = App.state.fechaPlan; const { gente, base } = App.Plan.calcular(f), max = App.Plan.max(); App.state.borrador[f] = acomodar(gente, sinEncimar(gente, base, max, App.config.turnos.margenComida), max); App.Plan.pintar(); },
             deshacer: () => { delete App.state.borrador[App.state.fechaPlan]; App.Plan.pintar(); },
@@ -900,6 +908,9 @@
                 if (m === undefined) return null; const d = new Date(); d.setHours(0, m, 0, 0); return d.getTime();
             }
         };
+
+        // Vista de teléfono (assets/cel-super.js). En computadora no crea nada.
+        const Cel = crearCelSuper({ app: () => App, meta: META, nombreDia, comidaDe: (ag) => App.Plan.deHoy(ag), salir: () => window.cerrarSesionSuper() });
 
         App.Firebase = {
             // Solo el día elegido en la bitácora (antes: los últimos 2000 registros en cada carga)
