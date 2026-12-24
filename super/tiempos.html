@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tiempos en vivo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261224f"></script>
+    <script>document.documentElement.classList.add("dark", "super");</script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261224f">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261224f">
+    <script src="../assets/ext-estado.js?v=20261224f"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261224f" defer></script>
+    <script src="../assets/fx.js?v=20261224f" defer></script>
+    <style>
+        /* Vista de solo lectura: quién está conectado, quién está en pausa y cuánto lleva cada quien */
+        .espera main, .espera #acciones { visibility: hidden; }
+        .topbar { height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+        .page { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+        .kpi-t { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+        .kpi-num { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text); }
+        .kpi-t.activa .kpi-num { color: var(--k); }
+        .fuera { padding: 16px 18px; min-width: 0; }
+        .fuera + .fuera { border-left: 1px solid var(--border); }
+        .fuera-fila { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 12px; background: var(--surface-3); }
+        .fuera-nadie { display: grid; place-items: center; height: 51px; border-radius: 12px; border: 1px dashed var(--border-strong); color: var(--text-3); font-size: 12.5px; }
+        html.super .agent-card.en-pausa { border-color: color-mix(in srgb, var(--k) 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--k) 13%, transparent), transparent 55%), var(--surface); }
+        .mini { border-radius: 10px; padding: 9px 11px; background: var(--surface-3); min-width: 0; }
+        .no-esta { opacity: .6; filter: grayscale(.7); }
+        .reloj { font-size: 15px; font-weight: 600; color: var(--text); }
+        num-vivo { display: inline-block; font-variant-numeric: tabular-nums; }
+        num-vivo number-flow { --number-flow-char-height: 1em; --number-flow-mask-height: .12em; }
+        @media (max-width: 767px) { #salir { width: 44px; height: 44px; padding: 0; margin-right: -8px; font-size: 18px; } .fuera + .fuera { border-left: 0; border-top: 1px solid var(--border); } .fuera { padding: 14px 16px; } .kpi-t { padding: 14px 16px; } .kpi-num { font-size: 30px; } }
+    </style>
+</head>
+<body class="espera">
+    <div class="app-shell flex-col">
+        <header class="topbar">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="logo"><i class="ph-bold ph-timer text-lg"></i></div>
+                <div class="min-w-0">
+                    <h1 class="text-[17px] font-semibold text-1 leading-tight truncate">Tiempos en vivo</h1>
+                    <p class="text-[12.5px] subtle first-letter:uppercase truncate" id="fecha"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2" id="acciones">
+                <span class="reloj tnum pr-1.5 hidden sm:inline" id="reloj"></span>
+                <a href="dash.html" id="al-panel" class="btn btn-secondary btn-sm hidden"><i class="ph-bold ph-arrow-left"></i> Mi panel</a>
+                <button type="button" id="salir" class="btn btn-ghost btn-sm" aria-label="Cerrar sesión"><i class="ph-bold ph-sign-out"></i><span class="hidden sm:inline">Cerrar sesión</span></button>
+            </div>
+        </header>
+        <main class="page">
+            <div class="page-inner flex flex-col gap-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpis"></div>
+                <section class="card overflow-hidden">
+                    <div class="card-header"><h2 class="h-card">En pausa ahora</h2></div>
+                    <div class="grid grid-cols-1 md:grid-cols-3" id="fuera"></div>
+                </section>
+                <section>
+                    <h2 class="h-card mb-3">Tiempos de hoy</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4" id="equipo"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20261224f";
+        import { cuentaDe, marcarSoloTiempos } from "../assets/cuentas.js?v=20261224f";
+
+        const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7" });
+        const db = getFirestore(app), auth = getAuth(app);
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const iniciales = (t) => (t || '').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
+        const META = {
+            bath:    { t: 'Baño',    en: 'En baño',    icono: 'ph-toilet' },
+            food:    { t: 'Comida',  en: 'En comida',  icono: 'ph-fork-knife' },
+            quality: { t: 'Calidad', en: 'En calidad', icono: 'ph-headset' }
+        }, K = Object.keys(META);
+        const dia = new Date().toLocaleDateString(), diaISO = new Date().toLocaleDateString('en-CA'), esHoy = (f) => f === dia || f === diaISO;
+        $('fecha').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        const E = { gente: null, ses: null };
+        const claves = new Map(), clave = (id) => { if (!claves.has(id)) claves.set(id, 'p' + (claves.size + 1)); return claves.get(id); }; // el ID del asesor no se escribe en la página
+
+        function datos(ahora) {
+            return Object.entries(E.gente).map(([id, nombre]) => {
+                const ses = E.ses[id], e = window.ExtEstado.ver(id), viva = !!(e && e.touchpoint && Date.now() - e.ultimoPulso < window.ExtEstado.LIMITE);
+                if (!ses?.primeraConexion && !viva) return null; // quien no ha entrado hoy no aparece
+                const t = ses?.tiemposAcumulados || {}, act = enPausa(ses) && META[ses.estadoActivo] ? ses.estadoActivo : null, desde = act ? ses.tiempoInicioEstado || ahora : null;
+                const corre = act ? Math.max(0, Math.floor((ahora - desde) / 1000)) : 0, usado = Object.fromEntries(K.map(k => [k, (t[k] || 0) + (k === act ? corre : 0)]));
+                return { k: clave(id), nombre, act, desde, corre, usado, esta: viva || !!act };
+            }).filter(Boolean);
+        }
+        function pintar() {
+            if (!E.gente || !E.ses) return;
+            const ahora = Date.now(), L = datos(ahora), n = Object.fromEntries(K.map(k => [k, L.filter(p => p.act === k).sort((a, b) => a.desde - b.desde)]));
+            const kpi = (id, t, icono, c, v) => ({ id, html: `<div class="card kpi-t ${v && c !== 'ok' ? 'activa' : ''}" style="--k:var(--${c})"><span class="flex items-center justify-between"><span class="text-[13px] muted">${t}</span><i class="ph-bold ${icono} c-${c} text-lg"></i></span><num-vivo class="kpi-num" n="${v}"></num-vivo></div>` });
+            pintarListas([{ cont: $('kpis'), items: [kpi('k0', 'Conectados', 'ph-users-three', 'ok', L.filter(p => p.esta).length), ...K.map(k => kpi('k-' + k, META[k].en, META[k].icono, k, n[k].length))] }]);
+            pintarListas([{ cont: $('fuera'), items: K.map(k => ({ id: 'f-' + k, html: `<div class="fuera"><p class="flex items-center gap-2 text-[13px] font-semibold text-1 mb-2.5"><i class="ph-fill ${META[k].icono} c-${k} text-[16px]"></i>${META[k].t}</p><div class="flex flex-col gap-2">${n[k].map(p => `<div class="fuera-fila"><span class="min-w-0 flex-1"><span class="block text-[13.5px] font-semibold text-1 truncate leading-tight">${esc(p.nombre)}</span><span class="block text-[12px] subtle tnum">desde las ${hhmm(p.desde)}</span></span><span class="tnum text-[17px] font-bold text-1"><num-vivo s="${p.corre}"></num-vivo></span></div>`).join('') || '<div class="fuera-nadie">Nadie</div>'}</div></div>` })) }]);
+            L.sort((a, b) => (b.act ? 1 : 0) - (a.act ? 1 : 0) || (b.esta ? 1 : 0) - (a.esta ? 1 : 0) || (a.act ? a.desde - b.desde : 0) || a.nombre.localeCompare(b.nombre));
+            pintarListas([{ cont: $('equipo'), vacio: '<div class="col-span-full card empty !py-10"><i class="ph ph-timer"></i>Todavía no hay nadie conectado hoy.</div>', items: L.map(p => ({ id: p.k, html: `
+                <div class="card agent-card relative p-4 flex flex-col gap-3 ${p.act ? 'en-pausa' : ''} ${p.esta ? '' : 'no-esta'}" ${p.act ? `style="--k:var(--${p.act})"` : ''}>
+                    <div class="flex items-center gap-3"><div class="avatar">${esc(iniciales(p.nombre))}</div><p class="font-semibold text-1 truncate min-w-0 flex-1">${esc(p.nombre)}</p>
+                        ${p.act ? `<span class="chip chip-${p.act}"><span class="dot dot-live"></span>${META[p.act].t}</span>` : (p.esta ? '<span class="chip chip-ok"><span class="dot dot-live"></span>Conectado</span>' : '<span class="chip chip-neutral">Desconectado</span>')}</div>
+                    ${p.act ? `<div class="rounded-xl surface-2 border divider px-4 h-[58px] flex items-center justify-between gap-3"><span class="flex items-center gap-2.5 text-[12.5px] muted"><i class="ph-fill ${META[p.act].icono} c-${p.act} text-xl"></i>Desde las ${hhmm(p.desde)}</span><span class="tnum text-[26px] font-bold tracking-tight c-${p.act}"><num-vivo s="${p.corre}"></num-vivo></span></div>` : ''}
+                    <div class="grid grid-cols-3 gap-2 mt-auto">${K.map(k => `<div class="mini"><p class="text-[11.5px] subtle flex items-center gap-1.5"><span class="dot s-${k}"></span>${META[k].t}</p><p class="tnum text-[15px] font-semibold text-1 mt-0.5"><num-vivo s="${p.usado[k]}"></num-vivo></p></div>`).join('')}</div>
+                </div>` })) }]);
+        }
+        function tic() { const d = new Date(); $('reloj').textContent = hhmm(d.getTime()); if (d.toLocaleDateString() !== dia) location.reload(); if (!document.hidden) pintar(); }
+
+        let ya = false;
+        onAuthStateChanged(auth, (u) => {
+            const c = u && cuentaDe(u.email); if (!c) { marcarSoloTiempos(false); location.replace('../index.html'); return; }
+            marcarSoloTiempos(!!c.soloTiempos); $('al-panel').classList.toggle('hidden', !!c.soloTiempos); $('salir').classList.toggle('hidden', !c.soloTiempos);
+            document.body.classList.remove('espera'); if (ya) return; ya = true;
+            const falla = (e) => { console.error(e); if (!E.gente || !E.ses) $('equipo').innerHTML = '<div class="col-span-full card empty !py-10">No se pudieron cargar los tiempos. Recarga la página.</div>'; };
+            onSnapshot(collection(db, 'operadores'), (s) => { E.gente = {}; s.forEach(d => { const o = d.data(); E.gente[d.id] = o.nombreCorto || o.nombre || 'Asesor'; }); pintar(); }, falla);
+            onSnapshot(collection(db, 'sesiones_activas'), (s) => { E.ses = {}; s.forEach(d => { if (esHoy(d.data().fecha)) E.ses[d.id] = d.data(); }); pintar(); }, falla);
+            onSnapshot(collection(db, 'extension_estado'), (s) => { s.forEach(d => window.ExtEstado.registrar(d.id, d.data())); pintar(); }, falla);
+            setInterval(tic, 1000); tic();
+        });
+        $('salir').addEventListener('click', async () => { marcarSoloTiempos(false); await signOut(auth); location.replace('../index.html'); });
+    </script>
+</body>
+</html>

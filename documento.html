@@ -13,6 +13,8 @@
     <script>
         // Desde el panel: tema del supervisor. Si no: el color que eligió el asesor.
         (function () {
+            // Cuenta de solo tiempos (assets/cuentas.js): ni siquiera se alcanza a pintar
+            try { if (localStorage.getItem('soloTiempos') === '1') { document.documentElement.style.display = 'none'; location.replace('super/tiempos.html'); return; } } catch (e) {}
             var q = new URLSearchParams(location.search);
             if (q.get('panel') === '1') sessionStorage.setItem('docPanel', '1');
             if (sessionStorage.getItem('docPanel') === '1') { document.documentElement.classList.add('dark', 'super'); return; }
@@ -163,6 +165,7 @@
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { crearCelDoc } from "./assets/cel-doc.js?v=20261224f";
+        import { cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261224f";
 
         const BASE = {
  "scripts": [
@@ -791,6 +794,7 @@
         // ---------- Edición (solo supervisor) ----------
         let esSup = false, editando = false, borrador = null, cambios = false;
         onAuthStateChanged(auth, (u) => {
+            if (u && cuentaDe(u.email)?.soloTiempos) { marcarSoloTiempos(true); location.replace('super/tiempos.html'); return; } // esa cuenta no ve el documento
             esSup = !!u && String(u.email || '').toLowerCase() === SUPERVISOR_EMAIL;
             if (esSup) {
                 sessionStorage.setItem('docPanel', '1');

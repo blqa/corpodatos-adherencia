@@ -148,13 +148,14 @@
                 <input type="text" id="input-id" required autocomplete="off" inputmode="numeric" placeholder="Ej. 17884"
                        class="input tnum !h-12 !text-lg font-semibold tracking-wider uppercase placeholder:normal-case placeholder:tracking-normal placeholder:font-normal">
                 <div id="super-pass-box" class="hidden flex-col gap-2 mt-1">
-                    <label for="input-pass" class="label !mb-0 flex items-center gap-1.5"><i class="ph-bold ph-shield-check c-brand"></i> Contraseña de supervisor</label>
+                    <label for="input-pass" class="label !mb-0 flex items-center gap-1.5"><i class="ph-bold ph-shield-check c-brand"></i> <span id="pass-txt">Contraseña de supervisor</span></label>
                     <input type="password" id="input-pass" autocomplete="current-password" class="input !h-12" placeholder="Tu contraseña">
                 </div>
                 <button type="submit" id="btn-login" class="btn btn-primary btn-lg w-full mt-1">
                     Entrar <i class="ph-bold ph-arrow-right"></i>
                 </button>
             </form>
+            <button type="button" id="con-letras" class="md:hidden block mx-auto mt-4 text-[13px] muted underline underline-offset-2">¿Tu ID lleva letras?</button>
             <p id="login-error" class="hidden chip chip-danger !h-auto !py-2.5 !px-3 !rounded-[10px] w-full mt-4 !text-[13px]"></p>
         </div>
     </div>
@@ -454,6 +455,7 @@
         import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224f";
         import { extraTxt, htmlRenglon, jornadaDe, renglonJornada } from "./assets/jornada.js?v=20261224f";
         import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261224f";
+        import { CUENTAS, cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261224f";
         import { comidasPuestas, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224f";
 
         const firebaseConfig = {
@@ -469,29 +471,35 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
-        // ===== Supervisor: el ID 17620 entra al panel (con su contraseña de Firebase) =====
-        const SUPERVISOR_ID = '17620';
-        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site';
+        // ===== Quien entra con contraseña (assets/cuentas.js): el supervisor a su panel; quien es de solo tiempos, a esa vista =====
         const passBox = document.getElementById('super-pass-box');
-        const esSuper = () => document.getElementById('input-id').value.trim() === SUPERVISOR_ID;
+        const cuentaPuesta = () => CUENTAS[document.getElementById('input-id').value.trim().toUpperCase()] || null;
         document.getElementById('input-id').addEventListener('input', () => {
-            passBox.classList.toggle('hidden', !esSuper());
-            passBox.classList.toggle('flex', esSuper());
-            document.getElementById('btn-login').innerHTML = esSuper() ? 'Entrar al panel <i class="ph-bold ph-arrow-right"></i>' : 'Entrar <i class="ph-bold ph-arrow-right"></i>';
+            const c = cuentaPuesta();
+            passBox.classList.toggle('hidden', !c);
+            passBox.classList.toggle('flex', !!c);
+            document.getElementById('pass-txt').textContent = c?.soloTiempos ? 'Contraseña' : 'Contraseña de supervisor';
+            document.getElementById('btn-login').innerHTML = c ? 'Entrar al panel <i class="ph-bold ph-arrow-right"></i>' : 'Entrar <i class="ph-bold ph-arrow-right"></i>';
             document.getElementById('login-error').classList.add('hidden');
         });
-        // Si el supervisor ya tiene sesión, directo al panel
-        onAuthStateChanged(auth, (u) => { if (u && u.email === SUPERVISOR_EMAIL && !localStorage.getItem('asesorDashboard')) location.replace('super/dash.html'); });
+        // En teléfono el ID abre el teclado de números; si el tuyo lleva letras, se cambia aquí
+        document.getElementById('con-letras').addEventListener('click', (e) => { const i = document.getElementById('input-id'); i.inputMode = 'text'; e.target.remove(); i.blur(); i.focus(); });
+        // Si ya tiene sesión, directo a su página
+        onAuthStateChanged(auth, (u) => {
+            const c = u && cuentaDe(u.email); marcarSoloTiempos(!!c?.soloTiempos);
+            if (c && (c.soloTiempos || !localStorage.getItem('asesorDashboard'))) location.replace(c.pagina);
+        });
 
-        async function entrarSupervisor() {
+        async function entrarSupervisor(cuenta) {
             const btn = document.getElementById('btn-login');
             const errorMsg = document.getElementById('login-error');
             const pass = document.getElementById('input-pass').value;
             if (!pass) { document.getElementById('input-pass').focus(); return; }
             btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
             try {
-                await signInWithEmailAndPassword(auth, SUPERVISOR_EMAIL, pass);
-                location.replace('super/dash.html');
+                await signInWithEmailAndPassword(auth, cuenta.correo, pass);
+                marcarSoloTiempos(!!cuenta.soloTiempos);
+                location.replace(cuenta.pagina);
             } catch (e) {
                 const msgs = {
                     'auth/invalid-credential': 'Contraseña incorrecta.',
@@ -543,7 +551,7 @@
             const btn = document.getElementById('btn-login');
             const errorMsg = document.getElementById('login-error');
             if (!inputId) return;
-            if (inputId === SUPERVISOR_ID) return entrarSupervisor();
+            if (cuentaPuesta()) return entrarSupervisor(cuentaPuesta());
 
             btn.innerHTML = `<span class="spinner"></span>`;
             btn.disabled = true; errorMsg.classList.add('hidden');
