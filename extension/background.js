@@ -149,8 +149,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
     } else if (req.action === 'PAUSA_NO_PERMITIDA') {
         registrarNoPermitida(req.agenteId, req.estado);
     } else if (req.action === 'PULSO') {
-        if (sender.tab) guardarTab(req.agenteId, sender.tab.id);
-        enviarPulso(req.agenteId, req.diag || {});
+        recibirPulso(req.agenteId, req.diag || {}, sender.tab?.id);
     }
 });
 
@@ -263,6 +262,26 @@ async function registrarNoPermitida(agenteId, estado) {
 // Se guarda en extension_estado/{agenteId}. La web lo lee para mostrar
 // "Extensión conectada / desconectada".
 // =====================================================================
+// Con dos pestañas de Touchpoint abiertas, la que NO tiene sesión no debe pisar a la que sí:
+// antes marcaba "sin sesión" y además se quedaba como la pestaña a desconectar.
+const PESTANA_VIVA_MS = 150000;
+async function recibirPulso(agenteId, diag, tabId) {
+    if (!agenteId) return;
+    const { tabTP = {} } = await chrome.storage.session.get('tabTP');
+    const buena = tabTP[agenteId];
+    if (diag.touchpoint) {
+        if (tabId !== undefined) {
+            tabTP[agenteId] = { tabId, ts: Date.now() };
+            await chrome.storage.session.set({ tabTP });
+            await guardarTab(agenteId, tabId);
+        }
+    } else if (buena && buena.tabId !== tabId && Date.now() - buena.ts < PESTANA_VIVA_MS) {
+        const abierta = await chrome.tabs.get(buena.tabId).then(() => true, () => false);
+        if (abierta) return; // la otra pestaña sigue con sesión
+    }
+    await enviarPulso(agenteId, diag);
+}
+
 async function enviarPulso(agenteId, diag, forzar = false) {
     if (!agenteId) return;
     const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '']);

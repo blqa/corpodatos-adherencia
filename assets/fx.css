@@ -134,7 +134,6 @@ html.dark .hero:not([data-state="work"])::after { background-image: linear-gradi
 .dot-live::after { animation-duration: 1.4s; }
 
 /* ---------- Confeti al regresar a tiempo ---------- */
-.fx-confetti { position: fixed; top: 0; left: 0; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 200; will-change: transform, opacity; }
 .fx-cheer { position: fixed; left: 50%; top: 22%; z-index: 201; pointer-events: none; transform: translateX(-50%);
             font-weight: 800; font-size: clamp(26px, 5vw, 44px); letter-spacing: -.03em; color: var(--ok);
             text-shadow: 0 8px 30px color-mix(in srgb, var(--ok) 45%, transparent); animation: fxCheer 1.8s cubic-bezier(.16, 1, .3, 1) forwards; }
@@ -147,10 +146,40 @@ html.dark .hero:not([data-state="work"])::after { background-image: linear-gradi
 .toast.fade-in { animation: fxToast .5s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes fxToast { from { opacity: 0; transform: translate(-50%, -24px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
+/* ---------- Capa premium ---------- */
+#fx-shader { position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: fxFade 1.2s ease both; }
+@keyframes fxFade { from { opacity: 0; } to { opacity: 1; } }
+.fx-con-shader::before, .fx-con-shader::after { display: none; }
+.fx-src { display: none !important; }
+.fx-num { display: inline-block; font-variant-numeric: tabular-nums; }
+.fx-num number-flow { --number-flow-char-height: 1em; --number-flow-mask-height: .15em; }
+
+html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.fx-vt-cards #card-bath { view-transition-name: card-bath; }
+html.fx-vt-cards #card-food { view-transition-name: card-food; }
+html.fx-vt-cards #card-quality { view-transition-name: card-quality; }
+html.fx-vt-cards #pers-overlay { view-transition-name: pers; }
+html.fx-vt-cards::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
+/* ---------- Tour ---------- */
+.driver-popover.tour-omt { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; padding: 20px; max-width: 340px; box-shadow: var(--shadow-lg); font-family: inherit; }
+.tour-omt .driver-popover-title { font: 700 17px/1.3 Inter, sans-serif; letter-spacing: -.01em; color: var(--text); padding-right: 20px; }
+.tour-omt .driver-popover-description { font: 400 14px/1.55 Inter, sans-serif; color: var(--text-2); }
+.tour-omt .driver-popover-progress-text { font-size: 12px; color: var(--text-3); }
+.tour-omt .driver-popover-footer { margin-top: 18px; }
+.tour-omt .driver-popover-footer button { font: 600 13px/1 Inter, sans-serif; text-shadow: none; border-radius: 9px; padding: 9px 13px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.tour-omt .driver-popover-footer .driver-popover-next-btn { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tour-omt .driver-popover-footer button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tour-omt .driver-popover-close-btn { color: var(--text-3); }
+.tour-omt .driver-popover-arrow-side-left { border-left-color: var(--surface); }
+.tour-omt .driver-popover-arrow-side-right { border-right-color: var(--surface); }
+.tour-omt .driver-popover-arrow-side-top { border-top-color: var(--surface); }
+.tour-omt .driver-popover-arrow-side-bottom { border-bottom-color: var(--surface); }
+
 /* ---------- Apagar animaciones ---------- */
 html.fx-off *, html.fx-off *::before, html.fx-off *::after { animation: none !important; transition-duration: .01ms !important; }
 html.fx-off .state-card, html.fx-off .agent-card { transform: none !important; }
-html.fx-off #fx-canvas, html.fx-off .fx-confetti, html.fx-off .fx-cheer { display: none !important; }
+html.fx-off #fx-canvas, html.fx-off .fx-cheer { display: none !important; }
 html.fx-off .auth-card h1 { color: var(--text); background: none; }
 @media (prefers-reduced-motion: reduce) {
     html:not(.fx-force) *, html:not(.fx-force) *::before, html:not(.fx-force) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

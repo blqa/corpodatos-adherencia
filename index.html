@@ -11,11 +11,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js"></script>
+    <script src="assets/theme.js?v=20261224b"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="assets/ui.css">
-    <link rel="stylesheet" href="assets/fx.css">
-    <script src="assets/fx.js" defer></script>
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224b">
+    <link rel="stylesheet" href="assets/fx.css?v=20261224b">
+    <script src="assets/ext-estado.js?v=20261224b"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261224b" defer></script>
+    <script src="assets/fx.js?v=20261224b" defer></script>
+    <script src="assets/tour.js?v=20261224b" defer></script>
 
     <style>
         body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none; }
@@ -137,9 +141,10 @@
                     </div>
                 </div>
                 <span id="ext-chip" class="chip chip-neutral hidden sm:inline-flex mr-1" title="Estado de la extensión de Chrome"><i class="ph-bold ph-plugs"></i><span>Extensión</span></span>
-                <a href="documento.html" class="btn btn-secondary btn-sm !h-9 mr-1"><i class="ph-bold ph-book-open-text"></i><span class="hidden sm:inline">Documento OMT</span></a>
-                <button onclick="abrirPersonalizar()" class="btn btn-ghost btn-icon" title="Personalizar mi pantalla"><i class="ph-bold ph-sliders-horizontal"></i></button>
-                <button onclick="toggleTheme()" class="btn btn-ghost btn-icon" title="Cambiar tema"><i data-theme-icon class="ph-bold ph-moon"></i></button>
+                <a href="documento.html" id="btn-documento" class="btn btn-secondary btn-sm !h-9 mr-1"><i class="ph-bold ph-book-open-text"></i><span class="hidden sm:inline">Documento OMT</span></a>
+                <button onclick="iniciarTour()" id="btn-tour" class="btn btn-ghost btn-icon" title="Ver el tour"><i class="ph-bold ph-question"></i></button>
+                <button onclick="abrirPersonalizar()" id="btn-personalizar" class="btn btn-ghost btn-icon" title="Personalizar mi pantalla"><i class="ph-bold ph-sliders-horizontal"></i></button>
+                <button onclick="toggleTheme()" id="btn-tema" class="btn btn-ghost btn-icon" title="Cambiar tema"><i data-theme-icon class="ph-bold ph-moon"></i></button>
                 <button onclick="cerrarSesion()" class="btn btn-ghost btn-icon" title="Cerrar sesión"><i class="ph-bold ph-sign-out"></i></button>
             </div>
         </header>
@@ -559,7 +564,7 @@
                 sub.classList.remove('hidden');
             } else sub.classList.add('hidden');
 
-            const fuera = meta && sesionFirebase.desconectadoEn;
+            const fuera = meta && sesionFirebase.desconectadoEn && !ExtEstado.sigueAdentro(asesorDatos.id, sesionFirebase);
             banner.style.borderColor = fuera ? 'var(--danger-border)' : '';
             banner.style.background = fuera ? 'var(--danger-soft)' : '';
             if (fuera) {
@@ -710,22 +715,21 @@
         // =====================================================================
         // ESTADO DE LA EXTENSIÓN (extension_estado/{id}, lo escribe la extensión cada ~1 min)
         // =====================================================================
-        let extData = null;
         function escucharExtension() {
-            onSnapshot(doc(db, "extension_estado", asesorDatos.id), (d) => { extData = d.exists() ? d.data() : null; pintarExtension(); },
+            onSnapshot(doc(db, "extension_estado", asesorDatos.id), (d) => { ExtEstado.registrar(asesorDatos.id, d.exists() ? d.data() : null); pintarExtension(); actualizarBannerHero(); },
                 (err) => console.error('extension_estado (¿falta en las reglas?)', err));
             setInterval(pintarExtension, 15000);
         }
         function evaluarExtension(e) {
             if (!e || !e.ultimoPulso) return { nivel: 'none', txt: 'Sin extensión', titulo: 'La extensión no se ha conectado con tu ID', det: 'No hemos recibido ninguna señal de la extensión con tu ID.' };
             const min = Math.round((Date.now() - e.ultimoPulso) / 60000);
-            if (Date.now() - e.ultimoPulso > 180000) return { nivel: 'bad', txt: 'Extensión desconectada', titulo: 'La extensión no está conectada', det: `Última señal hace ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h'}. Tus pausas no se están registrando automáticamente.` };
+            if (Date.now() - e.ultimoPulso > ExtEstado.LIMITE) return { nivel: 'bad', txt: 'Extensión desconectada', titulo: 'La extensión no está conectada', det: `Última señal hace ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h'}. Tus pausas no se están registrando automáticamente.` };
             if (!e.touchpoint) return { nivel: 'bad', txt: 'Touchpoint sin sesión', titulo: 'No vemos tu sesión de Touchpoint', det: 'La extensión está activa, pero Touchpoint no tiene sesión iniciada.' };
             if (!e.botonSalida) return { nivel: 'warn', txt: 'Revisar extensión', titulo: 'La extensión necesita revisión', det: 'No encuentra el botón de cerrar sesión de Touchpoint. Avísale a tu supervisor.' };
             return { nivel: 'ok', txt: 'Extensión conectada', titulo: '', det: '' };
         }
         function pintarExtension() {
-            const r = evaluarExtension(extData);
+            const r = evaluarExtension(ExtEstado.ver(asesorDatos.id));
             const chip = document.getElementById('ext-chip');
             const cls = { ok: 'chip-ok', warn: 'chip-warn', bad: 'chip-danger', none: 'chip-neutral' }[r.nivel];
             chip.className = `chip ${cls} hidden sm:inline-flex mr-1`;
@@ -755,7 +759,7 @@
             naranja: { c: '#ea580c', c6: '#c2410c', d: '#f97316', t: '#c2410c', td: '#fdba74', g: ['#f97316', '#f59e0b'] },
             grafito: { c: '#334155', c6: '#1e293b', d: '#64748b', t: '#334155', td: '#cbd5e1', g: ['#475569', '#1e293b'] }
         };
-        const PREFS_BASE = { tema: 'auto', acento: 'indigo', intensidad: 'sutil', contador: 'anillo', densidad: 'comoda', texto: 'normal',
+        const PREFS_BASE = { tema: 'claro', acento: 'indigo', intensidad: 'sutil', contador: 'anillo', densidad: 'comoda', texto: 'normal',
                              mostrar: { hero: true, quality: true, historial: true }, orden: ['bath', 'food', 'quality'] };
         const NOMBRES_CARD = { bath: 'Sanitario', food: 'Comida', quality: 'Calidad' };
         const clonar = (o) => JSON.parse(JSON.stringify(o));
@@ -764,6 +768,9 @@
             r.mostrar = { ...PREFS_BASE.mostrar, ...((p || {}).mostrar || {}) };
             if (!Array.isArray(r.orden) || r.orden.length !== 3) r.orden = [...PREFS_BASE.orden];
             if (!ACENTOS[r.acento]) r.acento = 'indigo';
+            // El tema de fábrica ahora es claro. Quien tenía "auto" guardado de antes pasa a claro una vez;
+            // si después elige Automático, se respeta.
+            if (!r.temaV) { if (r.tema === 'auto') r.tema = 'claro'; r.temaV = 1; }
             return r;
         };
         let prefs = normalizar((() => { try { return JSON.parse(localStorage.getItem('prefsAsesor')); } catch (e) { return null; } })());
@@ -772,7 +779,7 @@
         function aplicarPrefs() {
             const root = document.documentElement, body = document.body;
             // Tema
-            if (prefs.tema === 'auto') { localStorage.removeItem('theme'); root.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches); }
+            if (prefs.tema === 'auto') { localStorage.setItem('theme', 'auto'); root.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches); }
             else { localStorage.setItem('theme', prefs.tema === 'oscuro' ? 'dark' : 'light'); root.classList.toggle('dark', prefs.tema === 'oscuro'); }
             document.querySelectorAll('[data-theme-icon]').forEach(i => i.className = root.classList.contains('dark') ? 'ph-bold ph-sun' : 'ph-bold ph-moon');
             // Color
@@ -835,7 +842,10 @@
 
         window.cambiarPref = (k, v) => { prefs[k] = v; guardarPrefs(); };
         window.moverCard = (i, dir) => { const o = prefs.orden; [o[i], o[i + dir]] = [o[i + dir], o[i]]; guardarPrefs(); };
-        window.restablecerPrefs = () => { prefs = normalizar(null); guardarPrefs(); };
+        window.restablecerPrefs = () => { prefs = normalizar({ tour: prefs.tour }); guardarPrefs(); };
+        // Tour: se recuerda en el perfil para que no salga otra vez en otra PC
+        window.tourVisto = () => !!prefs.tour;
+        window.marcarTour = () => { if (!prefs.tour) { prefs.tour = 1; guardarPrefs(); } };
         window.toggleTheme = () => { prefs.tema = document.documentElement.classList.contains('dark') ? 'claro' : 'oscuro'; guardarPrefs(); };
         document.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cambiarPref(g.dataset.pref, b.dataset.v); }));
         document.querySelectorAll('[data-mostrar]').forEach(c => c.addEventListener('change', () => { prefs.mostrar[c.dataset.mostrar] = c.checked; guardarPrefs(); }));

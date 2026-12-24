@@ -130,28 +130,78 @@
     // ---------- Confeti ----------
     function confeti(texto) {
         if (!vivo()) return;
+        var L = window.FXLibs; if (!L) return;
         var cols = [brand(), '#ec4899', '#f59e0b', '#10b981', '#38bdf8', '#a78bfa'];
-        var n = 90, W = innerWidth, H = innerHeight;
-        for (var i = 0; i < n; i++) {
-            (function () {
-                var p = document.createElement('i'); p.className = 'fx-confetti';
-                p.style.background = cols[(Math.random() * cols.length) | 0];
-                if (Math.random() < .3) p.style.borderRadius = '50%';
-                document.body.appendChild(p);
-                var x = W / 2 + (Math.random() - .5) * 120, y = H * .32, vx = (Math.random() - .5) * 18, vy = -Math.random() * 16 - 6;
-                var rot = Math.random() * 360, vr = (Math.random() - .5) * 24, t0 = performance.now(), dur = 1800 + Math.random() * 900;
-                (function step(t) {
-                    var k = (t - t0) / dur; if (k >= 1) { p.remove(); return; }
-                    vy += .45; vx *= .985; x += vx; y += vy; rot += vr;
-                    p.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + rot + 'deg) rotateY(' + rot * 2 + 'deg)';
-                    p.style.opacity = k > .75 ? (1 - k) * 4 : 1;
-                    requestAnimationFrame(step);
-                })(t0);
-            })();
-        }
+        var o = { colors: cols, zIndex: 200, ticks: 220, disableForReducedMotion: false };
+        // Dos cañones desde las esquinas y una lluvia al centro
+        L.confetti(Object.assign({}, o, { particleCount: 70, angle: 60, spread: 62, startVelocity: 58, origin: { x: 0, y: .85 } }));
+        L.confetti(Object.assign({}, o, { particleCount: 70, angle: 120, spread: 62, startVelocity: 58, origin: { x: 1, y: .85 } }));
+        setTimeout(function () { L.confetti(Object.assign({}, o, { particleCount: 50, spread: 110, startVelocity: 32, scalar: .8, origin: { x: .5, y: .35 } })); }, 220);
         if (texto) { var c = document.createElement('div'); c.className = 'fx-cheer'; c.textContent = texto; document.body.appendChild(c); setTimeout(function () { c.remove(); }, 1900); }
     }
     window.fxConfeti = confeti;
+
+    // ---------- Fondo líquido del login (WebGL). Si la PC no tiene buena gráfica, se quedan las partículas ----------
+    function fondoShader(wrap) {
+        var L = window.FXLibs; if (!L || !vivo()) return false;
+        try {
+            var t = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+            if (!t) return false;
+            var ext = t.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
+            var box = document.createElement('div'); box.id = 'fx-shader'; wrap.prepend(box);
+            var m = L.malla(box, colores());
+            wrap.classList.add('fx-con-shader');
+            new MutationObserver(function () { if (m) m.setUniforms({ u_colors: L.colores(colores()) }); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+            new MutationObserver(function () { if (m && !visible(wrap)) { m.dispose(); m = null; box.remove(); } }).observe(wrap, { attributes: true, attributeFilter: ['style', 'class'] });
+            return true;
+        } catch (e) { var b = $('#fx-shader'); if (b) b.remove(); wrap.classList.remove('fx-con-shader'); return false; }
+    }
+    function colores() {
+        return root.classList.contains('dark') ? ['#0a0d14', '#1e1b4b', '#4338ca', '#831843'] : ['#ffffff', '#e0e7ff', '#a5b4fc', '#fbcfe8'];
+    }
+
+    // ---------- Números que ruedan (NumberFlow) ----------
+    // El original se queda oculto y se sigue actualizando igual; aquí solo se dibuja bonito.
+    function numeros(el) {
+        if (!el || !window.FXLibs || !vivo() || !window.customElements) return false;
+        var h = document.createElement('span'); h.className = el.className + ' fx-num'; h.setAttribute('aria-hidden', 'true');
+        el.after(h); el.classList.add('fx-src');
+        var piezas = [];
+        function pintar() {
+            var p = (el.textContent.match(/\d+/g) || ['0', '0']).map(Number);
+            if (p.length !== piezas.length) {
+                h.textContent = ''; piezas = p.map(function (_, i) {
+                    if (i) h.append(':');
+                    var n = document.createElement('number-flow'); n.format = { minimumIntegerDigits: 2, useGrouping: false }; h.append(n); return n;
+                });
+            }
+            piezas.forEach(function (n, i) { if (n.__v !== p[i]) { n.__v = p[i]; n.update(p[i]); } });
+        }
+        new MutationObserver(pintar).observe(el, { childList: true, characterData: true, subtree: true });
+        pintar(); return true;
+    }
+
+    // ---------- Cambios de tema y de acomodo con transición fluida ----------
+    function transiciones() {
+        if (!document.startViewTransition) return;
+        var pasando = false;
+        document.addEventListener('click', function (e) {
+            if (pasando || !vivo()) return;
+            var tema = e.target.closest('[onclick*="toggleTheme"], [data-pref="tema"] button');
+            var otro = !tema && e.target.closest('[onclick*="moverCard"], [data-pref="contador"] button, [data-pref="densidad"] button');
+            var b = tema || otro; if (!b || b.disabled) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            root.classList.add(tema ? 'fx-vt-tema' : 'fx-vt-cards');
+            var vt = document.startViewTransition(function () { pasando = true; try { b.click(); } finally { pasando = false; } });
+            if (tema) vt.ready.then(function () {
+                var R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+                root.animate({ clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
+                    { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+            }).catch(function () {});
+            vt.finished.finally(function () { root.classList.remove('fx-vt-tema', 'fx-vt-cards'); });
+        }, true);
+    }
 
     // ---------- Entrada escalonada ----------
     function entrar(lista) {
@@ -166,7 +216,7 @@
     // ---------- Página del asesor ----------
     function paginaAsesor() {
         var login = $('#login-view'), dash = $('#dashboard-view');
-        if (login) particulas(login);
+        if (login) { if (!fondoShader(login)) particulas(login); }
 
         // Error de login → la tarjeta tiembla
         var err = $('#login-error'), card = $('#panel-login');
@@ -187,8 +237,8 @@
         }
 
         // Cronómetros
-        ['#hero-timer', '#disp-bath', '#disp-food', '#disp-quality'].forEach(function (s) { rodar($(s)); });
-        ['#hist-tot-bath', '#hist-tot-food', '#hist-tot-quality'].forEach(function (s) { rebote($(s)); });
+        ['#hero-timer', '#disp-bath', '#disp-food', '#disp-quality', '#hist-tot-bath', '#hist-tot-food', '#hist-tot-quality'].forEach(function (s) { if (!numeros($(s))) rodar($(s)); });
+        transiciones();
 
         // Cambio de estado del banner
         var hero = $('#hero-banner');
