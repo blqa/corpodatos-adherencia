@@ -185,9 +185,12 @@
         <!-- MAIN -->
         <main class="flex-1 flex flex-col min-w-0" id="vista-admin">
             <header class="topbar">
-                <div class="min-w-0">
-                    <h1 class="text-[17px] font-semibold text-1 leading-tight truncate" id="header-title">Monitor en vivo</h1>
-                    <p class="text-[12.5px] subtle first-letter:uppercase truncate" id="fecha-admin-display">Hoy</p>
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                    <div class="min-w-0">
+                        <h1 class="text-[17px] font-semibold text-1 leading-tight truncate" id="header-title">Monitor en vivo</h1>
+                        <p class="text-[12.5px] subtle first-letter:uppercase truncate" id="fecha-admin-display">Hoy</p>
+                    </div>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="reloj tnum hidden md:inline" id="reloj"></span>

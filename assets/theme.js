@@ -12,6 +12,22 @@
     // Páginas de supervisor: si ya entró en esta pestaña, el menú se pinta de inmediato al cambiar de página
     try { if (sessionStorage.getItem('superOK') === '1') root.classList.add('super-ok'); } catch (e) {}
 
+    // Panel de supervisor en computadora: el menú de la izquierda se puede ocultar (botón junto al título o Ctrl+B) y se recuerda
+    if (/\/super\//.test(location.pathname)) {
+        try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('sin-menu'); } catch (e) {}
+        var rotular = function () {
+            var oculto = root.classList.contains('sin-menu');
+            document.querySelectorAll('.btn-menu').forEach(function (b) { b.title = (oculto ? 'Mostrar' : 'Ocultar') + ' el menú (Ctrl+B)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!oculto)); });
+        };
+        window.alternarMenu = function () {
+            var oculto = root.classList.toggle('sin-menu');
+            try { localStorage.setItem('menuSuper', oculto ? '0' : '1'); } catch (e) {}
+            rotular(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
+        };
+        document.addEventListener('DOMContentLoaded', rotular);
+        document.addEventListener('keydown', function (e) { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); window.alternarMenu(); } });
+    }
+
     // Teléfono: datos para ponerla en el inicio como app y color de la barra de arriba. En computadora no se agrega nada.
     if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
         var sup = root.classList.contains('super'), osc = root.classList.contains('dark');
