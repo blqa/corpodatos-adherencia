@@ -355,6 +355,7 @@
         import { instalarEditor } from "../assets/editor.js";
         import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224f";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261224f";
+        import { jornadaDe, resumenJornada } from "../assets/jornada.js?v=20261224f";
         import { crearCelSuper } from "../assets/cel-super.js?v=20261224f";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
@@ -372,6 +373,7 @@
                 sesiones: {},
                 registrosHistorial: [],
                 registrosPorId: {},
+                regsHoy: null, // registros de hoy por asesor, aunque en la bitácora estés viendo otro día
                 extension: {},
                 filtro: null,
                 listo: {},
@@ -554,6 +556,13 @@
                 else motivo = 'No se ha conectado hoy';
                 return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco };
             },
+            // Sus 8 horas de hoy: excedentes, a qué hora queda a mano y tiempo extra (assets/jornada.js)
+            jornada: (ag, ses, c, cx, ahora) => {
+                if (!App.state.regsHoy || !ses?.primeraConexion) return null;
+                const h = horarioHoy(ag), pulso = ExtEstado.ver(ag.id)?.ultimoPulso || 0;
+                return jornadaDe({ entro: ses.primeraConexion, h, c, ahora, sigue: cx.conectado, ultimo: Math.max(ses.ultimaDesconexion || 0, pulso),
+                    desc: desconexiones(App.state.regsHoy[ag.id] || [], { ses, hoy: true, ahora, dentro: !!cx.enTP, salida: h?.salida }) });
+            },
             filtrar: (f) => {
                 App.state.filtro = App.state.filtro === f ? null : f;
                 App.UI.renderMonitor();
@@ -629,12 +638,14 @@
                         </div>`;
                     const lapiz = `<button class="edit-btn btn btn-primary btn-icon btn-sm !rounded-full absolute -top-2.5 -right-2.5 z-10 !w-8 !h-8" title="Editar el día de este asesor" onclick="App.Editor.sesion('${ag.id}')"><i class="ph-bold ph-pencil-simple"></i></button>`;
                     const pie = `
-                        <div class="flex items-center justify-between gap-2 pt-3 border-t divider flex-wrap">
+                        <div class="flex items-center justify-between gap-2 pt-3 border-t divider flex-wrap mt-auto">
                             ${punt ? `<span class="chip ${punt.chip} tnum" title="${Utils.esc(punt.det)}"><i class="ph-bold ph-sign-in"></i>${punt.txt}</span>` : `<span class="text-[12px] subtle">Sin entrada registrada</span>`}
                             <span class="chip ${ext.chip}" title="${Utils.esc(ext.det)}"><i class="ph-bold ${ext.icon}"></i>${ext.txt}</span>
                         </div>`;
 
-                    const datos = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini };
+                    const jor = resumenJornada(App.UI.jornada(ag, ses, c, cx, ahora));
+                    const renglonJor = jor ? `<div class="flex items-center justify-between gap-2 text-[12px]" title="${Utils.esc(jor.det)}"><span class="subtle">${jor.t}</span>${jor.v ? `<b class="tnum c-${jor.tono}">${jor.v}</b>` : `<i class="ph-fill ph-check-circle c-${jor.tono} text-[15px]"></i>`}</div>` : '';
+                    const datos = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, jor };
                     if (cx.conectado) {
                         let chip, centro;
                         if (cx.enPausa) {
@@ -667,6 +678,7 @@
                                     <span class="text-[12px] subtle">No listo en el día</span>
                                     <span class="tnum text-[13px] font-bold ${c.noListo >= 45 * 60 ? 'c-danger' : 'text-1'}"><num-vivo s="${c.noListo}"></num-vivo></span>
                                 </div>
+                                ${renglonJor}
                                 ${pie}
                             </div>` });
                     } else {
@@ -679,6 +691,7 @@
                                     <span class="subtle">No listo en el día <b class="tnum text-1 font-semibold">${Utils.formatSeg(c.noListo)}</b></span>
                                     ${punt ? `<span class="subtle tnum">${punt.txt}</span>` : ''}
                                 </div>
+                                ${renglonJor}
                             </div>` });
                     }
                 });
@@ -928,6 +941,7 @@
                     App.state.registrosPorId = {};
                     snap.forEach(d => { const data = { id: d.id, ...d.data() }; if (data.fecha) { App.state.registrosHistorial.push(data); App.state.registrosPorId[d.id] = data; } });
                     App.state.listo.registros = true;
+                    if (dia === isoDe(new Date())) { App.state.regsHoy = {}; App.state.registrosHistorial.forEach(r => (App.state.regsHoy[r.asesor_id] = App.state.regsHoy[r.asesor_id] || []).push(r)); }
                     App.UI.renderHistorialLocal();
                 }, (error) => console.error("Error escuchando reportes", error));
             },

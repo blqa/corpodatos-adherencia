@@ -200,6 +200,17 @@ export const crearAvisos = (clave, titulo) => ({
 // regs: sus registros del día. Devuelve [{ ini, fin, seg, tipo, cat, sigue, salida }]
 //   tipo: 'expulsion' (lo sacó el sistema), 'enPausa' (se salió estando en pausa) o 'logout'
 //   fin null = no quedó registrado a qué hora volvió. salida = fue la última del día (se fue a su casa).
+//   La extensión no anota a qué hora vuelve quien cerró Touchpoint: solo se ve en la sesión hasta su siguiente pausa.
+//   Aquí se guarda (en esta computadora, 8 días) para no perderlo cuando empieza otra pausa.
+const Regresos = {
+    leer() { if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('regresos')) || {}; } catch (e) { this.m = {}; } } return this.m; },
+    ver(id, ini) { return this.leer()[`${id}:${ini}`] || null; },
+    poner(id, ini, fin) {
+        const m = this.leer(), k = `${id}:${ini}`; if (!id || m[k] === fin) return;
+        m[k] = fin; const viejo = Date.now() - 8 * 86400000; Object.keys(m).forEach(x => { if (m[x] < viejo) delete m[x]; });
+        try { localStorage.setItem('regresos', JSON.stringify(m)); } catch (e) {}
+    }
+};
 const NORM = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
 export const catDe = (r) => NORM[r.estado] || null;
 const finDe = (r) => r.fin || r.fecha.toDate().getTime();
@@ -220,8 +231,9 @@ export function desconexiones(regs, { ses = null, dentro = false, hoy = false, s
         const sig = orden.slice(i + 1).find(x => finDe(x) > ini + 3000 && (x.duracion_segundos || 0) >= 3);
         if (sig) { if (!catDe(sig) && sig.inicio > ini) d.fin = sig.inicio; } // si lo siguiente fue una pausa, no se sabe a qué hora volvió
         else if (!hoy) d.salida = true;
-        else if (ses && !enPausa(ses) && ses.tiempoInicioEstado > ini) d.fin = ses.tiempoInicioEstado;
+        else if (ses && !enPausa(ses) && ses.tiempoInicioEstado > ini) { d.fin = ses.tiempoInicioEstado; Regresos.poner(r.asesor_id, ini, d.fin); }
         else if (!dentro && !enPausa(ses)) { d.sigue = true; if (salida && ini >= salida - 600000) d.salida = true; }
+        if (!d.fin && !d.sigue && !d.salida) d.fin = Regresos.ver(r.asesor_id, ini);
         L.push(d);
     });
     return L.map(d => ({ ...d, seg: d.fin ? Math.round((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? Math.round((ahora - d.ini) / 1000) : null) }))

@@ -88,6 +88,7 @@
         @media (min-width: 1024px) { .fila-dia:not(.sin-lado) { grid-template-columns: minmax(0, 1fr) 336px; } }
         .fila-dia > *, .lado > * { min-width: 0; }
         .lado { display: flex; flex-direction: column; gap: 20px; }
+        .hero[data-state="work"] #hero-timer-container { color: var(--ok); }
         .hero-turno { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--ok) 14%, transparent); }
         .hero-turno i { display: block; height: 100%; border-radius: 0 9px 9px 0; background: var(--ok); transition: width 1.2s cubic-bezier(.16, 1, .3, 1); }
         .hero[data-state="bath"] .hero-turno i { background: var(--bath); } .hero[data-state="food"] .hero-turno i { background: var(--food); } .hero[data-state="quality"] .hero-turno i { background: var(--quality); }
@@ -216,10 +217,11 @@
                         <p class="hero-label text-[12px] font-semibold uppercase tracking-[.08em]">Estado actual</p>
                         <h2 id="hero-title" class="hero-title text-[20px] sm:text-[22px] md:text-[26px] font-bold tracking-tight leading-tight">Trabajando</h2>
                         <p id="hero-sub" class="hidden text-[13px] muted mt-0.5 tnum"></p>
+                        <p id="hero-paga" class="hidden"></p>
                     </div>
                 </div>
                 <div id="hero-timer-container" class="hidden text-right shrink-0">
-                    <p class="eyebrow mb-0.5">En curso</p>
+                    <p class="eyebrow mb-0.5" id="hero-timer-txt">En curso</p>
                     <div id="hero-timer" class="tnum text-[30px] sm:text-[34px] md:text-[42px] font-bold tracking-tight leading-none">00:00</div>
                 </div>
                 <div class="hero-turno hidden" id="hero-turno"><i style="width:0"></i></div>
@@ -450,6 +452,7 @@
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { crearAvisos, catDe, cuentas, desconexiones, enPausa, hhmm, htmlLinea, morph, tooltipLinea } from "./assets/panel-vivo.js?v=20261224f";
         import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224f";
+        import { extraTxt, htmlRenglon, jornadaDe, renglonJornada } from "./assets/jornada.js?v=20261224f";
         import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261224f";
         import { comidasPuestas, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224f";
 
@@ -659,11 +662,14 @@
             } else sub.style.color = '';
 
             if (!meta) {
+                const J = jornadaHoy;
                 banner.dataset.state = 'work';
-                icon.className = 'ph-fill ph-check-circle text-[28px]';
-                title.innerText = 'Trabajando';
-                timerCont.classList.add('hidden');
+                icon.className = `ph-fill ${J?.seFue && !J.cumplio ? 'ph-flag-checkered' : 'ph-check-circle'} text-[28px]`;
+                title.innerText = J?.cumplio ? '8 horas cumplidas' : (J?.seFue ? 'Terminaste tu turno' : 'Trabajando');
+                timerCont.classList.toggle('hidden', !(J?.extra >= 60));
+                document.getElementById('hero-timer-txt').textContent = 'Tiempo extra';
             } else {
+                document.getElementById('hero-timer-txt').textContent = 'En curso';
                 banner.dataset.state = estado;
                 icon.className = `ph-fill ${fuera ? 'ph-sign-out' : meta.icon} text-[28px]`;
                 title.innerText = fuera ? 'Fuera de Touchpoint' : meta.hero;
@@ -679,6 +685,7 @@
                 const segActuales = Math.floor((ahora - sesionFirebase.tiempoInicioEstado) / 1000);
                 document.getElementById('hero-timer').innerText = formatTiempo(segActuales);
             }
+            pintarJornada();
 
             ['bath', 'food', 'quality'].forEach(estado => {
                 let segundosUsados = sesionFirebase.tiemposAcumulados[estado] || 0;
@@ -758,6 +765,7 @@
                     }
                 });
                 misRegistrosTotales.sort((a, b) => b.fechaObj - a.fechaObj);
+                if (dia === getFechaISO()) regsHoy = misRegistrosTotales;
                 window.actualizarHistorialFecha();
             });
         }
@@ -774,18 +782,40 @@
         const miCuenta = () => cuentas(asesorDatos, sesionFirebase, configGlobal);
         const tardanza = (ms, fecha) => { const h = horarioDe(asesorDatos, fecha); return ms && h?.entrada ? { min: Math.max(0, Math.round((ms - h.entrada) / 60000)), tol: configGlobal.toleranciaEntrada ?? 5 } : null; };
 
+        // Tus 8 horas de hoy: excedentes, hora de salida y tiempo extra (la cuenta está en assets/jornada.js)
+        let regsHoy = null, jornadaHoy = null;
+        function miJornada() {
+            const ses = sesionFirebase, ahora = Date.now(); if (!regsHoy || !llego.rol || !ses.primeraConexion) return null;
+            const h = horarioDe(asesorDatos, new Date()), dentro = conectadoAhora(), e = ExtEstado.ver(asesorDatos.id);
+            return jornadaDe({ entro: ses.primeraConexion, h, c: miCuenta(), ahora, sigue: dentro || enPausa(ses), ultimo: Math.max(ses.ultimaDesconexion || 0, e?.ultimoPulso || 0),
+                desc: desconexiones(regsHoy, { ses, hoy: true, ahora, dentro, salida: h?.salida }) });
+        }
+        function pintarJornada() {
+            const eraJ = jornadaHoy, J = jornadaHoy = miJornada(), enP = enPausa(sesionFirebase), r = renglonJornada(J, { enPausa: enP });
+            const p = document.getElementById('hero-paga'), html = htmlRenglon(r);
+            if (p.__h !== html) { p.__h = html; p.innerHTML = html; p.className = r ? `jor jor-${r.tono}` : 'hidden'; }
+            if (!enP && J?.extra >= 60) { const s = J.extra, hh = Math.floor(s / 3600); document.getElementById('hero-timer').innerText = (hh ? `${hh}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : String(Math.floor(s / 60)).padStart(2, '0')) + ':' + String(s % 60).padStart(2, '0'); }
+            if (!!eraJ?.cumplio !== !!J?.cumplio || !!eraJ?.seFue !== !!J?.seFue || eraJ?.extra >= 60 !== J?.extra >= 60) actualizarBannerHero();
+        }
+
         function textoTurno() {
             if (!asesorDatos) return '';
-            const c = miCuenta(), ahora = Date.now(), h = horarioDe(asesorDatos, new Date()), partes = [];
+            const c = miCuenta(), ahora = Date.now(), h = horarioDe(asesorDatos, new Date()), partes = [], J = jornadaHoy;
             const barra = document.getElementById('hero-turno');
             const hayTurno = !!(h?.entrada && h?.salida && h.salida > h.entrada);
             barra.classList.toggle('hidden', !hayTurno);
             if (hayTurno) barra.firstElementChild.style.width = Math.min(100, Math.max(0, (ahora - h.entrada) / (h.salida - h.entrada) * 100)).toFixed(1) + '%';
             if (c.vuelve) partes.push(c.resta > 0 ? `Vuelve antes de las ${hhmm(c.vuelve)} para no pasarte` : `Debías volver a las ${hhmm(c.vuelve)}`);
+            else if (J?.cumplio || J?.seFue) {
+                if (J.extra >= 60) partes.push(`${J.seFue ? 'Hiciste' : 'Llevas'} ${extraTxt(J.extra)} extra`);
+                partes.push(J.seFue ? `Trabajaste de ${hhmm(sesionFirebase.primeraConexion)} a ${hhmm(J.fin)}` : `Entraste a las ${hhmm(sesionFirebase.primeraConexion)}`);
+                if (!J.seFue && hayTurno) partes.push(ahora < h.salida ? `Sales a las ${hhmm(h.salida)}` : `Tu turno terminó a las ${hhmm(h.salida)}`);
+            }
             else {
                 if (sesionFirebase.primeraConexion) partes.push(`Entraste a las ${hhmm(sesionFirebase.primeraConexion)}`);
                 const mc = miComida(), minAhora = new Date().getHours() * 60 + new Date().getMinutes();
                 if (mc !== null && hayTurno && c.usado.food < 60 && minAhora < mc + 60 && ahora < h.salida) partes.push(minAhora >= mc ? `Ya te toca comer (${deMin(mc)})` : `Comes a las ${deMin(mc)}`);
+                if (hayTurno && ahora >= h.salida && sesionFirebase.primeraConexion) partes.push(`Tu turno terminó a las ${hhmm(h.salida)}`);
                 if (hayTurno && ahora < h.salida) partes.push(ahora < h.entrada ? `Tu turno empieza a las ${hhmm(h.entrada)}` : `Sales a las ${hhmm(h.salida)}, en ${durTxt((h.salida - ahora) / 60000)}`);
             }
             return partes.join(' · ');
@@ -1167,7 +1197,7 @@
         const irAFecha = (k) => { const e = document.getElementById('filtro-fecha-agente'); if (e.value === k) return; e.value = k; window.cambiarDiaHistorial(); };
         const Cel = crearCelAsesor({
             yo: () => asesorDatos, ses: () => sesionFirebase, cfg: () => configGlobal, prefs: () => prefs, equipo: () => equipo, comidas: () => comidas,
-            cuenta: miCuenta, dia: datosDelDia, pausas: pausasDelDia, eventos: eventosDelDia, listos: () => registrosListos, conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true),
+            cuenta: miCuenta, jornada: () => jornadaHoy, dia: datosDelDia, pausas: pausasDelDia, eventos: eventosDelDia, listos: () => registrosListos, conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true),
             lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos,
             cargado: () => llego.sesion && llego.rol, irA: irAFecha, irAHoy: () => irAFecha(getFechaISO())
         });

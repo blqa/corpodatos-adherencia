@@ -232,6 +232,13 @@ html.sin-menu .sidebar { margin-left: -248px; visibility: hidden; }
 .btn-menu { margin-left: -10px; flex-shrink: 0; }
 @media (max-width: 767px) { .btn-menu { display: none !important; } }
 
+/* Renglón de la jornada: excedentes, hora de salida y 8 horas cumplidas */
+.jor { --j: var(--text-3); display: flex; align-items: flex-start; gap: 6px; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.jor > i { color: var(--j); font-size: 15px; line-height: 18px; }
+.jor b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.jor small { font-size: 12px; color: var(--text-3); } .jor small::before { content: ' · '; }
+.jor-ok { --j: var(--ok); } .jor-warn { --j: var(--warn); }
+
 /* Navegación inferior en móvil (supervisor) */
 .mobile-nav { display: none; }
 @media (max-width: 767px) {

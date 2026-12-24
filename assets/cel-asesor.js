@@ -8,6 +8,7 @@ import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=202
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261224f";
 import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261224f";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224f";
+import { extraTxt, htmlRenglon, renglonJornada } from "./jornada.js?v=20261224f";
 
 const corta = (m) => deMin(m).replace(/^0/, ''), horaC = (ms) => hhmm(ms).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
@@ -75,8 +76,10 @@ export function crearCelAsesor(d) {
         if (h?.descanso && !entro) return { libre: true, e: 'neutro', est: h.txt, icono: 'ph-fill ph-moon-stars', num: '<span class="cel-letras">Hoy no trabajas</span>', sub: 'Descansa', perilla: false, dicho: `${h.txt}. Hoy no trabajas` };
         if (!hay) return entro ? { e: 'ok', est: 'Trabajando', punto: true, f: Math.min(1, (t - entro) / 28800000), num: grande((t - entro) / 60000), sub: `desde las ${horaC(entro)}`, dicho: 'Trabajando' }
             : { e: 'neutro', est: 'Sin conexión hoy', num: '<span class="cel-letras">Todavía nada</span>', sub: 'Aquí verás tu día cuando entres', perilla: false, dicho: 'Todavía no hay actividad hoy' };
-        const x = (ms) => Math.min(1, Math.max(0, (ms - h.entrada) / (h.salida - h.entrada))), marcas = [];
-        for (let m = h.entrada + 3600000; m < h.salida - 60000; m += 3600000) marcas.push(x(m));
+        // Si ya pasó su salida y todavía paga excedentes, el anillo se alarga hasta la hora en que queda a mano
+        const J = d.jornada(), paga = !!J && !J.seFue && !J.cumplio && t >= h.salida && J.sale > h.salida && t < J.sale, tope = paga ? J.sale : h.salida;
+        const x = (ms) => Math.min(1, Math.max(0, (ms - h.entrada) / (tope - h.entrada))), marcas = [];
+        for (let m = h.entrada + 3600000; m < tope - 60000; m += 3600000) marcas.push(x(m));
         const com = comidaDe(new Date()), b0 = new Date(h.entrada).setHours(0, 0, 0, 0);
         const plan = com && c.usado.food < 60 && t < b0 + com.fin * 60000 ? { a: x(b0 + com.ini * 60000), b: x(b0 + com.fin * 60000) } : null;
         if (!entro) {
@@ -91,8 +94,11 @@ export function crearCelAsesor(d) {
             dd.desc.forEach(e => { if (!e.cat && !e.salida && (e.fin || e.sigue)) mete(e.ini, e.fin || t, 'url(#cel-raya)'); });
             pausas.forEach(p => mete(p.ini, p.fin, `var(--serie-${p.key})`));
         }
-        const fin = dd.hoy && dd.desc.find(e => e.salida);
-        if (t >= h.salida || fin) return { ...puntas, fuera: true, e: 'ok', est: 'Terminaste tu turno', icono: 'ph-fill ph-check-circle', f0: x(entro), f: fin ? x(fin.ini) : 1, segs, marcas, perilla: false, num: '<span class="cel-letras">¡Listo por hoy!</span>', sub: `de ${horaC(entro)} a ${horaC(fin ? fin.ini : h.salida)}`, dicho: 'Terminaste tu turno' };
+        const fin = dd.hoy && dd.desc.find(e => e.salida), masExtra = (s) => `<span class="cel-mas">+</span>${grande(Math.floor(s / 60))}`;
+        if (J && !J.seFue && J.cumplio) return { ...puntas, e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', f0: x(entro), f: x(t), segs, marcas, plan, perilla: t < h.salida,
+            num: J.extra >= 60 ? masExtra(J.extra) : '<span class="cel-letras">¡Ya quedaste!</span>', sub: J.extra >= 60 ? 'de tiempo extra' : '', dicho: `8 horas cumplidas${J.extra >= 60 ? `, llevas ${extraTxt(J.extra)} extra` : ''}` };
+        if (paga) return { ...puntas, fin: [horaC(J.sale), 'quedas a mano'], e: 'warn', est: J.exced > 60 ? 'Pagando excedentes' : 'Completando 8 horas', icono: 'ph-fill ph-hourglass-medium', f0: x(entro), f: x(t), segs, marcas, num: grande(Math.ceil((J.sale - t) / 60000)), sub: 'para salir', dicho: `Te faltan ${durTxt((J.sale - t) / 60000)} para completar tus 8 horas` };
+        if (t >= h.salida || fin) { const a = J ? J.fin : (fin ? fin.ini : h.salida), hizo = J?.extra >= 60; return { ...puntas, fuera: true, e: 'ok', est: hizo ? '8 horas cumplidas' : 'Terminaste tu turno', icono: 'ph-fill ph-check-circle', f0: x(entro), f: x(a), segs, marcas, perilla: false, num: hizo ? masExtra(J.extra) : '<span class="cel-letras">¡Listo por hoy!</span>', sub: `${hizo ? 'extra · ' : ''}de ${horaC(entro)} a ${horaC(a)}`, dicho: `Terminaste tu turno${hizo ? ` con ${extraTxt(J.extra)} extra` : ''}` }; }
         return { ...puntas, e: 'ok', est: 'Trabajando', punto: true, f0: x(entro), f: x(t), segs, marcas, plan, num: grande(Math.ceil((h.salida - t) / 60000)), sub: 'para salir', dicho: `Trabajando. Sales a las ${hhmm(h.salida)}, en ${durTxt((h.salida - t) / 60000)}` };
     }
 
@@ -104,7 +110,7 @@ export function crearCelAsesor(d) {
             let pie = '';
             if (on) pie = `<span class="cel-l" style="--l:var(--${k})"><span class="dot dot-live"></span>En curso</span>`;
             else if (mal) pie = '<span class="cel-l" style="--l:var(--text-3)"><span class="dot"></span>Ya usaste tu tiempo</span>';
-            else if (l && l.lleno) pie = `<span class="cel-l" style="--l:var(--warn)"><span class="dot"></span>Ocupado${l.libre ? ` · ${horaC(Date.now() + l.libre * 1000)}` : ''}</span>
+            else if (l && l.lleno) pie = `<span class="cel-l" style="--l:var(--warn)"><span class="dot"></span><span>Ocupado${l.libre ? `<small>hasta ${horaC(Date.now() + l.libre * 1000)}</small>` : ''}</span></span>
                 <button type="button" class="cel-avisame" data-a="lugar" data-k="${k}" aria-pressed="${esperando.has(k)}" aria-label="${esperando.has(k) ? 'Quitar el aviso' : 'Avísame cuando haya lugar'}"><i class="${esperando.has(k) ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell'}"></i></button>`;
             else if (l) pie = '<span class="cel-l" style="--l:var(--ok)"><span class="dot"></span>Hay lugar</span>';
             return `<section class="cel-ficha" style="--k:var(--${k});--ks:var(--${k}-soft)" data-on="${on}" data-t="${mal ? 'mal' : (poco ? 'poco' : '')}">
@@ -132,12 +138,13 @@ export function crearCelAsesor(d) {
     }
     function vistaAhora(m) {
         const c = d.cuenta(), pl = m.plan ? punto((m.plan.a + m.plan.b) / 2, RR - 30) : null;
-        const calidad = d.prefs().mostrar.quality && c.usado.quality > 0 && c.activo !== 'quality';
+        const calidad = d.prefs().mostrar.quality && c.usado.quality > 0 && c.activo !== 'quality', jor = renglonJornada(d.jornada(), { enPausa: !!c.activo });
         return `<div class="cel-pila"><div>
             <div class="cel-anillo" role="img" aria-label="${esc(m.dicho)}">${anillo(m)}
                 ${pl ? `<i class="ph-fill ph-fork-knife cel-pl-ico" style="left:${(pl[0] / 3.2).toFixed(1)}%;top:${((pl[1] - 12) / 2.46).toFixed(1)}%"></i>` : ''}
                 <div class="cel-centro"><p class="cel-est">${m.punto ? '<span class="dot dot-live"></span>' : (m.icono ? `<i class="${m.icono}"></i>` : '')}${esc(m.est)}</p><p class="cel-num">${m.num}</p><p class="cel-sub tnum">${m.sub}</p></div></div>
             <div class="cel-puntas tnum">${[m.ini, m.fin].map(p => `<p>${p ? `<b>${p[0]}</b><span>${p[1]}</span>` : ''}</p>`).join('')}</div></div>
+            ${m.espera || !jor ? '' : `<p class="jor jor-${jor.tono} cel-jor">${htmlRenglon(jor)}</p>`}
             ${m.msj ? `<p class="cel-msj"><i class="ph-fill ph-warning-circle"></i>${esc(m.msj)}</p>` : ''}
             ${m.k && pantalla.puede ? `<button type="button" class="cel-pil" data-a="pantalla" aria-pressed="${pantalla.quiere}"><i class="${pantalla.quiere ? 'ph-fill' : 'ph-bold'} ph-sun"></i>${pantalla.quiere ? 'La pantalla no se apaga' : 'Que no se apague la pantalla'}</button>` : ''}
             ${m.libre ? '' : `<div class="cel-fichas">${fichas(c, m.e !== 'neutro' && !m.fuera)}</div>`}
