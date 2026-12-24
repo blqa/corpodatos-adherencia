@@ -3,10 +3,10 @@
 // Los cálculos los hace dash.html; aquí solo se acomodan para la pantalla chica.
 // En computadora no se crea nada: monitor() y plan() se salen de inmediato.
 // =====================================================================
-import { hhmm, mmss, morph } from "./panel-vivo.js?v=20261224f";
-import { deMin } from "./horarios.js?v=20261224f";
-import { deslizar, esCel, esc, guiaInstalar, hoja, instalada, mq, quieto, vibrar } from "./cel.js?v=20261224f";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224f";
+import { hhmm, mmss, morph } from "./panel-vivo.js?v=20261224h";
+import { deMin } from "./horarios.js?v=20261224h";
+import { deslizar, esCel, esc, guiaInstalar, hoja, instalada, mq, quieto, vibrar } from "./cel.js?v=20261224h";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224h";
 
 const TABS = [['ahora', 'Ahora', 'ph-broadcast'], ['equipo', 'Equipo', 'ph-users-three'], ['horarios', 'Horarios', 'ph-calendar-dots'], ['bitacora', 'Bitácora', 'ph-clock-counter-clockwise']];
 const corta = (m) => deMin(m).replace(/^0/, ''), horaC = (ms) => hhmm(ms).replace(/^0/, '');

@@ -7,8 +7,8 @@
 //  - Se perdona 1 minuto.
 // Solo cálculos y texto. Lo usan index.html (computadora y teléfono) y super/dash.html.
 // =====================================================================
-import { hhmm } from "./panel-vivo.js?v=20261224f";
-import { durTxt } from "./mi-dia.js?v=20261224f";
+import { hhmm } from "./panel-vivo.js?v=20261224h";
+import { durTxt } from "./mi-dia.js?v=20261224h";
 
 const MIN = 60000;
 export const JORNADA = 480 * MIN, ABRE = 7, CIERRA = 22, PERDONA = 60;
@@ -65,7 +65,7 @@ export function partes(J, tu = true) {
     if (J.comida >= 1) L.push(`${T(J.comida)} de comida`);
     if (J.fuera >= 1) L.push(`${T(J.fuera)} fuera de Touchpoint`);
     if (J.tarde >= PERDONA) L.push(`${tu ? 'entraste' : 'entró'} ${T(J.tarde)} después`);
-    if (J.sinHora) L.push(`${J.sinHora === 1 ? 'una desconexión' : `${J.sinHora} desconexiones`} sin medir`);
+    if (J.sinHora) L.push(`${J.sinHora === 1 ? 'una desconexión' : `${J.sinHora} desconexiones`} sin hora de regreso`);
     return L;
 }
 const aprox = (seg) => durTxt(Math.ceil(seg / 60));

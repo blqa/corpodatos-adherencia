@@ -2,8 +2,8 @@
 // Página del asesor: "Mi día", "¿Hay lugar?" y "Mi semana"
 // Solo cálculos y HTML. No escribe nada en la base.
 // =====================================================================
-import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261224f";
-import { horarioDe } from "./horarios.js?v=20261224f";
+import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261224h";
+import { horarioDe } from "./horarios.js?v=20261224h";
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const TU = { bath: 'tu baño', food: 'tu comida', quality: 'calidad' };
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

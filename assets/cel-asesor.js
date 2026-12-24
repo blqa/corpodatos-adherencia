@@ -3,12 +3,12 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { hhmm, mmss, morph } from "./panel-vivo.js?v=20261224f";
-import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261224f";
-import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261224f";
-import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261224f";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224f";
-import { extraTxt, htmlRenglon, renglonJornada } from "./jornada.js?v=20261224f";
+import { hhmm, mmss, morph } from "./panel-vivo.js?v=20261224h";
+import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261224h";
+import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261224h";
+import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261224h";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224h";
+import { extraTxt, htmlRenglon, renglonJornada } from "./jornada.js?v=20261224h";
 
 const corta = (m) => deMin(m).replace(/^0/, ''), horaC = (ms) => hhmm(ms).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
@@ -21,6 +21,7 @@ const punto = (f, r = RR) => { const g = (A0 + AB * f - 90) * Math.PI / 180; ret
 const arco = (a, b) => { const [x1, y1] = punto(a), [x2, y2] = punto(b); return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${RR} ${RR} 0 ${AB * (b - a) > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
 const TODO = arco(0, 1);
 function anillo({ f0 = 0, f = 0, segs = [], plan = null, marcas = [], perilla = true }) {
+    f = Math.round(f * 1440) / 1440; // en un turno de 8 h avanza cada 20 s; en una pausa, cada segundo
     const raya = (m) => { const [x1, y1] = punto(m, RR - 20), [x2, y2] = punto(m, RR - 14); return `<path class="cel-marquita" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; };
     return `<svg viewBox="0 12 320 246" class="cel-svg" aria-hidden="true">
         <defs><pattern id="cel-raya" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="cel-raya-1"/><rect width="3.5" height="7" class="cel-raya-2"/></pattern>
