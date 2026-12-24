@@ -9,13 +9,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224b"></script>
+    <script src="../assets/theme.js?v=20261224c"></script>
     <script>document.documentElement.classList.add("dark", "super");</script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="../assets/ui.css">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224b">
-    <script src="../assets/ext-estado.js?v=20261224b"></script>
-    <script src="../assets/fx.js?v=20261224b" defer></script>
+    <link rel="stylesheet" href="../assets/fx.css?v=20261224c">
+    <script src="../assets/ext-estado.js?v=20261224c"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261224c" defer></script>
+    <script src="../assets/fx.js?v=20261224c" defer></script>
     <style>
         .auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }
         .mon-sum { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 6px 2px; border-radius: 10px; }
@@ -25,7 +26,78 @@
         .mon-sec[open] > .mon-sum .chev { transform: rotate(90deg); }
         .off-card { opacity: .55; filter: grayscale(.85); transition: opacity .15s, filter .15s; }
         .off-card:hover { opacity: .9; filter: grayscale(.2); }
-        .rank { position: absolute; top: 10px; left: -1px; padding: 1px 8px 1px 6px; border-radius: 0 99px 99px 0; font-size: 11px; font-weight: 700; color: #fff; background: var(--brand); }
+        /* KPIs que filtran */
+        .kpi-btn { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
+        .kpi-btn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--k) 55%, var(--border)); }
+        .kpi-btn[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 12px 32px -14px var(--k); }
+        .kpi-btn:focus-visible, .turno-fila:focus-visible, .alerta:focus-visible, .ld-barra:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+        .kpi-num { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text); }
+        .kpi-btn.activa .kpi-num { color: var(--k); }
+        .pips { display: flex; gap: 3px; height: 5px; }
+        .pips i { flex: 1; border-radius: 9px; background: var(--border-strong); transition: background-color .5s; }
+        .pips i.on { background: var(--ok); } .pips i.pa { background: var(--warn); }
+
+        /* Turnos */
+        .turno { padding: 16px 18px; min-width: 0; }
+        .turno + .turno { border-left: 1px solid var(--border); }
+        @media (max-width: 767px) { .turno + .turno { border-left: 0; border-top: 1px solid var(--border); } }
+        .turno-fila { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px 11px; border-radius: 12px; background: var(--surface-3); overflow: hidden; transition: background-color .15s; }
+        .turno-fila:hover { background: var(--border); }
+        .turno-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--text-3) 22%, transparent); }
+        .turno-barra i { display: block; height: 100%; transition: width 1s linear, background-color .4s; }
+        .turno-libre { display: grid; place-items: center; height: 51px; border-radius: 12px; border: 1px dashed var(--border-strong); color: var(--text-3); font-size: 12.5px; }
+
+        /* Alertas */
+        .alerta { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--al-b); background: var(--al-s); transition: filter .15s; }
+        .alerta:hover { filter: brightness(1.18); }
+        .alerta-danger { --al: var(--danger); --al-s: var(--danger-soft); --al-b: var(--danger-border); }
+        .alerta-warn { --al: var(--warn); --al-s: var(--warn-soft); --al-b: var(--warn-border); }
+        .alerta-ico { display: grid; place-items: center; font-size: 19px; color: var(--al); }
+        .todo-bien { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 130px; color: var(--text-2); font-size: 13.5px; }
+        .todo-bien svg { width: 44px; height: 44px; stroke: var(--ok); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .todo-bien path, .todo-bien circle { stroke-dasharray: 140; animation: trazo 1s cubic-bezier(.6, 0, .2, 1) both; }
+        .todo-bien path { animation-delay: .45s; }
+        @keyframes trazo { from { stroke-dashoffset: 140; } to { stroke-dashoffset: 0; } }
+
+        /* Tarjeta de asesor: se pinta del color de su pausa */
+        html.super .agent-card.en-pausa { border-color: color-mix(in srgb, var(--k) 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--k) 13%, transparent), transparent 55%), var(--surface); }
+        .mini { border-radius: 10px; padding: 8px 10px; background: var(--surface-3); min-width: 0; }
+        .mini-barra { display: block; height: 3px; border-radius: 9px; margin: 6px 0 5px; background: color-mix(in srgb, var(--text-3) 25%, transparent); overflow: hidden; }
+        .mini-barra i { display: block; height: 100%; border-radius: inherit; transition: width 1s linear, background-color .4s; }
+
+        /* Línea del día. Colores validados para distinguirse sobre azul marino, también con daltonismo */
+        html.super { --serie-bath: #8b6cf0; --serie-food: #e0701f; --serie-quality: #1f9bd8; }
+        .s-bath { background: var(--serie-bath); } .s-food { background: var(--serie-food); } .s-quality { background: var(--serie-quality); }
+        .linea-dia { min-width: 640px; padding: 14px 20px 16px; }
+        .ld-eje, .ld-fila, .ld-rejilla { display: grid; grid-template-columns: 116px 1fr 52px; gap: 14px; align-items: center; }
+        .ld-eje { height: 22px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+        .ld-eje .ld-pista span { position: absolute; transform: translateX(-50%); top: 2px; }
+        .ld-pista { position: relative; height: 100%; }
+        .ld-cuerpo { position: relative; }
+        .ld-fila { height: 30px; font-size: 13px; color: var(--text); }
+        .ld-fila > .tnum { color: var(--text-2); font-size: 12.5px; }
+        .ld-rejilla { position: absolute; inset: 0; pointer-events: none; }
+        .ld-rejilla i { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--border-strong) 55%, transparent); }
+        .ld-rejilla b { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 9px; background: var(--brand-text); box-shadow: 0 0 12px var(--brand); transition: left 1s linear; }
+        .ld-pista u { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 9px; background: var(--border-strong); }
+        .ld-barra { position: absolute; top: 50%; height: 14px; margin-top: -7px; min-width: 5px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 2px var(--surface); cursor: pointer; transition: filter .15s, transform .15s; }
+        .ld-barra::before { content: ''; position: absolute; inset: -8px -5px; }
+        .ld-barra:hover { filter: brightness(1.25); transform: scaleY(1.2); z-index: 2; }
+        .ld-vivo { animation: ldVivo 1.8s ease-in-out infinite; }
+        @keyframes ldVivo { 50% { filter: brightness(1.35); } }
+        .ld-tip { position: fixed; z-index: 90; pointer-events: none; padding: 10px 12px; border-radius: 12px; background: #0b1427; border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); font-size: 12.5px; color: var(--text-2); max-width: 260px; }
+        .ld-tip strong { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 10px; }
+        .ld-tip i { display: inline-block; width: 12px; height: 3px; border-radius: 9px; margin-right: 6px; vertical-align: middle; }
+        .ld-tip p { margin-top: 3px; }
+
+        .reloj { font-size: 15px; font-weight: 600; color: var(--text); padding-right: 6px; }
+        #btn-avisos.on { color: var(--warn); }
+        #btn-avisos.on i { animation: campana 1s ease; transform-origin: 50% 0; }
+        @keyframes campana { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } }
+        tr.recien td { animation: recien 2.4s ease both; }
+        @keyframes recien { from { background: color-mix(in srgb, var(--brand) 38%, var(--surface)); } }
+        num-vivo { display: inline-block; font-variant-numeric: tabular-nums; }
+        num-vivo number-flow { --number-flow-char-height: 1em; --number-flow-mask-height: .12em; }
     </style>
 </head>
 <body class="auth-pending">
@@ -142,6 +214,8 @@
                     <p class="text-[12.5px] subtle first-letter:uppercase truncate" id="fecha-admin-display">Hoy</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <span class="reloj tnum hidden md:inline" id="reloj"></span>
+                    <button onclick="App.UI.cambiarAvisos()" id="btn-avisos" class="btn btn-ghost btn-icon btn-sm"><i class="ph-bold ph-bell-slash"></i></button>
                     <button onclick="App.Modals.abrirReset()" class="btn btn-secondary btn-sm hidden sm:inline-flex"><i class="ph-bold ph-arrow-counter-clockwise"></i> Reiniciar día</button>
                     <button onclick="App.Modals.abrirConfig()" class="btn btn-ghost btn-icon btn-sm" title="Límites globales"><i class="ph-bold ph-sliders-horizontal"></i></button>
                 </div>
@@ -151,24 +225,40 @@
             <div id="seccion-monitor" class="admin-section page fade-in">
                 <div class="page-inner flex flex-col gap-5">
 
-                    <!-- KPIs -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="card kpi">
-                            <div class="icon-tile icon-tile-lg soft-brand c-brand"><i class="ph-bold ph-users"></i></div>
-                            <div><p class="text-[13px] muted">Personal</p><p class="kpi-value tnum" id="kpi-total">0</p></div>
-                        </div>
-                        <div class="card kpi">
-                            <div class="icon-tile icon-tile-lg soft-ok c-ok"><i class="ph-bold ph-headset"></i></div>
-                            <div><p class="text-[13px] muted">Conectados</p><p class="kpi-value tnum" id="kpi-conectados">0</p></div>
-                        </div>
-                        <div class="card kpi">
-                            <div class="icon-tile icon-tile-lg soft-warn c-warn"><i class="ph-bold ph-pause-circle"></i></div>
-                            <div><p class="text-[13px] muted">En pausa ahora</p><p class="kpi-value tnum" id="kpi-activos">0</p></div>
-                        </div>
-                        <div class="card kpi">
-                            <div class="icon-tile icon-tile-lg soft-danger c-danger"><i class="ph-bold ph-warning"></i></div>
-                            <div><p class="text-[13px] muted">Excedidos hoy</p><p class="kpi-value tnum c-danger" id="kpi-excedidos">0</p></div>
-                        </div>
+                    <!-- KPIs: al tocarlos filtran las tarjetas -->
+                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4" id="kpis">
+                        <button class="card kpi-btn" data-filtro="conectados" style="--k:var(--ok)">
+                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Conectados</span><i class="ph-bold ph-headset c-ok text-lg"></i></span>
+                            <span class="flex items-baseline gap-1.5"><num-vivo class="kpi-num" id="kpi-conectados" n="0"></num-vivo><span class="text-[13px] subtle tnum">de <span id="kpi-total">0</span></span></span>
+                            <span class="pips w-full" id="kpi-pips"></span>
+                        </button>
+                        <button class="card kpi-btn" data-filtro="pausa" style="--k:var(--warn)">
+                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">En pausa ahora</span><i class="ph-bold ph-pause-circle c-warn text-lg"></i></span>
+                            <num-vivo class="kpi-num" id="kpi-activos" n="0"></num-vivo>
+                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-activos-sub">&nbsp;</span>
+                        </button>
+                        <button class="card kpi-btn" data-filtro="excedidos" style="--k:var(--danger)">
+                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Excedidos hoy</span><i class="ph-bold ph-warning c-danger text-lg"></i></span>
+                            <num-vivo class="kpi-num" id="kpi-excedidos" n="0"></num-vivo>
+                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-excedidos-sub">&nbsp;</span>
+                        </button>
+                        <button class="card kpi-btn" data-filtro="tarde" style="--k:var(--food)">
+                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Llegaron tarde</span><i class="ph-bold ph-clock-countdown c-food text-lg"></i></span>
+                            <num-vivo class="kpi-num" id="kpi-tarde" n="0"></num-vivo>
+                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-tarde-sub">&nbsp;</span>
+                        </button>
+                    </div>
+
+                    <!-- Turnos y alertas -->
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
+                        <section class="card xl:col-span-2 overflow-hidden flex flex-col">
+                            <div class="card-header"><h2 class="h-card">Quién está fuera</h2><span class="text-[12.5px] subtle" id="turnos-nota"></span></div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 flex-1" id="turnos"></div>
+                        </section>
+                        <section class="card overflow-hidden flex flex-col">
+                            <div class="card-header"><h2 class="h-card">Necesita tu atención</h2><span class="chip chip-danger tnum hidden" id="cnt-alertas"></span></div>
+                            <div class="p-3 flex flex-col gap-2 overflow-y-auto flex-1" style="max-height:252px" id="alertas"></div>
+                        </section>
                     </div>
 
                     <!-- Monitor -->
@@ -177,11 +267,11 @@
                             <div class="flex items-center gap-2.5 flex-wrap">
                                 <h2 class="h-card flex items-center gap-2.5"><span class="dot dot-live c-ok"></span> En tiempo real</h2>
                                 <span id="resumen-ext" class="chip chip-neutral" title="Extensiones enviando señal en los últimos 5 minutos"></span>
-                                <span id="resumen-tarde" class="chip chip-danger hidden"></span>
+                                <button id="quitar-filtro" class="chip chip-brand hidden cursor-pointer" onclick="App.UI.filtrar(null)"></button>
                             </div>
                             <div class="field w-full sm:w-72">
                                 <i class="ph-bold ph-magnifying-glass"></i>
-                                <input type="text" id="search-monitor" onkeyup="App.UI.renderMonitor()" placeholder="Buscar por nombre o ID" class="input">
+                                <input type="text" id="search-monitor" oninput="App.UI.renderMonitor()" placeholder="Buscar por nombre o ID" class="input">
                             </div>
                         </div>
                         <details id="sec-conectados" class="mon-sec" open>
@@ -227,10 +317,11 @@
                             </div>
                         </div>
                         <div class="grid grid-cols-3 border-b divider">
-                            <div class="px-5 py-3.5"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot bg-bath"></span> Total baño</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-bath">00:00</p></div>
-                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot bg-food"></span> Total comida</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-food">00:00</p></div>
-                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot bg-quality"></span> Total calidad</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-quality">00:00</p></div>
+                            <div class="px-5 py-3.5"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-bath"></span> Total baño</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-bath">00:00</p></div>
+                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-food"></span> Total comida</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-food">00:00</p></div>
+                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-quality"></span> Total calidad</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-quality">00:00</p></div>
                         </div>
+                        <div class="overflow-x-auto border-b divider hidden" id="linea-dia"></div>
                         <div class="overflow-auto max-h-[480px]">
                             <table class="table min-w-[640px]">
                                 <thead><tr><th>Hora (fin)</th><th>Asesor</th><th>Pausa</th><th class="!text-right">Duración</th><th class="w-12"></th></tr></thead>
@@ -258,9 +349,10 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { instalarEditor } from "../assets/editor.js";
+        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, Avisos } from "../assets/panel-vivo.js?v=20261224c";
 
         const META = {
-            bath:    { icon: 'ph-toilet',     label: 'Sanitario', chip: 'chip-bath',    c: 'c-bath',    bg: 'bg-bath' },
+            bath:    { icon: 'ph-toilet',     label: 'Baño', chip: 'chip-bath',    c: 'c-bath',    bg: 'bg-bath' },
             food:    { icon: 'ph-fork-knife', label: 'Comida',    chip: 'chip-food',    c: 'c-food',    bg: 'bg-food' },
             quality: { icon: 'ph-headset',    label: 'Calidad',   chip: 'chip-quality', c: 'c-quality', bg: 'bg-quality' }
         };
@@ -274,6 +366,10 @@
                 registrosHistorial: [],
                 registrosPorId: {},
                 extension: {},
+                filtro: null,
+                listo: {},
+                avisados: null,
+                filasVistas: null,
                 fechaFiltro: new Date().toLocaleDateString('en-CA')
             },
             config: {
@@ -449,52 +545,73 @@
                 else motivo = 'No se ha conectado hoy';
                 return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco };
             },
-            noListoHoy: (ses) => {
-                if (!ses) return 0;
-                const t = ses.tiemposAcumulados || {};
-                let s = (t.bath || 0) + (t.food || 0) + (t.quality || 0);
-                if (ses.estadoActivo && ses.estadoActivo !== 'null' && ses.tiempoInicioEstado) s += Math.max(0, Math.floor((Date.now() - ses.tiempoInicioEstado) / 1000));
-                return s;
+            filtrar: (f) => {
+                App.state.filtro = App.state.filtro === f ? null : f;
+                App.UI.renderMonitor();
             },
+            // Lleva a la tarjeta del asesor y la hace brillar
+            irA: (id) => {
+                if (App.state.filtro || document.getElementById('search-monitor').value) { App.state.filtro = null; document.getElementById('search-monitor').value = ''; App.UI.renderMonitor(); }
+                const el = document.getElementById('ag-' + id); if (!el) return;
+                const sec = el.closest('details'); if (sec) sec.open = true;
+                const mov = window.FX && FX.vivo();
+                el.scrollIntoView({ block: 'center', behavior: mov ? 'smooth' : 'auto' });
+                el.animate([{ boxShadow: '0 0 0 3px var(--brand-text), 0 0 50px var(--brand)' }, { boxShadow: '0 0 0 3px transparent, 0 0 0 transparent' }], { duration: 1700, delay: mov ? 350 : 0, easing: 'ease-out' });
+            },
+            cambiarAvisos: () => { const on = Avisos.cambiar(); App.UI.pintarCampana(); Utils.toast(on ? 'Avisos con sonido activados.' : 'Avisos con sonido apagados.'); },
+            pintarCampana: () => {
+                const b = document.getElementById('btn-avisos');
+                b.classList.toggle('on', Avisos.on); b.setAttribute('aria-pressed', Avisos.on);
+                b.title = Avisos.on ? 'Avisos con sonido: activados' : 'Avisos con sonido: apagados';
+                b.innerHTML = `<i class="${Avisos.on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`;
+            },
+            // Corre cada segundo: solo toca lo que cambió
             renderMonitor: () => {
-                const gridOn = document.getElementById('lista-activos');
-                const gridOff = document.getElementById('lista-desconectados');
-                const term = document.getElementById('search-monitor').value.toLowerCase();
+                if (!App.state.listo.operadores || !App.state.listo.sesiones) return;
+                const ahora = Date.now(), cfg = App.config, filtro = App.state.filtro;
+                const term = document.getElementById('search-monitor').value.toLowerCase().trim();
 
-                let excedidos = 0, activos = 0, conectados = 0, extOk = 0, tardes = 0;
+                let extOk = 0;
                 const total = Object.keys(App.state.operadores).length;
-                const on = [], off = [];
+                const on = [], off = [], alertas = [], pips = [];
+                const fuera = { bath: [], food: [], quality: [] }, excedidos = [], tardes = [];
 
                 Object.values(App.state.operadores).forEach(ag => {
                     const ses = App.state.sesiones[ag.id];
                     const cx = App.UI.conexion(ag, ses);
-
-                    const limB = ag.limites?.bano || App.config.limites.bano;
-                    const limC = ag.limites?.comida || App.config.limites.comida;
-                    const tB = ses?.tiemposAcumulados?.bath || 0, tC = ses?.tiemposAcumulados?.food || 0, tQ = ses?.tiemposAcumulados?.quality || 0;
-                    const excB = tB >= limB * 60, excC = tC >= limC * 60;
-                    const nl = App.UI.noListoHoy(ses);
-
-                    // KPIs: cuentan a todos, no solo a los filtrados
-                    if (cx.enPausa) activos++;
-                    if (cx.conectado) conectados++;
-                    if (excB || excC) excedidos++;
+                    const c = cuentas(ag, ses, cfg, ahora);
+                    const nombre = Utils.nombre(ag), ini = Utils.iniciales(nombre);
                     const ext = Utils.estadoExtension(ag.id);
-                    if (ext.nivel === 'ok') extOk++;
                     const punt = Utils.puntualidad(ag, ses);
-                    if (punt?.tarde) tardes++;
+                    const estaFuera = c.activo && !!ses.desconectadoEn && !ExtEstado.sigueAdentro(ag.id, ses);
 
-                    const nombre = Utils.nombre(ag);
+                    // Los números de arriba cuentan a todos, no solo a los filtrados
+                    pips.push(cx.enPausa ? 1 : (cx.conectado ? 0 : 2));
+                    if (c.excede) excedidos.push(nombre);
+                    if (ext.nivel === 'ok') extOk++;
+                    if (punt?.tarde) tardes.push(nombre);
+                    if (fuera[c.activo]) fuera[c.activo].push({ id: ag.id, nombre, ini, c, desde: ses.tiempoInicioEstado || ahora });
+                    alertas.push(...alertasDe({ ag, ses, c, cx, ext, nombre, meta: META, cfg, ahora }));
+
                     if (term && !(ag.nombre || '').toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !ag.id.toLowerCase().includes(term)) return;
+                    if (filtro === 'conectados' && !cx.conectado) return;
+                    if (filtro === 'pausa' && !cx.enPausa) return;
+                    if (filtro === 'excedidos' && !c.excede) return;
+                    if (filtro === 'tarde' && !punt?.tarde) return;
 
-                    const mini = (key, t, lim, exc) => `
-                        <div class="rounded-lg px-2.5 py-2 ${exc ? 'soft-danger' : 'surface-2'}">
-                            <p class="text-[11px] ${exc ? 'c-danger' : 'subtle'} flex items-center gap-1"><span class="dot ${META[key].bg} !w-1.5 !h-1.5"></span>${META[key].label}</p>
-                            <p class="tnum text-[13px] font-semibold ${exc ? 'c-danger' : 'text-1'}"><span id="tot-${key}-${ag.id}">${Utils.formatSeg(t)}</span><span class="subtle font-normal"> ${lim}</span></p>
+                    const mini = (key) => {
+                        const exc = c.exc[key], lim = c.lim[key], pct = lim ? Math.min(100, c.usado[key] / lim * 100) : 0;
+                        return `
+                        <div class="mini" ${exc ? 'style="background:var(--danger-soft)"' : ''}>
+                            <p class="text-[11px] ${exc ? 'c-danger' : 'subtle'} truncate">${META[key].label}</p>
+                            <p class="tnum text-[14px] font-semibold ${exc ? 'c-danger' : 'text-1'}"><num-vivo s="${c.usado[key]}"></num-vivo></p>
+                            <span class="mini-barra"><i class="${exc ? 'bg-danger' : (pct > 85 ? 'bg-warn' : META[key].bg)}" style="width:${pct.toFixed(1)}%"></i></span>
+                            <p class="text-[11px] subtle tnum">${lim ? `de ${Math.round(lim / 60)} min` : 'sin límite'}</p>
                         </div>`;
+                    };
                     const cabecera = (chip) => `
                         <div class="flex items-center gap-3">
-                            <div class="avatar">${Utils.esc(Utils.iniciales(nombre))}</div>
+                            <div class="avatar">${Utils.esc(ini)}</div>
                             <div class="min-w-0 flex-1">
                                 <p class="font-semibold text-1 truncate leading-tight" title="${Utils.esc(ag.nombre)}">${Utils.esc(nombre)}</p>
                                 <p class="text-[12px] subtle tnum truncate">ID ${Utils.esc(ag.id)}${ag.horarios?.turno ? ' · ' + Utils.esc(ag.horarios.turno) : ''}</p>
@@ -512,111 +629,140 @@
                         let chip, centro;
                         if (cx.enPausa) {
                             const m = META[ses.estadoActivo] || { icon: 'ph-question', label: ses.estadoActivo, chip: 'chip-neutral', c: 'muted', bg: 'bg-ok' };
-                            const fuera = !!ses.desconectadoEn && !ExtEstado.sigueAdentro(ag.id, ses);
-                            chip = fuera
+                            const mal = c.resta !== null && c.resta <= 0;
+                            chip = estaFuera
                                 ? `<span class="chip chip-danger" title="Sigue contando hasta que vuelva a entrar a Touchpoint"><span class="dot dot-live"></span>${m.label} · fuera</span>`
-                                : `<span class="chip ${m.chip}"><span class="dot dot-live"></span>No listo · ${m.label}</span>`;
-                            const etiqueta = fuera
+                                : `<span class="chip ${m.chip}"><span class="dot dot-live"></span>${m.label}</span>`;
+                            const etiqueta = estaFuera
                                 ? `<span class="text-[12.5px] font-medium c-danger leading-tight">${Utils.esc(cx.motivo)}<br><span class="muted font-normal">El tiempo sigue contando</span></span>`
-                                : `<span class="text-[13px] font-medium muted leading-tight">En pausa desde las ${Utils.hora(ses.tiempoInicioEstado)}</span>`;
+                                : `<span class="text-[12.5px] muted leading-snug">Salió ${Utils.hora(ses.tiempoInicioEstado)}${c.vuelve ? `<br><span class="${mal ? 'c-danger font-semibold' : 'text-1 font-medium'}">${mal ? 'Debía volver' : 'Vuelve'} ${hhmm(c.vuelve)}</span>` : ''}</span>`;
+                            const tot = c.usado[ses.estadoActivo] ?? c.corre;
                             centro = `
-                                <div class="rounded-xl ${fuera ? 'soft-danger' : 'surface-2'} border divider px-4 py-3 flex items-center justify-between gap-3" ${fuera ? 'style="border-color:var(--danger-border)"' : ''}>
-                                    <div class="flex items-center gap-2.5 ${fuera ? 'c-danger' : m.c}"><i class="ph-fill ${fuera ? 'ph-sign-out' : m.icon} text-xl shrink-0"></i>${etiqueta}</div>
-                                    <span id="t-${ag.id}" class="tnum text-[26px] font-bold tracking-tight ${m.c}">00:00</span>
-                                </div>
-                                <div class="progress !h-1.5 mt-2"><div id="p-${ag.id}" class="${m.bg}"></div></div>`;
+                                <div class="rounded-xl ${estaFuera ? 'soft-danger' : 'surface-2'} border divider px-4 h-[66px] flex items-center justify-between gap-3" ${estaFuera ? 'style="border-color:var(--danger-border)"' : ''}>
+                                    <div class="flex items-center gap-2.5 ${estaFuera ? 'c-danger' : m.c}"><i class="ph-fill ${estaFuera ? 'ph-sign-out' : m.icon} text-xl shrink-0"></i>${etiqueta}</div>
+                                    <span class="tnum text-[28px] font-bold tracking-tight ${mal ? 'c-danger' : m.c}"><num-vivo s="${tot}"></num-vivo></span>
+                                </div>`;
                         } else {
                             chip = `<span class="chip chip-ok"><span class="dot dot-live"></span>Conectado</span>`;
                             centro = `
-                                <div class="rounded-xl surface-2 border divider px-4 py-3 h-[62px] flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-2.5 text-[13px]"><i class="ph-bold ph-headset text-lg c-ok"></i><span><span class="subtle">Touchpoint:</span> <span class="text-1 font-medium">${Utils.esc(cx.estadoTP || 'Conectado')}</span></span></div>
-                                </div>
-                                <div class="h-1.5 mt-2"></div>`;
+                                <div class="rounded-xl surface-2 border divider px-4 h-[66px] flex items-center gap-2.5 text-[13px]"><i class="ph-bold ph-headset text-lg c-ok"></i><span><span class="subtle">Touchpoint:</span> <span class="text-1 font-medium">${Utils.esc(cx.estadoTP || 'Conectado')}</span></span></div>`;
                         }
-                        on.push({ pausa: cx.enPausa ? 1 : 0, nl, nombre, html: (rank) => `
-                            <div class="card agent-card relative p-4 flex flex-col gap-3">
+                        on.push({ id: 'ag-' + ag.id, pausa: cx.enPausa ? 1 : 0, nl: c.noListo, nombre, html: `
+                            <div class="card agent-card relative p-4 flex flex-col gap-3 ${cx.enPausa ? 'en-pausa' : ''}" ${META[c.activo] ? `style="--k:var(--${c.exc[c.activo] ? 'danger' : c.activo})"` : ''}>
                                 ${lapiz}
                                 ${cabecera(chip)}
-                                <div>${centro}</div>
+                                ${centro}
+                                <div class="grid grid-cols-3 gap-2">${mini('bath')}${mini('food')}${mini('quality')}</div>
                                 <div class="flex items-center justify-between -mb-1">
-                                    <span class="text-[12px] subtle">No listo hoy</span>
-                                    <span class="tnum text-[13px] font-bold ${nl >= 45 * 60 ? 'c-danger' : 'text-1'}" id="nl-${ag.id}">${Utils.formatSeg(nl)}</span>
-                                </div>
-                                <div class="grid grid-cols-3 gap-2">
-                                    ${mini('bath', tB, '/' + limB + 'm', excB)}
-                                    ${mini('food', tC, '/' + limC + 'm', excC)}
-                                    ${mini('quality', tQ, '', false)}
+                                    <span class="text-[12px] subtle">No listo en el día</span>
+                                    <span class="tnum text-[13px] font-bold ${c.noListo >= 45 * 60 ? 'c-danger' : 'text-1'}"><num-vivo s="${c.noListo}"></num-vivo></span>
                                 </div>
                                 ${pie}
                             </div>` });
                     } else {
-                        off.push({ nombre, nl, html: `
+                        off.push({ id: 'ag-' + ag.id, nombre, html: `
                             <div class="card agent-card off-card relative p-3.5 flex flex-col gap-2.5">
                                 ${lapiz}
                                 ${cabecera(`<span class="chip chip-neutral"><i class="ph-bold ph-plugs"></i>Desconectado</span>`)}
                                 <div class="flex items-center gap-2 text-[12.5px] muted"><i class="ph-bold ph-info subtle"></i>${Utils.esc(cx.motivo)}</div>
                                 <div class="flex items-center justify-between text-[12px] pt-2 border-t divider">
-                                    <span class="subtle">No listo hoy <b class="tnum text-1 font-semibold">${Utils.formatSeg(nl)}</b></span>
+                                    <span class="subtle">No listo en el día <b class="tnum text-1 font-semibold">${Utils.formatSeg(c.noListo)}</b></span>
                                     ${punt ? `<span class="subtle tnum">${punt.txt}</span>` : ''}
                                 </div>
                             </div>` });
                     }
                 });
 
-                // Arriba: primero quien está en no listo, y dentro de cada grupo quien lleva más no listo en el día
-                on.sort((a, b) => b.pausa - a.pausa || b.nl - a.nl || a.nombre.localeCompare(b.nombre));
+                // Arriba quien está en pausa; dentro de cada grupo, quien lleva más no listo. En minutos, para que no brinquen a cada segundo.
+                const min = (x) => Math.floor(x.nl / 60);
+                on.sort((a, b) => b.pausa - a.pausa || min(b) - min(a) || a.nombre.localeCompare(b.nombre));
                 off.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-                document.getElementById('kpi-total').innerText = total;
-                document.getElementById('kpi-activos').innerText = activos;
-                document.getElementById('kpi-conectados').innerText = conectados;
-                document.getElementById('kpi-excedidos').innerText = excedidos;
-                document.getElementById('cnt-conectados').innerText = on.length;
-                document.getElementById('cnt-desconectados').innerText = off.length;
-                const cnl = document.getElementById('cnt-nolisto');
-                const enPausa = on.filter(x => x.pausa).length;
-                cnl.innerHTML = `<i class="ph-bold ph-pause"></i> ${enPausa} en no listo`;
-                cnl.classList.toggle('hidden', !enPausa);
-                const rExt = document.getElementById('resumen-ext');
-                rExt.innerHTML = `<i class="ph-bold ph-plugs-connected"></i> Extensión ${extOk}/${total}`;
-                rExt.className = `chip ${extOk === total && total ? 'chip-ok' : (extOk ? 'chip-warn' : 'chip-neutral')}`;
-                const rT = document.getElementById('resumen-tarde');
-                rT.innerHTML = `<i class="ph-bold ph-clock-countdown"></i> ${tardes} llegaron tarde`;
-                rT.classList.toggle('hidden', tardes === 0);
+                const $ = (id) => document.getElementById(id);
+                const num = (id, n) => { const e = $(id); e.setAttribute('n', n); e.closest('.kpi-btn').classList.toggle('activa', n > 0 && id !== 'kpi-conectados'); };
+                const txt = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+                const conectados = pips.filter(p => p < 2).length, nFuera = pips.filter(p => p === 1).length;
+                const nombres = (l) => l.sort((a, b) => a.localeCompare(b)).join(', ');
+                txt('kpi-total', String(total));
+                num('kpi-conectados', conectados); num('kpi-activos', nFuera); num('kpi-excedidos', excedidos.length); num('kpi-tarde', tardes.length);
+                const hPips = pips.sort((a, b) => a - b).map(p => `<i class="${['on', 'pa', ''][p]}"></i>`).join('');
+                if ($('kpi-pips').innerHTML !== hPips) $('kpi-pips').innerHTML = hPips;
+                txt('kpi-activos-sub', [['food', 'en comida'], ['bath', 'en baño'], ['quality', 'en calidad']].filter(([k]) => fuera[k].length).map(([k, t]) => `${fuera[k].length} ${t}`).join(' · ') || 'Todos trabajando');
+                txt('kpi-excedidos-sub', nombres(excedidos) || 'Nadie se ha pasado');
+                txt('kpi-tarde-sub', nombres(tardes) || 'Todos a tiempo');
+                document.querySelectorAll('.kpi-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.filtro === filtro));
 
-                gridOn.innerHTML = on.map((t, i) => t.html(i + 1)).join('') || `<div class="col-span-full card empty !py-8"><i class="ph ph-plugs"></i>${term ? 'Nadie coincide con tu búsqueda.' : 'Nadie conectado en este momento.'}</div>`;
-                gridOff.innerHTML = off.map(t => t.html).join('') || `<div class="col-span-full text-[13px] subtle px-1">${term ? 'Nadie coincide con tu búsqueda.' : 'Todos están conectados.'}</div>`;
-                App.UI.tickRelojes();
+                txt('cnt-conectados', String(on.length)); txt('cnt-desconectados', String(off.length));
+                const enP = on.filter(x => x.pausa).length;
+                $('cnt-nolisto').classList.toggle('hidden', !enP); txt('cnt-nolisto', `${enP} en pausa`);
+                const rExt = $('resumen-ext'), hExt = `<i class="ph-bold ph-plugs-connected"></i> Extensión ${extOk}/${total}`;
+                if (rExt.__h !== hExt) { rExt.innerHTML = hExt; rExt.__h = hExt; }
+                rExt.className = `chip ${extOk === total && total ? 'chip-ok' : (extOk ? 'chip-warn' : 'chip-neutral')}`;
+                const qf = $('quitar-filtro'), TF = { conectados: 'Solo conectados', pausa: 'Solo en pausa', excedidos: 'Solo excedidos', tarde: 'Solo quienes llegaron tarde' };
+                qf.classList.toggle('hidden', !filtro); if (filtro) txt('quitar-filtro', TF[filtro] + '  ✕');
+
+                // Turnos
+                Object.values(fuera).forEach(l => l.sort((a, b) => (a.c.resta ?? 1e9) - (b.c.resta ?? 1e9)));
+                pintarListas([{ cont: $('turnos'), items: ['bath', 'food', 'quality'].map(k => ({ id: 'turno-' + k, html: htmlTurno(k, META[k], fuera[k], cfg) })) }]);
+                txt('turnos-nota', cfg.turnos.activo === false ? 'Control de turnos apagado' : '');
+
+                // Alertas
+                alertas.sort((a, b) => a.peso - b.peso);
+                $('cnt-alertas').classList.toggle('hidden', !alertas.length); txt('cnt-alertas', String(alertas.length));
+                pintarListas([{ cont: $('alertas'), items: alertas.map(a => ({ id: a.id, html: htmlAlerta(a) })),
+                    vacio: `<div class="todo-bien flex-1"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M15 25l6.5 6.5L34 18"/></svg>Todo en orden</div>` }]);
+                // Solo avisa lo que aparece mientras tienes abierto el panel, no lo que ya estaba
+                const conAviso = alertas.filter(a => a.aviso);
+                if (App.state.avisados) conAviso.filter(a => !App.state.avisados.has(a.id)).forEach(a => {
+                    if (a.k === 'exc') Utils.toast(a.aviso + '.', 'error');
+                    Avisos.lanzar(a.aviso);
+                });
+                App.state.avisados = new Set(conAviso.map(a => a.id));
+
+                // Tarjetas
+                const nada = term || filtro ? 'Nadie coincide con el filtro.' : null;
+                pintarListas([
+                    { cont: $('lista-activos'), items: on, vacio: `<div class="col-span-full card empty !py-8"><i class="ph ph-plugs"></i>${nada || 'Nadie conectado en este momento.'}</div>` },
+                    { cont: $('lista-desconectados'), items: off, vacio: `<div class="col-span-full text-[13px] subtle px-1">${nada || 'Todos están conectados.'}</div>` }
+                ]);
             },
             tickRelojes: () => {
-                const ahora = Date.now();
-                Object.values(App.state.operadores).forEach(ag => {
-                    const ses = App.state.sesiones[ag.id];
-                    if (!ses || !ses.estadoActivo || ses.estadoActivo === 'null') return;
-
-                    const estado = ses.estadoActivo;
-                    let segs = ses.tiemposAcumulados?.[estado] || 0;
-                    if (ses.tiempoInicioEstado) segs += Math.floor((ahora - ses.tiempoInicioEstado) / 1000);
-
-                    const key = estado === 'bath' ? 'bano' : (estado === 'food' ? 'comida' : estado);
-                    const limMax = ((ag.limites || {})[key] || App.config.limites[key] || 999) * 60;
-
-                    const txtDisp = document.getElementById(`t-${ag.id}`);
-                    const barProg = document.getElementById(`p-${ag.id}`);
-                    const txtTot = document.getElementById(`tot-${estado}-${ag.id}`);
-                    const txtNl = document.getElementById(`nl-${ag.id}`);
-                    if (txtNl) txtNl.innerText = Utils.formatSeg(App.UI.noListoHoy(ses));
-
-                    if (txtDisp) {
-                        txtDisp.innerText = Utils.formatSeg(segs);
-                        if (txtTot) txtTot.innerText = Utils.formatSeg(segs);
-                        if (barProg) barProg.style.width = `${Math.min((segs / limMax) * 100, 100)}%`;
-                        if (segs >= limMax) {
-                            txtDisp.className = "tnum text-[26px] font-bold tracking-tight c-danger";
-                            if (barProg) barProg.className = "bg-danger";
-                        }
+                const d = new Date();
+                document.getElementById('reloj').textContent = Utils.hora(d.getTime());
+                if (!document.hidden || Avisos.on) App.UI.renderMonitor();
+                if (d.getSeconds() % 15 === 0 && !document.hidden) App.UI.renderLinea();
+            },
+            // Pausas del día elegido en la bitácora, una fila por asesor
+            renderLinea: () => {
+                const cont = document.getElementById('linea-dia'), ahora = Date.now();
+                const dia = document.getElementById('filtro-fecha-historial').value, hoy = dia === new Date().toLocaleDateString('en-CA');
+                const term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
+                const KEY = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
+                const filas = {};
+                const fila = (id, nombre) => (filas[id] = filas[id] || { nombre, pausas: [], total: 0 });
+                App.state.registrosHistorial.forEach(r => {
+                    const key = KEY[r.estado]; if (!key || r.pausa_sigue || !r.duracion_segundos) return;
+                    const op = App.state.operadores[r.asesor_id], nombre = op ? Utils.nombre(op) : (r.asesor_nombre || 'Asesor');
+                    const fin = r.fin || r.fecha.toDate().getTime(), f = fila(r.asesor_id, nombre);
+                    f.pausas.push({ key, label: META[key].label, asesor: nombre, id: r.id, ini: r.inicio || fin - r.duracion_segundos * 1000, fin, seg: r.duracion_segundos, extra: 'Toca para editar' });
+                    f.total += r.duracion_segundos;
+                });
+                if (hoy) Object.values(App.state.operadores).forEach(ag => {
+                    const ses = App.state.sesiones[ag.id]; if (!ses?.primeraConexion) return;
+                    const nombre = Utils.nombre(ag), f = fila(ag.id, nombre), cx = App.UI.conexion(ag, ses);
+                    const ult = App.state.extension[ag.id]?.ultimoPulso || 0;
+                    f.desde = ses.primeraConexion; f.hasta = cx.conectado ? ahora : Math.max(ses.primeraConexion, ses.ultimaDesconexion || 0, Utils.esHoy(new Date(ult).toLocaleDateString()) ? ult : 0);
+                    if (enPausa(ses) && META[ses.estadoActivo] && ses.tiempoInicioEstado) {
+                        const seg = Math.max(0, Math.floor((ahora - ses.tiempoInicioEstado) / 1000));
+                        f.pausas.push({ key: ses.estadoActivo, label: META[ses.estadoActivo].label, asesor: nombre, ini: ses.tiempoInicioEstado, fin: ahora, seg, enCurso: true });
+                        f.total += seg;
                     }
                 });
+                const lista = Object.entries(filas).filter(([id, f]) => !term || f.nombre.toLowerCase().includes(term) || id.toLowerCase().includes(term)
+                    || (App.state.operadores[id]?.nombre || '').toLowerCase().includes(term)).map(([, f]) => f).sort((a, b) => a.nombre.localeCompare(b.nombre));
+                cont.classList.toggle('hidden', !lista.length);
+                if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
+                morph(cont.firstElementChild, htmlLinea({ filas: lista, hoy, ahora }));
             },
             renderHistorialLocal: () => {
                 const tbody = document.getElementById('tabla-registros-global');
@@ -624,6 +770,7 @@
                 const agenteFiltro = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
 
                 let html = '', rCount = 0, totB = 0, totC = 0, totQ = 0;
+                const vistas = new Set();
 
                 App.state.registrosHistorial.forEach(data => {
                     const dateObj = data.fecha.toDate();
@@ -648,8 +795,9 @@
                     const kick = data.tras_desconexion
                         ? ` <span class="chip chip-danger !h-5 !text-[11px]" title="Estuvo ${Utils.formatSeg(data.seg_fuera_touchpoint || 0)} fuera de Touchpoint antes de regresar">${data.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'} · ${Utils.formatSeg(data.seg_fuera_touchpoint || 0)} fuera</span>`
                         : (data.tipo_evento === 'EXPULSION_SISTEMA' ? ` <span class="chip chip-danger !h-5 !text-[11px]">Desconectado</span>` : '');
+                    vistas.add(data.id);
                     html += `
-                        <tr>
+                        <tr class="${App.state.filasVistas && !App.state.filasVistas.has(data.id) ? 'recien' : ''}">
                             <td class="tnum muted w-28">${fStr}</td>
                             <td><div class="flex items-center gap-2.5"><div class="avatar avatar-sm">${Utils.esc(Utils.iniciales(nombre))}</div><div><p class="font-medium leading-tight">${Utils.esc(nombre)}</p><p class="text-[12px] subtle tnum">ID ${Utils.esc(data.asesor_id)}</p></div></div></td>
                             <td><span class="chip ${ui.chip}"><i class="ph-fill ${ui.icon}"></i> ${ui.label}</span>${kick}</td>
@@ -662,6 +810,9 @@
                 document.getElementById('super-hist-tot-food').innerText = Utils.formatSeg(totC);
                 document.getElementById('super-hist-tot-quality').innerText = Utils.formatSeg(totQ);
                 tbody.innerHTML = rCount ? html : `<tr><td colspan="5" class="empty"><i class="ph ph-clock"></i>No hay pausas para este filtro.</td></tr>`;
+                // La próxima vez, lo que no estaba en esta lista se marca como recién llegado
+                App.state.filasVistas = App.state.listo.registros && !agenteFiltro ? vistas : null;
+                App.UI.renderLinea();
             }
         };
 
@@ -670,12 +821,14 @@
             listenReportes: () => {
                 if (App.state.cancelarReportes) App.state.cancelarReportes();
                 const dia = document.getElementById('filtro-fecha-historial').value || App.state.fechaFiltro;
+                App.state.filasVistas = null; App.state.listo.registros = false;
                 const q = query(collection(window.db, "registros_tiempos"),
                     where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')), orderBy("fecha", "desc"));
                 App.state.cancelarReportes = onSnapshot(q, (snap) => {
                     App.state.registrosHistorial = [];
                     App.state.registrosPorId = {};
                     snap.forEach(d => { const data = { id: d.id, ...d.data() }; if (data.fecha) { App.state.registrosHistorial.push(data); App.state.registrosPorId[d.id] = data; } });
+                    App.state.listo.registros = true;
                     App.UI.renderHistorialLocal();
                 }, (error) => console.error("Error escuchando reportes", error));
             },
@@ -699,6 +852,7 @@
                 onSnapshot(collection(window.db, "operadores"), (snap) => {
                     App.state.operadores = {};
                     snap.forEach(d => App.state.operadores[d.id] = { id: d.id, ...d.data() });
+                    App.state.listo.operadores = true;
                     App.UI.renderMonitor();
                     App.UI.renderHistorialLocal();
                 });
@@ -707,7 +861,8 @@
                     App.state.sesiones = {};
                     // Acepta la fecha en formato local (extensión) o ISO (web del asesor)
                     snap.forEach(d => { if (Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
-                    App.UI.renderMonitor();
+                    App.state.listo.sesiones = true;
+                    App.UI.renderMonitor(); App.UI.renderLinea();
                 });
 
                 ['sec-conectados', 'sec-desconectados'].forEach(id => {
@@ -716,7 +871,8 @@
                     d.addEventListener('toggle', () => { try { localStorage.setItem('pliegue-' + id, d.open ? 'abierto' : 'cerrado'); } catch (e) {} });
                 });
                 setInterval(App.UI.tickRelojes, 1000);
-                setInterval(App.UI.renderMonitor, 30000); // para que "desconectada" aparezca aunque no lleguen datos nuevos
+                document.querySelectorAll('.kpi-btn').forEach(b => b.addEventListener('click', () => App.UI.filtrar(b.dataset.filtro)));
+                App.UI.pintarCampana(); App.UI.tickRelojes();
                 document.getElementById('filtro-fecha-historial').value = App.state.fechaFiltro;
                 App.Firebase.listenReportes();
             }

@@ -18,6 +18,8 @@
     function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
     function visible(el) { return el && el.offsetParent !== null && getComputedStyle(el).display !== 'none'; }
 
+    window.FX = { vivo: vivo, brand: brand };
+
     // ---------- Partículas conectadas en el login ----------
     function particulas(wrap) {
         var cv = document.createElement('canvas'); cv.id = 'fx-canvas'; wrap.prepend(cv);
@@ -78,7 +80,8 @@
             var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
             el.setAttribute('data-fx-t', '');
             el.style.setProperty('--mx', (x * 100) + '%'); el.style.setProperty('--my', (y * 100) + '%');
-            el.style.setProperty('--rx', ((.5 - y) * fuerza) + 'deg'); el.style.setProperty('--ry', ((x - .5) * fuerza) + 'deg');
+            if (fuerza) el.style.setProperty('--rx', ((.5 - y) * fuerza) + 'deg');
+            if (fuerza) el.style.setProperty('--ry', ((x - .5) * fuerza) + 'deg');
         }, { passive: true });
     }
 
@@ -172,7 +175,10 @@
             if (p.length !== piezas.length) {
                 h.textContent = ''; piezas = p.map(function (_, i) {
                     if (i) h.append(':');
-                    var n = document.createElement('number-flow'); n.format = { minimumIntegerDigits: 2, useGrouping: false }; h.append(n); return n;
+                    var n = document.createElement('number-flow'); n.format = { minimumIntegerDigits: 2, useGrouping: false };
+                    n.transformTiming = n.spinTiming = { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' };
+                    if (i) { n.digits = { 1: { max: 5 } }; n.trend = function (a, b) { return Math.abs(a - b) > 30 ? Math.sign(a - b) : Math.sign(b - a); }; }
+                    h.append(n); return n;
                 });
             }
             piezas.forEach(function (n, i) { if (n.__v !== p[i]) { n.__v = p[i]; n.update(p[i]); } });
@@ -216,6 +222,7 @@
     // ---------- Página del asesor ----------
     function paginaAsesor() {
         var login = $('#login-view'), dash = $('#dashboard-view');
+        try { sessionStorage.removeItem('superOK'); } catch (e) {}
         if (login) { if (!fondoShader(login)) particulas(login); }
 
         // Error de login → la tarjeta tiembla
@@ -301,10 +308,84 @@
         }
     }
 
+    // ---------- Documento OMT ----------
+    function paginaDocumento() {
+        var editando = function () { return document.body.classList.contains('editando'); };
+        tilt('.app-card', 6);
+        tilt('#lista-scripts > .card', 0);
+        sombraBarra();
+
+        // Marca que se desliza de una sección a otra en el menú
+        var menu = $('#menu'), marca = document.createElement('span');
+        marca.className = 'fx-marca'; menu.prepend(marca); menu.classList.add('fx-con-marca');
+        function mover(sinAnimar) {
+            var a = $('.sec-link.active', menu); if (!a || !a.offsetHeight) return;
+            if (sinAnimar) marca.style.transition = 'none';
+            marca.style.transform = 'translateY(' + a.offsetTop + 'px)'; marca.style.height = a.offsetHeight + 'px';
+            if (sinAnimar) { void marca.offsetWidth; marca.style.transition = ''; }
+        }
+        window.addEventListener('resize', function () { mover(true); });
+
+        // Lo que hay en una sección entra por partes. Solo al abrirla: ni al buscar, ni al editar, ni cuando se actualiza sola.
+        function filas(tabla) {
+            $$('tbody tr', tabla).slice(0, 30).forEach(function (tr, i) { tr.style.setProperty('--i', i); tr.classList.add('fx-row'); });
+            var cods = $$('.cod', tabla);
+            if (cods.length < 700) cods.forEach(function (c) {
+                var td = c.parentNode; c.style.animationDelay = (Math.min(td.parentNode.rowIndex, 30) * 28 + td.cellIndex * 14 + 160) + 'ms'; c.classList.add('fx-cod');
+            });
+        }
+        var esperando = null;
+        function abrir(sec) {
+            if (!vivo() || editando()) return;
+            var tarjetas = $$('#lista-scripts > *, #lista-apps > *', sec);
+            entrar(tarjetas.length ? tarjetas.slice(0, 14) : Array.prototype.slice.call(sec.children));
+            $$('table', sec).forEach(filas);
+            esperando = $('.spinner', sec) ? sec : null; // los datos de la hoja todavía vienen en camino
+            var t = $('#titulo'); t.classList.remove('fx-titulo'); void t.offsetWidth; t.classList.add('fx-titulo');
+        }
+        var actual = null;
+        function revisar() {
+            var sec = $('.seccion.activa'); if (!sec || sec === actual) return;
+            var primera = !actual; actual = sec; mover(primera); abrir(sec);
+        }
+        $$('.seccion').forEach(function (s) { new MutationObserver(revisar).observe(s, { attributes: true, attributeFilter: ['class'] }); });
+        ['#d-rol', '#d-adherencia', '#d-productividad'].forEach(function (id) {
+            var d = $(id); if (!d) return;
+            new MutationObserver(function () {
+                if (!esperando || !esperando.contains(d) || $('.spinner', d)) return;
+                esperando = null; if (vivo()) filas(d);
+            }).observe(d, { childList: true });
+        });
+        revisar();
+
+        // Copiar: el botón se vuelve palomita y el texto destella
+        document.addEventListener('documento:copiado', function (e) {
+            var b = $('[onclick="copiar(' + e.detail + ')"]'); if (!b || b.__t) return;
+            var antes = b.innerHTML; b.innerHTML = '<i class="ph-bold ph-check"></i> Copiado'; b.classList.add('fx-copiado');
+            var txt = b.closest('.card').querySelector('.script-txt');
+            if (txt && vivo()) { txt.classList.remove('fx-destello'); void txt.offsetWidth; txt.classList.add('fx-destello'); }
+            b.__t = setTimeout(function () { b.innerHTML = antes; b.classList.remove('fx-copiado'); b.__t = 0; }, 1500);
+        });
+    }
+
+    function sombraBarra() {
+        var bar = $('.topbar'), sc = $('.page'); if (!bar || !sc) return;
+        sc.addEventListener('scroll', function () { bar.classList.toggle('fx-scrolled', sc.scrollTop > 8); }, { passive: true });
+    }
+
     // ---------- Páginas de supervisor (y cualquier otra) ----------
     function paginaGeneral() {
-        // Tarjetas y KPIs que ya están al cargar
-        setTimeout(function () { entrar($$('.page-inner > *, .page > .card, .kpi').slice(0, 24)); }, 60);
+        // Las secciones entran cuando ya se ve la página (en las de supervisor, al confirmar la sesión)
+        function entrada() { entrar($$('.page-inner > *').slice(0, 14)); }
+        if (document.body.classList.contains('auth-pending')) {
+            var ma = new MutationObserver(function () {
+                if (document.body.classList.contains('auth-pending')) return;
+                ma.disconnect();
+                try { sessionStorage.setItem('superOK', '1'); } catch (e) {}
+                if (!root.classList.contains('super-ok')) entrada();
+            });
+            ma.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        } else entrada();
         $$('.kpi-value').forEach(rebote);
         // KPIs que aparecen después
         var t0 = Date.now();
@@ -314,17 +395,13 @@
         });
         mo.observe(document.body, { childList: true, subtree: true });
 
-        // Sombra de la barra de arriba al hacer scroll
-        var bar = $('.topbar'), sc = $('.page') || window;
-        if (bar) (sc === window ? window : sc).addEventListener('scroll', function () {
-            var y = sc === window ? scrollY : sc.scrollTop; bar.classList.toggle('fx-scrolled', y > 8);
-        }, { passive: true });
+        sombraBarra();
     }
 
     function init() {
         tilt('.state-card', 7);
         tilt('.agent-card', 5);
-        if ($('#login-view')) paginaAsesor(); else paginaGeneral();
+        if ($('#login-view')) paginaAsesor(); else if ($('.seccion')) paginaDocumento(); else paginaGeneral();
         window.addEventListener('scroll', function () { var b = $('#dashboard-view .topbar'); if (b) b.classList.toggle('fx-scrolled', scrollY > 8); }, { passive: true });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

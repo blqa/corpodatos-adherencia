@@ -62,7 +62,7 @@ html.dark .auth-wrap::before, html.dark .auth-wrap::after { opacity: .4; }
 @keyframes fxTick { 0%, 70% { transform: rotate(0); } 85% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
 
 /* ---------- Botones: brillo y onda al hacer clic ---------- */
-.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn { position: relative; overflow: hidden; isolation: isolate; min-width: min-content; }
 .btn.btn-primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; z-index: -1; pointer-events: none;
                           background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-20deg); }
 .btn.btn-primary:hover:not(:disabled)::after { animation: fxShine .8s ease; }
@@ -176,9 +176,58 @@ html.fx-vt-cards::view-transition-group(*) { animation-duration: .5s; animation-
 .tour-omt .driver-popover-arrow-side-top { border-top-color: var(--surface); }
 .tour-omt .driver-popover-arrow-side-bottom { border-bottom-color: var(--surface); }
 
+/* ---------- Cambio de página fluido (panel de supervisor y Documento OMT) ---------- */
+@view-transition { navigation: auto; }
+.super-ok .auth-pending .app-shell, .super-ok .auth-pending .mobile-nav { visibility: visible !important; }
+.app-shell > .sidebar { view-transition-name: lateral; }
+.app-shell .topbar { view-transition-name: barra; }
+.app-shell .page { view-transition-name: pagina; }
+::view-transition-group(lateral), ::view-transition-group(barra), ::view-transition-group(pagina) { animation-duration: .32s; }
+::view-transition-old(pagina) { animation: fxSale .16s ease both; }
+::view-transition-new(pagina) { animation: fxLlega .42s cubic-bezier(.16, 1, .3, 1) .08s both; }
+@keyframes fxSale { to { opacity: 0; } }
+@keyframes fxLlega { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+html.fx-off::view-transition-group(*), html.fx-off::view-transition-old(*), html.fx-off::view-transition-new(*) { animation: none !important; }
+
+html.super .toast.toast-error { background: #3b0f1f; border-color: var(--danger); }
+html.super .toast.toast-error > div:first-child { color: var(--danger); }
+
+/* ---------- Documento OMT ---------- */
+#menu.fx-con-marca { position: relative; }
+#menu.fx-con-marca > * { position: relative; z-index: 1; flex-shrink: 0; }
+#menu.fx-con-marca > .fx-marca { position: absolute; z-index: 0; top: 0; left: 12px; right: 12px; border-radius: 9px; background: var(--brand-soft);
+    box-shadow: inset 3px 0 0 var(--brand); transition: transform .5s cubic-bezier(.16, 1, .3, 1), height .3s; }
+#menu.fx-con-marca .sec-link { transition: color .2s, background-color .2s; }
+#menu.fx-con-marca .sec-link.active { background: transparent; }
+#menu .sec-link i { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+#menu .sec-link:hover i, #menu .sec-link.active i { transform: scale(1.14); }
+
+#lista-apps .app-card, #lista-scripts > .card { position: relative; }
+#lista-apps .app-card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0)); transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, border-color .2s; }
+#lista-apps .app-card:hover { --ty: -4px; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--brand) 55%, transparent); }
+#lista-apps .app-card .icon-tile { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+#lista-apps .app-card:hover .icon-tile { transform: scale(1.12) rotate(-6deg); }
+#lista-apps .app-card::after, body:not(.editando) #lista-scripts > .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand) 12%, transparent), transparent 55%); }
+#lista-apps .app-card:hover::after, #lista-scripts > .card:hover::after { opacity: 1; }
+
+.fx-titulo { animation: fxRise .45s cubic-bezier(.16, 1, .3, 1); }
+.btn.fx-copiado { color: var(--ok) !important; border-color: var(--ok-border) !important; background: var(--ok-soft) !important; }
+.fx-copiado i { animation: fxPop .45s cubic-bezier(.34, 1.56, .64, 1); }
+.fx-destello { border-radius: 10px; animation: fxDestello 1.1s ease; }
+@keyframes fxDestello { 0% { background: color-mix(in srgb, var(--ok) 24%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--ok) 24%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+.fx-cod { animation: fxCod .4s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+@keyframes fxCod { from { opacity: 0; transform: scale(.3); } }
+.tabla tr.mia.fx-row td { animation: fxMia 1.5s ease .5s; }
+@keyframes fxMia { 35% { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--brand) 26%, transparent); } }
+.seccion mark { animation: fxMark .35s ease; }
+@keyframes fxMark { from { background: color-mix(in srgb, var(--warn) 85%, transparent); } }
+#barra-edicion:not(.hidden) { animation: fxBarra .5s cubic-bezier(.34, 1.4, .64, 1); }
+@keyframes fxBarra { from { opacity: 0; transform: translate(-50%, 120%); } to { opacity: 1; transform: translate(-50%, 0); } }
+
 /* ---------- Apagar animaciones ---------- */
 html.fx-off *, html.fx-off *::before, html.fx-off *::after { animation: none !important; transition-duration: .01ms !important; }
-html.fx-off .state-card, html.fx-off .agent-card { transform: none !important; }
+html.fx-off .state-card, html.fx-off .agent-card, html.fx-off #lista-apps .app-card { transform: none !important; }
 html.fx-off #fx-canvas, html.fx-off .fx-cheer { display: none !important; }
 html.fx-off .auth-card h1 { color: var(--text); background: none; }
 @media (prefers-reduced-motion: reduce) {
