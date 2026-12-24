@@ -5,7 +5,7 @@
 (function () {
     var PASOS = [
         { t: '¡Bienvenido a Mi adherencia!', d: 'Te enseño la página en menos de un minuto. Puedes salir cuando quieras con la X.' },
-        { el: '#hero-banner', t: 'Tu estado en vivo', d: 'Aquí ves si estás trabajando o en pausa. Cambia solo, según lo que pongas en Touchpoint.' },
+        { el: '#hero-banner', t: 'Tu estado en vivo', d: 'Aquí ves si estás trabajando o en pausa. Si te pasas de tu tiempo, te dice a qué hora salir para pagarlo, y al cumplir tus 8 horas cuenta tu extra.' },
         { el: '#card-bath', t: 'Tu tiempo de sanitario', d: 'El anillo se llena conforme lo usas. Arriba está tu límite del día y abajo lo que te queda.' },
         { el: '#card-food', t: 'Tu comida', d: 'Funciona igual. Se pone ámbar cuando ya casi terminas tu tiempo y rojo si te pasas.' },
         { el: '#card-quality', t: 'Calidad', d: 'El tiempo que pasas en calidad, autorizado por tu supervisor.' },
