@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261224e"></script>
+    <script src="assets/theme.js?v=20261224f"></script>
     <script>
         // Desde el panel: tema del supervisor. Si no: el color que eligió el asesor.
         (function () {
@@ -27,9 +27,9 @@
         })();
     </script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261224e">
-    <link rel="stylesheet" href="assets/fx.css?v=20261224e">
-    <script src="assets/fx.js?v=20261224e" defer></script>
+    <link rel="stylesheet" href="assets/ui.css?v=20261224f">
+    <link rel="stylesheet" href="assets/fx.css?v=20261224f">
+    <script src="assets/fx.js?v=20261224f" defer></script>
     <style>
         .sec-link { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 14px; color: var(--text-2); text-align: left; }
         .sec-link:hover { background: var(--surface-3); color: var(--text); }
@@ -729,6 +729,19 @@
             if (d === undefined) { cont.innerHTML = `<div class="empty"><span class="spinner spinner-lg"></span></div>`; return 0; }
             if (d === null) { cont.innerHTML = `<div class="empty"><i class="ph ph-cloud-slash"></i>Todavía no se ha copiado desde la hoja.<br><span class="text-[13px]">Se copia todos los días a las 12:00.</span></div>`; return 0; }
             let filas = []; try { filas = JSON.parse(d.filas || '[]'); } catch (e) {}
+            if (clave === 'rol') {
+                // Debajo del rol viene el catálogo de horarios y comidas: va en su propia tabla
+                filas = filas.filter(f => !f.some(c => /^\d{4}-\d{2}-\d{2}$/.test(c)));
+                const i = filas.findIndex(f => { const c = f.map(norm); return c.includes(norm('Entrada')) && c.includes(norm('Comida')); });
+                if (i > 0) {
+                    const a = tablaDiaria(filas.slice(0, i), clave), b = tablaDiaria(filas.slice(i), clave);
+                    cont.innerHTML = a.html + `<h3 class="h-card px-4 pt-6 pb-3 border-t divider">Horario base y comidas</h3>` + b.html;
+                    return a.n + b.n;
+                }
+            }
+            const t = tablaDiaria(filas, clave); cont.innerHTML = t.html; return t.n;
+        }
+        function tablaDiaria(filas, clave) {
             const ncols = Math.max(1, ...filas.map(f => f.length));
             const cab = filas.shift() || [];
             const term = q();
@@ -753,8 +766,8 @@
                     return `<td class="${c === 0 ? 'c0 ' : ''}${numerica[c] ? 'num ' : ''}${v.length < 24 ? 'corta' : ''}">${h}</td>`;
                 }).join('')}</tr>`;
             }).join('');
-            cont.innerHTML = `<table class="tabla"><thead><tr>${Array.from({ length: ncols }, (_, c) => `<th class="${c === 0 ? 'c0 ' : ''}${numerica[c] ? 'num' : ''}">${esc(cab[c] || '')}</th>`).join('')}</tr></thead><tbody>${cuerpo || `<tr><td colspan="${ncols}" class="empty">Nada coincide con tu búsqueda.</td></tr>`}</tbody></table>`;
-            return n;
+            const html = `<table class="tabla"><thead><tr>${Array.from({ length: ncols }, (_, c) => `<th class="${c === 0 ? 'c0 ' : ''}${numerica[c] ? 'num' : ''}">${esc(cab[c] || '')}</th>`).join('')}</tr></thead><tbody>${cuerpo || `<tr><td colspan="${ncols}" class="empty">Nada coincide con tu búsqueda.</td></tr>`}</tbody></table>`;
+            return { html, n };
         }
         Object.keys(DIARIAS).forEach(clave => {
             onSnapshot(doc(db, 'hoja', clave), (snap) => {

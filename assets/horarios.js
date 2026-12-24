@@ -1,7 +1,9 @@
 // =====================================================================
 // Horarios del día: entrada, comida y salida de todos los que trabajan
 //  - Los turnos salen de la pestaña ROL (documento hoja/rol). Si una fecha no viene, del horario de Personal.
-//  - La hora de comida la acomoda el supervisor en su panel y se guarda en config/comidas.
+//  - La hora de comida sale del catálogo (ID, Nombre, Entrada, Salida, Descanso, Comida), que llega en el
+//    mismo documento hoja/rol, debajo del rol. Si un día la mueves en el panel, esa excepción se guarda
+//    en config/comidas y manda solo ese día.
 // Lo usan super/dash.html (editable) e index.html (solo lectura).
 // =====================================================================
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,21 +25,47 @@ export function leerCelda(v) {
     if (m) { const ini = +m[1] * 60 + +(m[2] || 0); return { ini, fin: ini + 480, guardia, aprox: true }; } // el ROL solo dice a qué hora entra: jornada de 8 h
     return { libre: t.charAt(0) + t.slice(1).toLowerCase() };
 }
-export function usarRol(filas) {
-    ROL = {}; NOMBRES = {};
-    const fechas = (filas || []).find(f => f.filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c)).length > 1);
-    if (!fechas) return false;
-    filas.forEach(f => {
-        const id = String(f[0] || '').trim(); if (!/^\w{3,}$/.test(id) || !/\d/.test(id) || f === fechas) return;
-        NOMBRES[id] = f[1] || '';
-        fechas.forEach((iso, c) => { if (!/^\d{4}-/.test(iso)) return; const t = leerCelda(f[c]); if (t) (ROL[iso] = ROL[iso] || {})[id] = t; });
-    });
-    return true;
+const plano = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** "9:00", "09:00:00", "3:00 p. m." → minutos */
+export function leerHora(v) {
+    const m = /(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])?/.exec(plano(v)); if (!m) return null;
+    let h = +m[1]; if (m[3] === 'p' && h < 12) h += 12; if (m[3] === 'a' && h === 12) h = 0;
+    return h < 24 ? h * 60 + +(m[2] || 0) : null;
 }
+/** "15:00 a 15:45" → [900, 945] (acepta "a", "-" o "–"; sin final → [900, null]) */
+export function leerRango(v) {
+    const p = plano(v).split(/\s+a\s+|\s*[-–]\s*/), ini = leerHora(p[0]); if (ini === null) return null;
+    let fin = p[1] ? leerHora(p[1]) : null; if (fin !== null && fin <= ini) fin += 720;
+    return [ini, fin !== null && fin - ini <= 180 ? fin : null];
+}
+/** ¿Esta fila es el encabezado del catálogo? El orden de las columnas no importa. */
+export const esCatalogo = (f) => { const c = f.map(plano); return c.includes('entrada') && c.includes('comida'); };
+let CAT = {};
+export function usarRol(filas) {
+    ROL = {}; NOMBRES = {}; CAT = {};
+    let fechas = null, col = null;
+    (filas || []).forEach(f => {
+        if (f.filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c)).length > 1) { fechas = f; col = null; return; }
+        if (esCatalogo(f)) { const c = f.map(plano), i = (...n) => c.findIndex(x => n.includes(x)); col = { nombre: i('nombre', 'asesor'), entrada: i('entrada'), salida: i('salida'), descanso: i('descanso', 'descansos'), comida: i('comida') }; return; }
+        const id = String(f[0] || '').trim(); if (!/^\w{3,}$/.test(id) || !/\d/.test(id)) return;
+        if (col) {
+            const ini = leerHora(f[col.entrada]), fin = leerHora(f[col.salida]), d = plano(f[col.descanso]);
+            CAT[id] = { ini, fin: fin !== null && ini !== null && fin <= ini ? fin + 1440 : fin, descanso: DIAS.filter(x => d.includes(x)), comida: leerRango(f[col.comida]) };
+            NOMBRES[id] = NOMBRES[id] || f[col.nombre] || '';
+        } else if (fechas) {
+            NOMBRES[id] = f[1] || '';
+            fechas.forEach((iso, c) => { if (!/^\d{4}-/.test(iso)) return; const t = leerCelda(f[c]); if (t) (ROL[iso] = ROL[iso] || {})[id] = t; });
+        }
+    });
+    return !!fechas;
+}
+export const tieneCatalogo = () => Object.values(CAT).some(c => c.comida);
 export const fechasRol = () => Object.keys(ROL).sort();
 /** Turno de un asesor en una fecha: { ini, fin, guardia } en minutos, { libre: 'Descanso' } o null si no se sabe */
 export function turnoDe(ag, fecha) {
-    const r = ROL[isoDe(fecha)]?.[ag?.id]; if (r) return r;
+    const r = ROL[isoDe(fecha)]?.[ag?.id], k = CAT[ag?.id], hay = k && k.ini !== null && k.fin !== null;
+    if (r) return r.aprox && hay ? { ...r, fin: r.ini + k.fin - k.ini, aprox: false } : r; // "ENTRA 9:00": la salida se toma del catálogo
+    if (hay) return k.descanso.includes(DIAS[fecha.getDay()]) ? { libre: 'Descanso' } : { ini: k.ini, fin: k.fin };
     const h = ag?.horarios?.[DIAS[fecha.getDay()]]; if (!h) return null;
     if (!h.activo) return { libre: 'Descanso' };
     const ini = aMin(h.entrada), fin = aMin(h.salida); if (ini === null) return null;
@@ -70,13 +98,33 @@ export function choques(gente, plan, max, margen = 0) {
         plan[g.id] < plan[o.id] + o.dur - margen && plan[o.id] < plan[g.id] + g.dur - margen).length >= max).map(g => g.id));
 }
 
+/** Comida vigente de cada quien: la que moviste ese día en el panel o, si no, la del catálogo. La que no cabe en su turno de ese día no cuenta.
+ *  Devuelve { puestas, base }: base es solo lo del catálogo. */
+export function comidasPuestas(gente, guardado, iso) {
+    const del = guardado?.dias?.[iso] || {}, puestas = {}, base = {};
+    gente.forEach(g => {
+        const cabe = (m) => m !== null && m !== undefined && m >= g.ini && m <= g.fin - g.dur, m = aMin(del[g.id]);
+        if (cabe(g.comida)) puestas[g.id] = base[g.id] = g.comida;
+        // Lo guardado antes del catálogo (sin v: 2) eran sugerencias: ahí manda el catálogo
+        if (cabe(m) && (guardado.v === 2 || base[g.id] === undefined)) puestas[g.id] = m;
+    });
+    return { puestas, base };
+}
+/** Del catálogo, quita las que se enciman ese día para que `acomodar` les busque otro lugar */
+export function sinEncimar(gente, plan, max, margen = 0) {
+    const r = {}; if (!max) return { ...plan };
+    gente.filter(g => plan[g.id] !== undefined).forEach(g => { const p = { ...r, [g.id]: plan[g.id] }; if (!choques(gente, p, max, margen).size) r[g.id] = plan[g.id]; });
+    return r;
+}
+
 // ---------- Datos y dibujo ----------
 export function datosDia(operadores, fecha, { limites, nombre }) {
     const gente = [], libres = [];
     operadores.forEach(ag => {
         const t = turnoDe(ag, fecha), n = nombre(ag); if (!t) return;
         if (t.libre) { libres.push({ id: ag.id, nombre: n, txt: t.libre }); return; }
-        gente.push({ id: ag.id, nombre: n, ...t, dur: +(ag.limites?.comida || limites.comida || 30) });
+        const c = CAT[ag.id]?.comida, lim = +(ag.limites?.comida || limites.comida || 30);
+        gente.push({ id: ag.id, nombre: n, ...t, dur: c && c[1] ? c[1] - c[0] : lim, comida: c ? c[0] : null });
     });
     gente.sort((a, b) => a.ini - b.ini || a.fin - b.fin || a.nombre.localeCompare(b.nombre));
     return { gente, libres: libres.sort((a, b) => a.nombre.localeCompare(b.nombre)) };

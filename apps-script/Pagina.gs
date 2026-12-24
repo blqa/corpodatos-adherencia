@@ -25,7 +25,10 @@ const CONFIG = {
   hora: 12,
   zona: 'America/Mexico_City',
   // pestaña de la hoja → documento en Firebase
-  pestanas: { 'PRODUCTIVIDAD': 'productividad', 'ADHERENCIA': 'adherencia', 'ROL': 'rol' }
+  pestanas: { 'PRODUCTIVIDAD': 'productividad', 'ADHERENCIA': 'adherencia', 'ROL': 'rol' },
+  // Catálogo de horario base y comidas (ID, Nombre, Entrada, Salida, Descanso, Comida).
+  // Va en su propia pestaña porque RUTINA DIARIA borra y reescribe ROL. Se manda junto con el rol.
+  catalogo: 'HORARIOS'
 };
 
 // ---------------------------------------------------------------------
@@ -107,6 +110,10 @@ function sincronizarDiario() {
       const hoja = hojas.filter(function (h) { return normal_(h.getName()) === nombre; })[0];
       if (!hoja) { faltan.push(nombre); return; }
       const d = leerHoja_(hoja);
+      if (nombre === 'ROL') {
+        const cat = hojas.filter(function (h) { return normal_(h.getName()) === CONFIG.catalogo; })[0];
+        if (cat) { d.filas = d.filas.concat([[]], leerHoja_(cat).filas); hechas.push('Horarios y comidas'); }
+      }
       escribirDoc_(CONFIG.pestanas[nombre], {
         titulo: hoja.getName(),
         filas: JSON.stringify(d.filas),

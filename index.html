@@ -11,15 +11,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261224e"></script>
+    <script src="assets/theme.js?v=20261224f"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261224e">
-    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224e">
-    <link rel="stylesheet" href="assets/fx.css?v=20261224e">
-    <script src="assets/ext-estado.js?v=20261224e"></script>
-    <script src="assets/vendor/fx-libs.js?v=20261224e" defer></script>
-    <script src="assets/fx.js?v=20261224e" defer></script>
-    <script src="assets/tour.js?v=20261224e" defer></script>
+    <link rel="stylesheet" href="assets/ui.css?v=20261224f">
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261224f">
+    <link rel="stylesheet" href="assets/fx.css?v=20261224f">
+    <script src="assets/ext-estado.js?v=20261224f"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261224f" defer></script>
+    <script src="assets/fx.js?v=20261224f" defer></script>
+    <script src="assets/tour.js?v=20261224f" defer></script>
 
     <style>
         body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none; }
@@ -447,9 +447,9 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, setDoc, addDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { crearAvisos, catDe, cuentas, desconexiones, enPausa, hhmm, htmlLinea, morph, tooltipLinea } from "./assets/panel-vivo.js?v=20261224e";
-        import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224e";
-        import { aMin, choques, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224e";
+        import { crearAvisos, catDe, cuentas, desconexiones, enPausa, hhmm, htmlLinea, morph, tooltipLinea } from "./assets/panel-vivo.js?v=20261224f";
+        import { diasSemana, durTxt, eventosDe, htmlEventos, htmlLugares, htmlSemana, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261224f";
+        import { comidasPuestas, datosDia, deMin, horarioDe, htmlLibres, htmlPlan, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261224f";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -865,13 +865,17 @@
         // HORARIOS DEL EQUIPO: turnos del ROL y las comidas que guardó el supervisor
         // =====================================================================
         let comidas = {}, equipoDia = 0, avisadaComida = '';
-        const miComida = (f = new Date()) => aMin(comidas[isoDe(f)]?.[asesorDatos?.id]);
+        // Tu comida de hoy: del catálogo o la que movió tu supervisor. null si no hay
+        const miComida = (f = new Date()) => {
+            const { gente } = datosDia([asesorDatos], f, { limites: configGlobal.limites, nombre: () => '' });
+            return comidasPuestas(gente, comidas, isoDe(f)).puestas[asesorDatos.id] ?? null;
+        };
         function escucharHorarios() {
             onSnapshot(doc(db, 'hoja', 'rol'), (d) => {
                 let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
                 usarRol(filas); pintarEquipo(); actualizarBannerHero(); refrescarMiDia();
             }, (e) => console.warn('rol', e));
-            onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data()?.dias || {}; pintarEquipo(); actualizarBannerHero(); }, (e) => console.warn('comidas', e));
+            onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data() || {}; pintarEquipo(); actualizarBannerHero(); }, (e) => console.warn('comidas', e));
             if (prefs.mostrar.equipo) cargarEquipo();
         }
         function pintarEquipo() {
@@ -879,11 +883,10 @@
             if (!asesorDatos || !prefs.mostrar.equipo || !equipo.length) { sec.classList.add('hidden'); return; }
             const { gente, libres } = datosDia(equipo, f, { limites: configGlobal.limites, nombre: (o) => o.nombre });
             const hoyVacio = !gente.length && !libres.length; sec.classList.toggle('hidden', hoyVacio && !equipoDia); if (hoyVacio && !equipoDia) return;
-            const del = comidas[isoDe(f)] || {}, plan = {};
-            gente.forEach(g => { const m = aMin(del[g.id]); if (m !== null && m >= g.ini && m <= g.fin - g.dur) plan[g.id] = m; });
+            const plan = comidasPuestas(gente, comidas, isoDe(f)).puestas;
             const yo = gente.find(g => g.id === asesorDatos.id), cont = document.getElementById('equipo'), dia = equipoDia ? 'Mañana' : 'Hoy';
             document.getElementById('equipo-nota').textContent = yo
-                ? `${dia} trabajas de ${deMin(yo.ini)} a ${deMin(yo.fin)}${plan[yo.id] !== undefined ? ` y comes a las ${deMin(plan[yo.id])}` : ''}`
+                ? `${dia} trabajas de ${deMin(yo.ini)} a ${deMin(yo.fin)}${plan[yo.id] !== undefined ? ` y comes de ${deMin(plan[yo.id])} a ${deMin(plan[yo.id] + yo.dur)}` : ''}`
                 : (libres.some(l => l.id === asesorDatos.id) ? `${dia} no trabajas` : '');
             if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
             morph(cont.firstElementChild, htmlPlan({ gente, plan, yo: asesorDatos.id, hoy: !equipoDia }));
