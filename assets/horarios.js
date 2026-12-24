@@ -4,6 +4,7 @@
 //  - La hora de comida sale del catálogo (ID, Nombre, Entrada, Salida, Descanso, Comida), que llega en el
 //    mismo documento hoja/rol, debajo del rol. Si un día la mueves en el panel, esa excepción se guarda
 //    en config/comidas y manda solo ese día.
+//  - Quien cubre un turno que no es el suyo toma la comida de la persona a la que cubre.
 // Lo usan super/dash.html (editable) e index.html (solo lectura).
 // =====================================================================
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,6 +80,18 @@ export function horarioDe(ag, fecha) {
     return { descanso: false, txt: deMin(t.ini), entrada: b.getTime() + t.ini * 60000, salida: b.getTime() + t.fin * 60000 };
 }
 
+/** Quién cubre a quién ese día: { idQueCubre: idCubierto }. Cubre quien trae en el ROL un turno distinto al suyo del catálogo,
+ *  y el cubierto es alguien que normalmente tiene ese turno y ese día no lo trabaja. No se repite el mismo cubierto. */
+export function coberturas(fecha) {
+    const lista = Object.entries(CAT).filter(([, k]) => k.ini !== null && k.fin !== null).map(([id, k]) => ({ id, k, t: turnoDe({ id }, fecha) }));
+    const suyo = ({ k, t }) => !!t && !t.libre && t.ini === k.ini && t.fin === k.fin, usados = new Set(), r = {};
+    lista.filter(a => a.t && !a.t.libre && !suyo(a)).forEach(a => {
+        const c = lista.find(b => b.id !== a.id && b.k.comida && !usados.has(b.id) && !suyo(b) && b.k.ini === a.t.ini && b.k.fin === a.t.fin);
+        if (c) { usados.add(c.id); r[a.id] = c.id; }
+    });
+    return r;
+}
+
 // ---------- Acomodar comidas ----------
 /** Reparte sin que coman más de `max` a la vez; busca la mitad del turno y respeta lo que ya esté puesto. */
 export function acomodar(gente, fijas = {}, max = 1) {
@@ -119,12 +132,12 @@ export function sinEncimar(gente, plan, max, margen = 0) {
 
 // ---------- Datos y dibujo ----------
 export function datosDia(operadores, fecha, { limites, nombre }) {
-    const gente = [], libres = [];
+    const gente = [], libres = [], cubre = coberturas(fecha);
     operadores.forEach(ag => {
         const t = turnoDe(ag, fecha), n = nombre(ag); if (!t) return;
         if (t.libre) { libres.push({ id: ag.id, nombre: n, txt: t.libre }); return; }
-        const c = CAT[ag.id]?.comida, lim = +(ag.limites?.comida || limites.comida || 30);
-        gente.push({ id: ag.id, nombre: n, ...t, dur: c && c[1] ? c[1] - c[0] : lim, comida: c ? c[0] : null });
+        const de = cubre[ag.id], c = CAT[de || ag.id]?.comida, lim = +(ag.limites?.comida || limites.comida || 30);
+        gente.push({ id: ag.id, nombre: n, ...t, dur: c && c[1] ? c[1] - c[0] : lim, comida: c ? c[0] : null, cubre: de ? nombreDeRol(de) : '' });
     });
     gente.sort((a, b) => a.ini - b.ini || a.fin - b.fin || a.nombre.localeCompare(b.nombre));
     return { gente, libres: libres.sort((a, b) => a.nombre.localeCompare(b.nombre)) };
@@ -141,10 +154,10 @@ export function htmlPlan({ gente, plan = {}, provisional = new Set(), malos = ne
         return `<div class="ld-fila ${mia ? 'pl-mia' : ''}">
             <span class="truncate flex items-center gap-2" title="${esc(g.nombre)}">${e ? `<i class="ph-fill ${e.icon} ${e.c}" title="${esc(e.txt)}"></i>` : ''}<span class="truncate">${mia ? 'Tú' : esc(g.nombre)}</span></span>
             <div class="ld-pista">
-                <div class="pl-turno ${g.guardia ? 'pl-guardia' : ''}" style="left:${x(g.ini)}%;width:${(x(g.fin) - x(g.ini)).toFixed(2)}%" title="${g.guardia ? 'Guardia · ' : ''}${deMin(g.ini)} a ${deMin(g.fin)}${g.aprox ? ' (salida aproximada)' : ''}"><span>${deMin(g.ini)}</span>${g.guardia && !estrecha ? '<em>Guardia</em>' : ''}<span>${g.aprox ? '≈' : ''}${deMin(g.fin)}</span></div>
+                <div class="pl-turno ${g.guardia ? 'pl-guardia' : ''}" style="left:${x(g.ini)}%;width:${(x(g.fin) - x(g.ini)).toFixed(2)}%" title="${g.guardia ? 'Guardia · ' : ''}${deMin(g.ini)} a ${deMin(g.fin)}${g.aprox ? ' (salida aproximada)' : ''}${g.cubre ? ` · Cubre a ${esc(g.cubre)}` : ''}"><span>${deMin(g.ini)}</span>${g.guardia && !estrecha ? '<em>Guardia</em>' : ''}<span>${g.aprox ? '≈' : ''}${deMin(g.fin)}</span></div>
                 ${c !== undefined ? `<button class="ld-barra pl-comida ${provisional.has(g.id) ? 'pl-prov' : ''} ${malos.has(g.id) ? 'pl-choque' : ''}" data-id="${esc(g.id)}" data-min="${c}" data-ini="${g.ini}" data-fin="${g.fin - g.dur}" data-a0="${a}" data-b0="${b}"
                     style="left:${x(c)}%;width:${(x(c + g.dur) - x(c)).toFixed(2)}%;--c:var(--serie-food)" data-v="${deMin(c)}" data-n="Comida" data-h="${deMin(c)} – ${deMin(c + g.dur)}" data-a="${esc(mia ? 'Tú' : g.nombre)}"
-                    data-x="${malos.has(g.id) ? 'Se encima con otra comida' : (editable ? 'Arrástrala para moverla' : '')}" aria-label="${esc(`Comida de ${g.nombre}: ${deMin(c)}`)}${editable ? '. Usa las flechas para moverla' : ''}"></button>` : ''}
+                    data-x="${esc([malos.has(g.id) ? 'Se encima con otra comida' : '', g.cubre ? `Cubre a ${g.cubre}` : '', editable && !malos.has(g.id) ? 'Arrástrala para moverla' : ''].filter(Boolean).join(' · '))}" aria-label="${esc(`Comida de ${g.nombre}: ${deMin(c)}`)}${editable ? '. Usa las flechas para moverla' : ''}"></button>` : ''}
             </div>
             <span class="tnum text-right ${malos.has(g.id) ? 'c-danger font-semibold' : ''}">${c !== undefined ? `<i class="ph-fill ph-fork-knife pl-ico"></i>${deMin(c)}` : '—'}</span></div>`;
     };

@@ -878,13 +878,14 @@
                 const sucio = prov.size > 0 && gente.length > 0;
                 $('plan-guardar').classList.toggle('hidden', !sucio); $('plan-deshacer').classList.toggle('hidden', !App.state.borrador[iso]);
                 const nota = $('plan-nota');
+                const cubren = gente.filter(g => g.cubre && guardadas[g.id] === g.comida).map(g => `${g.nombre} cubre a ${g.cubre} y toma su comida`).join('. ');
                 const faltan = gente.filter(g => guardadas[g.id] === undefined), cat = tieneCatalogo(), nom = faltan.map(g => g.nombre).join(', ');
                 nota.textContent = !gente.length ? ''
                     : malos.size ? 'Hay comidas encimadas: sepáralas o usa "Acomodar comidas"'
                     : App.state.borrador[iso] && sucio ? 'Cambios sin guardar'
                     : faltan.length && cat ? `Falta la comida de ${nom}: la del catálogo no cabe en su turno de ese día. Te sugiero una; guárdala para que la vean`
                     : faltan.length ? 'Comidas sugeridas: arrástralas si quieres y guarda para que tus asesores las vean'
-                    : (cat ? 'Comidas de tu catálogo: tus asesores ya las ven' : 'Guardado: tus asesores ya lo ven');
+                    : (cat ? 'Comidas de tu catálogo: tus asesores ya las ven' + (cubren ? '. ' + cubren : '') : 'Guardado: tus asesores ya lo ven');
                 nota.style.color = malos.size ? 'var(--danger)' : (sucio && gente.length ? 'var(--warn)' : '');
                 const cont = $('plan');
                 if (!cont.firstElementChild) {
