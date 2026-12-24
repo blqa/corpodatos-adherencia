@@ -15,7 +15,7 @@ export function htmlHorariosCel({ gente, plan = {}, yo = null, hoy = false, edit
     const grupos = new Map(); gente.forEach(g => { if (!grupos.has(g.ini)) grupos.set(g.ini, []); grupos.get(g.ini).push(g); });
     const fila = (g) => {
         const c = plan[g.id], mia = g.id === yo, e = estado[g.id], tag = editable ? 'button' : 'div';
-        const nota = [`${corta(g.ini)} a ${g.aprox ? '≈ ' : ''}${corta(g.fin)}`, g.guardia ? 'Guardia' : '', g.cubre ? `cubre a ${esc(g.cubre)}` : ''].filter(Boolean).join(' · ');
+        const nota = [`${corta(g.ini)} a ${g.aprox ? '≈ ' : ''}${corta(g.fin)}`, g.guardia ? 'Guardia' : '', g.cubre ? `cubre a ${esc(g.cubre.split(' ')[0])}` : ''].filter(Boolean).join(' · ');
         return `<${tag} class="cel-p ${mia ? 'cel-p-mia' : ''}" ${editable ? `type="button" data-id="${esc(g.id)}"` : ''}>
             <span class="avatar avatar-sm ${e ? 'cel-aro' : ''}" ${e ? `style="--aro:var(--${esc(e.tono)})"` : ''}>${esc(iniciales(g.nombre))}</span>
             <span class="cel-p-nom"><b>${mia ? 'Tú' : esc(g.nombre)}</b><small class="tnum">${nota}</small></span>
