@@ -1,0 +1,157 @@
+/* =====================================================================
+   FX · Animaciones de omt.godsplan.dev
+   Todo es decorativo: si se borra este archivo la página sigue igual.
+   Se apagan con html.fx-off (Personalizar → Animaciones) o con
+   "reducir movimiento" del sistema.
+   ===================================================================== */
+
+/* ---------- Login: fondo vivo ---------- */
+.auth-wrap { position: relative; overflow: hidden; isolation: isolate; }
+.auth-wrap::before, .auth-wrap::after {
+    content: ''; position: absolute; z-index: -1; width: 70vmax; height: 70vmax; border-radius: 50%;
+    filter: blur(80px); opacity: .55; pointer-events: none; will-change: transform;
+}
+.auth-wrap::before { left: -25vmax; top: -30vmax; background: radial-gradient(circle, color-mix(in srgb, var(--brand) 55%, transparent), transparent 65%); animation: fxAurora1 18s ease-in-out infinite alternate; }
+.auth-wrap::after { right: -25vmax; bottom: -35vmax; background: radial-gradient(circle, color-mix(in srgb, #ec4899 45%, transparent), transparent 65%); animation: fxAurora2 22s ease-in-out infinite alternate; }
+html.dark .auth-wrap::before, html.dark .auth-wrap::after { opacity: .4; }
+@keyframes fxAurora1 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(18vmax, 12vmax) scale(1.15); } 100% { transform: translate(6vmax, 26vmax) scale(.95); } }
+@keyframes fxAurora2 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-20vmax, -10vmax) scale(1.1); } 100% { transform: translate(-8vmax, -24vmax) scale(1.2); } }
+
+#fx-canvas { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+/* Tarjeta del login: entra con desenfoque y se inclina con el mouse */
+.auth-card { position: relative; transform-style: preserve-3d; will-change: transform;
+             transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+             background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(18px) saturate(1.4); }
+.auth-card.fade-in { animation: fxCardIn .9s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes fxCardIn { from { opacity: 0; transform: translateY(28px) scale(.94) rotateX(12deg); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+.auth-card::before { /* borde de luz que gira */
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--fx-ang, 0deg), transparent 0 70%, var(--brand) 80%, #ec4899 88%, transparent 96%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: fxSpin 5s linear infinite;
+}
+@property --fx-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes fxSpin { to { --fx-ang: 360deg; } }
+
+.auth-card > * { animation: fxRise .7s cubic-bezier(.16, 1, .3, 1) both; }
+.auth-card > :nth-child(1) { animation-delay: .25s; }
+.auth-card > :nth-child(2) { animation-delay: .33s; }
+.auth-card > :nth-child(3) { animation-delay: .41s; }
+.auth-card > :nth-child(4) { animation-delay: .49s; }
+.auth-card > :nth-child(5) { animation-delay: .57s; }
+@keyframes fxRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.auth-card > p#login-error { animation: none; }
+
+.auth-card h1 { background: linear-gradient(100deg, var(--text) 0 40%, var(--brand) 50%, #ec4899 55%, var(--text) 65% 100%);
+                background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+                animation: fxRise .7s cubic-bezier(.16, 1, .3, 1) .33s both, fxShimmer 5s ease-in-out 1.2s infinite; }
+@keyframes fxShimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+.auth-card.fx-shake { animation: fxShake .5s cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes fxShake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); } }
+#login-error:not(.hidden) { animation: fxRise .35s ease both; }
+
+/* ---------- Logo con halo giratorio ---------- */
+.logo { position: relative; }
+.logo::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; z-index: -1;
+               background: conic-gradient(from var(--fx-ang, 0deg), var(--brand), #ec4899, #f59e0b, var(--brand));
+               filter: blur(8px); opacity: .55; animation: fxSpin 4s linear infinite; }
+.logo i { display: inline-block; }
+.logo-lg i { animation: fxTick 2s cubic-bezier(.5, -0.5, .5, 1.5) infinite; }
+@keyframes fxTick { 0%, 70% { transform: rotate(0); } 85% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
+
+/* ---------- Botones: brillo y onda al hacer clic ---------- */
+.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn.btn-primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; z-index: -1; pointer-events: none;
+                          background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-20deg); }
+.btn.btn-primary:hover:not(:disabled)::after { animation: fxShine .8s ease; }
+#btn-login::after { animation: fxShine 3.2s ease-in-out 1.5s infinite; }
+@keyframes fxShine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+.btn.btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--brand) 75%, transparent); }
+.fx-ripple { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: .45; background: currentColor;
+             animation: fxRipple .6s ease-out forwards; z-index: -1; }
+@keyframes fxRipple { to { transform: scale(1); opacity: 0; } }
+
+/* ---------- Entrada del panel ---------- */
+.fx-enter { animation: fxEnter .75s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes fxEnter { from { opacity: 0; transform: translateY(24px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.topbar.fx-enter { animation-name: fxDrop; }
+@keyframes fxDrop { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+.topbar.fx-scrolled { box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--brand) 45%, transparent); }
+
+/* ---------- Banner de estado ---------- */
+.hero { position: relative; overflow: hidden; isolation: isolate; }
+.hero::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .4s;
+               background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%);
+               background-size: 250% 100%; }
+.hero:not([data-state="work"])::after { opacity: 1; animation: fxSweep 2.8s linear infinite; }
+html.dark .hero:not([data-state="work"])::after { background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .08) 50%, transparent 70%); }
+@keyframes fxSweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.hero[data-state="work"] .hero-icon { animation: fxBreath 3.2s ease-in-out infinite; }
+@keyframes fxBreath { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 40%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }
+.hero.fx-swap { animation: fxSwap .7s cubic-bezier(.16, 1, .3, 1); }
+.hero.fx-swap .hero-icon { animation: fxPop .7s cubic-bezier(.34, 1.56, .64, 1); }
+.hero.fx-swap .hero-title { animation: fxRise .5s ease both; }
+@keyframes fxSwap { 0% { transform: scale(.98); filter: brightness(1.25) saturate(1.3); } 100% { transform: none; filter: none; } }
+@keyframes fxPop { 0% { transform: scale(.4) rotate(-30deg); } 100% { transform: none; } }
+#hero-timer { text-shadow: 0 0 24px color-mix(in srgb, currentColor 35%, transparent); }
+
+/* Dígitos que ruedan al cambiar */
+.fx-roll { display: inline-block; animation: fxRoll .38s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes fxRoll { from { transform: translateY(-55%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+
+/* ---------- Tarjetas: luz que sigue al mouse + inclinación ---------- */
+.state-card, .agent-card, .fx-tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0));
+                                      transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .2s, border-color .2s, background-color .2s; }
+.state-card::after, .agent-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand) 16%, transparent), transparent 45%); }
+.state-card:hover::after, .agent-card:hover::after { opacity: 1; }
+.state-card:hover, .agent-card:hover { --ty: -3px; }
+
+/* Tarjeta en pausa activa: el anillo brilla */
+.state-card[class*="is-active-"] .ring-value { animation: fxGlow 1.6s ease-in-out infinite; }
+@keyframes fxGlow { 0%, 100% { filter: drop-shadow(0 0 2px currentColor); } 50% { filter: drop-shadow(0 0 9px currentColor); } }
+.state-card.is-active-bath .ring-value { color: var(--bath); }
+.state-card.is-active-food .ring-value { color: var(--food); }
+.state-card.is-active-quality .ring-value { color: var(--quality); }
+.state-card[class*="is-active-"] .ring-box .tnum { animation: fxHeart 1s ease-in-out infinite; }
+@keyframes fxHeart { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } 30% { transform: scale(1); } }
+.ring-warn { animation: fxWarn 1.2s ease-in-out infinite !important; color: var(--warn); }
+@keyframes fxWarn { 0%, 100% { filter: drop-shadow(0 0 1px var(--warn)); } 50% { filter: drop-shadow(0 0 10px var(--warn)); } }
+
+/* Excedido: alarma roja */
+.state-card.is-over { animation: fxAlarm 1.4s ease-in-out infinite; }
+@keyframes fxAlarm { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent, 0 0 28px -4px color-mix(in srgb, var(--danger) 55%, transparent); } }
+.state-card.fx-hit { animation: fxShake .55s cubic-bezier(.36, .07, .19, .97), fxAlarm 1.4s ease-in-out .55s infinite; }
+.ring-over { animation: fxWarn 0.9s ease-in-out infinite !important; color: var(--danger); }
+
+/* ---------- Tabla / números ---------- */
+.fx-row { animation: fxRow .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes fxRow { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.fx-bump { animation: fxBump .45s cubic-bezier(.34, 1.56, .64, 1); display: inline-block; }
+@keyframes fxBump { 0% { transform: scale(1); } 40% { transform: scale(1.18); color: var(--brand-text); } 100% { transform: scale(1); } }
+.dot-live::after { animation-duration: 1.4s; }
+
+/* ---------- Confeti al regresar a tiempo ---------- */
+.fx-confetti { position: fixed; top: 0; left: 0; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 200; will-change: transform, opacity; }
+.fx-cheer { position: fixed; left: 50%; top: 22%; z-index: 201; pointer-events: none; transform: translateX(-50%);
+            font-weight: 800; font-size: clamp(26px, 5vw, 44px); letter-spacing: -.03em; color: var(--ok);
+            text-shadow: 0 8px 30px color-mix(in srgb, var(--ok) 45%, transparent); animation: fxCheer 1.8s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes fxCheer { 0% { opacity: 0; transform: translate(-50%, 30px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 35% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.95); } }
+
+/* ---------- Panel lateral y modales ---------- */
+.drawer { transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
+.drawer .pref-row { transition: opacity .4s, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.drawer.translate-x-full .pref-row { opacity: 0; transform: translateX(30px); }
+.toast.fade-in { animation: fxToast .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes fxToast { from { opacity: 0; transform: translate(-50%, -24px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* ---------- Apagar animaciones ---------- */
+html.fx-off *, html.fx-off *::before, html.fx-off *::after { animation: none !important; transition-duration: .01ms !important; }
+html.fx-off .state-card, html.fx-off .agent-card { transform: none !important; }
+html.fx-off #fx-canvas, html.fx-off .fx-confetti, html.fx-off .fx-cheer { display: none !important; }
+html.fx-off .auth-card h1 { color: var(--text); background: none; }
+@media (prefers-reduced-motion: reduce) {
+    html:not(.fx-force) *, html:not(.fx-force) *::before, html:not(.fx-force) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
