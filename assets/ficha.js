@@ -4,14 +4,14 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, mmss, morph } from "./panel-vivo.js?v=20261225b";
-import { crearRegla } from "./regla.js?v=20261225b";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261225b";
-import { durTxt } from "./mi-dia.js?v=20261225b";
-import { partes } from "./jornada.js?v=20261225b";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261225b";
-import { turnoDe } from "./horarios.js?v=20261225b";
-import { esc, esCel, hoja } from "./cel.js?v=20261225b";
+import { catDe, mmss, morph } from "./panel-vivo.js?v=20261225c";
+import { crearRegla } from "./regla.js?v=20261225c";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261225c";
+import { durTxt } from "./mi-dia.js?v=20261225c";
+import { partes } from "./jornada.js?v=20261225c";
+import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261225c";
+import { turnoDe } from "./horarios.js?v=20261225c";
+import { esc, esCel, hoja } from "./cel.js?v=20261225c";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 
@@ -80,7 +80,7 @@ export function crearFicha({ app }) {
     function abrir(nuevo) {
         if (!nuevo) return; if (nuevo === id && !esCel()) return cerrar();
         const x = ultimos?.L.find(o => o.ag.id === nuevo); if (!x) return; const antes = id; id = nuevo; firma = '';
-        const sub = `ID ${x.ag.id}${x.ag.horarios?.turno ? `, ${x.ag.horarios.turno.toLowerCase()}` : ''}`;
+        const sub = `ID ${x.ag.id}`; // su horario de hoy va abajo: el nombre del turno puede no ser el de este día
         if (esCel()) {
             hojaC = hoja({ titulo: x.nombre, sub, clase: 'fi-hoja', html: `<div class="fi-c">${plantilla}</div><button type="button" class="btn btn-primary btn-lg w-full mt-4" data-editar><i class="ph-bold ph-pencil-simple"></i> Editar su día</button>`, alCerrar: () => { id = null; hojaC = null; regla?.soltar(); } });
             armar(hojaC.cuerpo.querySelector('.fi-c')); const yo = nuevo; hojaC.cuerpo.querySelector('[data-editar]').addEventListener('click', () => { hojaC.cerrar(); setTimeout(() => app().Editor.sesion(yo), 240); });

@@ -2,9 +2,9 @@
 // DOCUMENTO OMT EN TELÉFONO: las tablas se vuelven tarjetas que caben en la pantalla.
 // Solo dibuja; el contenido es el mismo de la vista de computadora. Mientras editas se usa la vista normal.
 // =====================================================================
-import { SECCIONES_ASESOR, SECCIONES_SUPER, barra, colorBarra, esCel, esc, iniciales, mq, vibrar } from "./cel.js?v=20261225b";
-import { comidasPuestas, datosDia, deMin, esCatalogo, fechasRol, isoDe, nombreDeRol, turnoDe, usarRol } from "./horarios.js?v=20261225b";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225b";
+import { SECCIONES_ASESOR, SECCIONES_SUPER, barra, colorBarra, esCel, esc, iniciales, mq, vibrar } from "./cel.js?v=20261225c";
+import { comidasPuestas, datosDia, deMin, esCatalogo, fechasRol, isoDe, nombreDeRol, turnoDe, usarRol } from "./horarios.js?v=20261225c";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225c";
 
 const plano = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 const SECC = [['scripts', 'Scripts', 'ph-chat-text'], ['autenticacion', 'Autenticación', 'ph-shield-check'], ['directorio', 'Directorio', 'ph-address-book'], ['rol', 'Rol', 'ph-calendar-dots'],

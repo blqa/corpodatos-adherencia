@@ -9,15 +9,15 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261225b"></script>
+    <script src="../assets/theme.js?v=20261225c"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261225b" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261225b">
-    <script src="../assets/vendor/fx-libs.js?v=20261225b" defer></script>
-    <script src="../assets/fx.js?v=20261225b" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225c" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225c">
+    <script src="../assets/vendor/fx-libs.js?v=20261225c" defer></script>
+    <script src="../assets/fx.js?v=20261225c" defer></script>
 </head>
 <body class="auth-pending">
     <div class="app-shell">
@@ -86,10 +86,10 @@
         import { getFirestore, collection, getDocs, query, where, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        import { diaPasado } from "../assets/monitor.js?v=20261225b";
-        import { crearPartitura } from "../assets/partitura.js?v=20261225b";
-        import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261225b";
-        import { durHtml } from "../assets/ahora.js?v=20261225b";
+        import { diaPasado } from "../assets/monitor.js?v=20261225c";
+        import { crearPartitura } from "../assets/partitura.js?v=20261225c";
+        import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261225c";
+        import { durHtml } from "../assets/ahora.js?v=20261225c";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -110,8 +110,8 @@
         const formatearTiempo = (seg) => {
             if (!seg || seg <= 0) return "0 min";
             if (seg < 60) return Math.round(seg) + " s";
-            const h = Math.floor(seg / 3600), m = Math.round((seg % 3600) / 60);
-            return (h ? h + ' h ' : '') + m + ' min';
+            const t = Math.round(seg / 60), h = Math.floor(t / 60), m = t % 60;
+            return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
         };
         const formatearHora = (ms) => ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 

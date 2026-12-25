@@ -2,8 +2,8 @@
 // Horarios del día en teléfono: una lista por hora de entrada, sin desplazarse de lado.
 // La usan la página del asesor (solo lectura) y el panel de supervisor (se toca para mover la comida).
 // =====================================================================
-import { deMin } from "./horarios.js?v=20261225b";
-import { esc, iniciales } from "./cel.js?v=20261225b";
+import { deMin } from "./horarios.js?v=20261225c";
+import { esc, iniciales } from "./cel.js?v=20261225c";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
 export function htmlHorariosCel({ gente, plan = {}, yo = null, hoy = false, editable = false, provisional = new Set(), malos = new Set(), estado = {} }) {

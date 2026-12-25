@@ -10,21 +10,21 @@
 
     <link rel="preload" href="assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261225b"></script>
+    <script src="assets/theme.js?v=20261225c"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261225b">
-    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261225b">
-    <link rel="stylesheet" href="assets/fx.css?v=20261225b">
-    <link rel="stylesheet" href="assets/cel.css?v=20261225b" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=20261225b">
+    <link rel="stylesheet" href="assets/ui.css?v=20261225c">
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261225c">
+    <link rel="stylesheet" href="assets/fx.css?v=20261225c">
+    <link rel="stylesheet" href="assets/cel.css?v=20261225c" media="(max-width: 767px)">
+    <link rel="stylesheet" href="assets/asesor.css?v=20261225c">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
         try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
     </script>
-    <script src="assets/ext-estado.js?v=20261225b"></script>
-    <script src="assets/vendor/fx-libs.js?v=20261225b" defer></script>
-    <script src="assets/fx.js?v=20261225b" defer></script>
-    <script src="assets/tour.js?v=20261225b" defer></script>
+    <script src="assets/ext-estado.js?v=20261225c"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261225c" defer></script>
+    <script src="assets/fx.js?v=20261225c" defer></script>
+    <script src="assets/tour.js?v=20261225c" defer></script>
 </head>
 <body class="min-h-screen">
 
@@ -105,14 +105,14 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261225b";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261225b";
-        import { jornadaDe } from "./assets/jornada.js?v=20261225b";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20261225b";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261225b";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=20261225b";
-        import { CUENTAS, cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261225b";
-        import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261225b";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261225c";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261225c";
+        import { jornadaDe } from "./assets/jornada.js?v=20261225c";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20261225c";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261225c";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=20261225c";
+        import { CUENTAS, cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261225c";
+        import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261225c";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",

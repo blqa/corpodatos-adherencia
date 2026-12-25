@@ -9,14 +9,14 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261225b"></script>
+    <script src="../assets/theme.js?v=20261225c"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261225b" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261225b">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261225b">
-    <script src="../assets/fx.js?v=20261225b" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225c" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225c">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225c">
+    <script src="../assets/fx.js?v=20261225c" defer></script>
 </head>
 <body class="auth-pending">
 
@@ -285,7 +285,7 @@
                 const D = App.config.diasSemana, hoy = D[(new Date().getDay() + 6) % 7], corta = (t) => String(t || '').replace(/^0/, '').replace(/:00$/, '');
                 tbody.innerHTML = lista.length ? `<div class="pe-f pe-t" aria-hidden="true"><span></span><span></span>${D.map(d => `<span class="${d === hoy ? 'pe-hoy' : ''}">${NOMBRE_DIA[d].slice(0, 3).toLowerCase()}</span>`).join('')}<span class="pe-lim">Baño</span><span class="pe-lim">Comida</span></div>` + lista.map(ag => {
                     const nombre = ag.nombreCorto || ag.nombre || 'Sin nombre', H = ag.horarios || {}, lim = (k) => ag.limites?.[k] ? `<b>${ag.limites[k]} min</b>` : 'global';
-                    const dia = (d) => { const h = H[d], si = !!h?.activo; return `<span class="pe-d ${si ? '' : 'pe-libre'} ${d === hoy ? 'pe-hoy' : ''}" data-d="${d === 'miercoles' ? 'mi' : d[0]}"><span class="sem">${App.UI.rayitas(h)}</span><small>${si ? `${corta(h.entrada)} a ${corta(h.salida)}` : (h ? 'libre' : '')}</small></span>`; };
+                    const dia = (d) => { const h = H[d], si = !!h?.activo; return `<span class="pe-d ${si ? '' : 'pe-libre'} ${d === hoy ? 'pe-hoy' : ''}" data-d="${d === 'miercoles' ? 'mi' : d[0]}"><span class="sem">${App.UI.rayitas(h)}</span><small>${si ? (h.entrada && h.salida ? `${corta(h.entrada)} a ${corta(h.salida)}` : '<b class="c-warn" title="Está marcado como día de trabajo, pero sin horas">sin horas</b>') : (h ? 'libre' : '')}</small></span>`; };
                     return `<button type="button" class="pe-f" data-id="${Utils.esc(ag.id)}" onclick="App.UI.cargarAsesor('${Utils.esc(ag.id)}')"><span class="pe-n"><b>${Utils.esc(nombre)}</b><small>${Utils.esc(ag.nombre || '')}</small></span><span class="pe-id">${Utils.esc(ag.id)}</span>${D.map(dia).join('')}<span class="pe-lim">${lim('bano')}</span><span class="pe-lim">${lim('comida')}</span></button>`;
                 }).join('') : '<p class="empty">No se encontraron asesores.</p>';
                 document.getElementById('count-total').innerText = lista.length;
