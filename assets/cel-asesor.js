@@ -3,121 +3,76 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { hhmm, mmss, morph } from "./panel-vivo.js?v=20261224i";
+import { mmss, morph } from "./panel-vivo.js?v=20261224i";
 import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261224i";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261224i";
 import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261224i";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261224i";
-import { extraTxt, htmlRenglon, renglonJornada } from "./jornada.js?v=20261224i";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261224i";
+import { clasesDia } from "./regla.js?v=20261224i";
 
-const corta = (m) => deMin(m).replace(/^0/, ''), horaC = (ms) => hhmm(ms).replace(/^0/, '');
+const corta = (m) => deMin(m).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
 const Mayus = (t) => t[0].toUpperCase() + t.slice(1);
-const mas = (n, de = new Date()) => { const f = new Date(de); f.setHours(12, 0, 0, 0); f.setDate(f.getDate() + n); return f; };
 
-// ---------- Anillo: un tramo de tiempo, de abajo a la izquierda a abajo a la derecha ----------
-const CX = 160, CY = 156, RR = 128, A0 = -135, AB = 270;
-const punto = (f, r = RR) => { const g = (A0 + AB * f - 90) * Math.PI / 180; return [CX + r * Math.cos(g), CY + r * Math.sin(g)]; };
-const arco = (a, b) => { const [x1, y1] = punto(a), [x2, y2] = punto(b); return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${RR} ${RR} 0 ${AB * (b - a) > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
-const TODO = arco(0, 1);
-function anillo({ f0 = 0, f = 0, segs = [], plan = null, marcas = [], perilla = true }) {
-    f = Math.round(f * 1440) / 1440; // en un turno de 8 h avanza cada 20 s; en una pausa, cada segundo
-    const raya = (m) => { const [x1, y1] = punto(m, RR - 20), [x2, y2] = punto(m, RR - 14); return `<path class="cel-marquita" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; };
-    return `<svg viewBox="0 12 320 246" class="cel-svg" aria-hidden="true">
-        <defs><pattern id="cel-raya" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="cel-raya-1"/><rect width="3.5" height="7" class="cel-raya-2"/></pattern>
-        <mask id="cel-hueco" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/>${segs.map(s => `<path d="${arco(Math.max(0, s.a - .008), Math.min(1, s.b + .008))}" fill="none" stroke="#000" stroke-width="30"/>`).join('')}</mask></defs>
-        ${marcas.map(raya).join('')}
-        <g mask="url(#cel-hueco)"><path class="cel-riel" d="${TODO}"/>
-        ${plan ? `<path class="cel-pl" d="${arco(plan.a, plan.b)}"/>` : ''}
-        <path class="cel-va" d="${TODO}" pathLength="1000" stroke-dasharray="${Math.max(0, (f - f0) * 1000).toFixed(1)} 2000" stroke-dashoffset="${(-f0 * 1000).toFixed(1)}" ${f - f0 < .003 ? 'style="opacity:0"' : ''}/></g>
-        ${segs.map(s => `<path class="cel-seg" d="${arco(s.a, s.b)}" style="stroke:${s.c}"/>`).join('')}
-        <g class="cel-perilla" style="transform:rotate(${(A0 + AB * f).toFixed(2)}deg)${perilla ? '' : ';opacity:0'}"><circle class="cel-halo" cx="${CX}" cy="${CY - RR}" r="17"/><circle cx="${CX}" cy="${CY - RR}" r="11"/></g>
-    </svg>`;
+// ---------- La rueda: la regla del turno, doblada. Va de abajo a la izquierda a abajo a la derecha ----------
+const CX = 160, CY = 156, R0 = 113, A0 = -135, AB = 270;
+const LARGO = { v: 6, fuera: 6, bath: 10, food: 10, quality: 10, plan: 10 }, CLASES = ['s', 'v', 'd', 'fin', 'plan', 'w', 'x', 'va', 'mal', 'bath', 'food', 'quality', 'fuera'];
+const lugar = (f, r) => { const g = (A0 + AB * f - 90) * Math.PI / 180; return [CX + r * Math.cos(g), CY + r * Math.sin(g)]; };
+const xy = (f, r) => lugar(f, r).map(v => v.toFixed(1)).join(' ');
+/** cls: una clase por rayita (las de regla.js) · ya: por dónde va, de 0 a 1 · ev: [{ f, k, icono }] */
+function rueda({ cls, ya = null, ev = [] }) {
+    const n = cls.length, G = {};
+    cls.forEach((c, i) => { const [k, alto] = c.split(' '), f = (i + .5) / n; (G[k] = G[k] || []).push(`M${xy(f, R0)}L${xy(f, R0 + (LARGO[k] || 23) + (LARGO[k] ? 0 : (alto === 'h' ? 9 : (alto === 'm' ? 4 : 0))))}`); });
+    return `<svg viewBox="0 10 320 248" class="cel-svg" aria-hidden="true" style="--g:${(AB / 360 * 2 * Math.PI * R0 / n * .58).toFixed(2)}px">${CLASES.map(k => `<path class="rd-${k}" d="${(G[k] || []).join('')}"/>`).join('')}
+        <g class="cel-ya" style="transform:rotate(${(A0 + AB * (ya ?? 0)).toFixed(2)}deg)${ya === null ? ';opacity:0' : ''}"><path d="M${CX} ${CY - R0 + 1}V${CY - R0 - 36}"/></g></svg>
+        ${ev.map(e => { const [x, y] = lugar(e.f, R0 + (e.k === 'fuera' ? 17 : 23)); return `<i class="ph-fill ${e.icono} cel-ic cel-ic-${e.k}" style="left:${(x / 3.2).toFixed(1)}%;top:${((y - 10) / 2.48).toFixed(1)}%"></i>`; }).join('')}`;
 }
-const grande = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return `${h ? `<num-vivo n="${h}"></num-vivo><small>h</small>` : ''}${m || !h ? `<num-vivo n="${m}"></num-vivo><small>min</small>` : ''}`; };
+const numero = (x) => x.t === 'espera' ? '<span class="spinner spinner-lg"></span>' : (x.t === 'txt' ? `<span class="cel-letras">${esc(x.txt)}</span>`
+    : `${x.mas || x.t === 'extra' ? '<span class="cel-mas">+</span>' : ''}${x.t === 'cron' ? `<num-vivo s="${x.seg}"></num-vivo>` : durHtml(x.min)}`);
+const ancho = (x) => (x.t === 'cron' && (x.mas || x.seg >= 6000)) || (x.t === 'extra' && x.min >= 60) || (x.t === 'dur' && x.min >= 600);
 
-const NOM = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
-const ICO = { entro: 'ph-sign-in', bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset', desc: 'ph-plugs', expulsion: 'ph-warning', salida: 'ph-flag-checkered', sinturno: 'ph-prohibit' };
 const PANES = ['ahora', 'dia', 'equipo'];
 
 export function crearCelAsesor(d) {
-    let raiz = null, nav = null, desde = 0, pane = 'ahora', seg = 0, estado = null, extras = [];
+    let raiz = null, nav = null, desde = 0, pane = 'ahora', seg = 0, estado = null, extras = [], barre = 0;
     const $ = (s) => raiz.querySelector(s);
 
-    // ---------- Datos que solo usa el teléfono ----------
-    /** Tu comida de una fecha: { ini, fin } en minutos, o null */
-    function comidaDe(f) {
-        const yo = d.yo(), { gente } = datosDia([yo], f, { limites: d.cfg().limites, nombre: () => '' });
-        const m = comidasPuestas(gente, d.comidas(), isoDe(f)).puestas[yo.id];
-        return m === undefined ? null : { ini: m, fin: m + gente[0].dur };
-    }
-    /** La hora a la que casi siempre entras: sirve para avisarte cuando un día te toca otra */
-    function entradaUsual() {
-        const n = new Map(); for (let i = 0; i < 14; i++) { const t = turnoDe(d.yo(), mas(i)); if (t && !t.libre) n.set(t.ini, (n.get(t.ini) || 0) + 1); }
-        return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-    }
+    const comidaDe = (f) => comidaEn(d, f), entradaUsual = () => usualDe(d);
 
-    // ---------- Qué enseña el anillo ----------
-    function modelo() {
-        if (!d.cargado() && Date.now() - desde < 7000) return { espera: true, libre: true, e: 'neutro', est: '', num: '<span class="spinner spinner-lg"></span>', sub: '', perilla: false, dicho: 'Cargando' };
-        const yo = d.yo(), ses = d.ses(), t = Date.now(), c = d.cuenta(), h = horarioDe(yo, new Date()), entro = ses.primeraConexion || null;
-        if (c.activo) {
-            const k = c.activo, ini = ses.tiempoInicioEstado || t, fuera = ses.desconectadoEn && !window.ExtEstado.sigueAdentro(yo.id, ses), tu = k === 'food' ? 'comida' : 'baño';
-            const msj = fuera ? (ses.motivoDesconexion === 'expulsion' ? `Te desconectamos de Touchpoint por exceder tu tiempo de ${tu}.` : 'Saliste de Touchpoint durante tu pausa.') + ' El tiempo sigue contando hasta que vuelvas a entrar.' : '';
-            const base = { k, est: fuera ? 'Fuera de Touchpoint' : NOM[k], icono: `ph-fill ${fuera ? 'ph-sign-out' : ICO[k]}`, msj, ini: [horaC(ini), 'saliste'] };
-            if (c.resta === null) return { ...base, e: k, f: 1, perilla: false, num: `<num-vivo s="${c.corre}"></num-vivo>`, sub: 'autorizado por tu supervisor', dicho: `En calidad, ${mmss(c.corre)}` };
-            const mal = c.resta <= 0, span = c.vuelve - ini;
-            const min = Math.max(1, Math.round(span / 60000)), cada = min <= 20 ? 1 : 5, marcas = []; for (let m = cada; m < min; m += cada) marcas.push(m / min);
-            return { ...base, e: mal ? 'danger' : (c.resta <= 120 ? 'warn' : k), f: mal || span <= 0 ? 1 : Math.min(1, (t - ini) / span), marcas,
-                num: `${mal ? '<span class="cel-mas">+</span>' : ''}<num-vivo s="${Math.abs(c.resta)}"></num-vivo>`,
-                sub: mal ? `debías volver a las <b>${horaC(c.vuelve)}</b>` : `vuelve antes de las <b>${horaC(c.vuelve)}</b>`, fin: [horaC(c.vuelve), 'límite'],
-                dicho: mal ? `${NOM[k]}: te pasaste ${mmss(-c.resta)}` : `${NOM[k]}: te quedan ${mmss(c.resta)}, vuelve antes de las ${hhmm(c.vuelve)}` };
+    // ---------- Qué enseña la rueda ----------
+    /** Devuelve lo que pide rueda() y las dos puntas: [hora, texto] */
+    function rayas(m) {
+        const t = Date.now();
+        if (m.pausa) {
+            // Tu pausa: cada rayita son unos segundos. Sin límite (calidad) se va alargando de 5 en 5 minutos
+            const { ini, span, mal } = m.pausa, va = (t - ini) / 1000, seg = span === null ? Math.max(600, Math.ceil((va + 60) / 300) * 300) : Math.max(60, Math.round(span / 1000));
+            const paso = [1, 2, 5, 10, 15, 20, 30, 60, 120].find(p => seg / p <= 108) || 300, n = Math.max(12, Math.round(seg / paso)), dt = seg / n, cae = (s, q) => Math.floor((s + dt - .001) / q) > Math.floor((s - .001) / q);
+            return { ya: mal || span <= 0 && span !== null ? null : Math.min(1, va / seg), puntas: [m.ini, m.fin], cls: Array.from({ length: n }, (_, i) => { const s = i * dt; return (mal ? 'mal' : (s < va ? 'va' : (span !== null && s >= seg - 120 ? 'fin' : 's'))) + (cae(s, 300) ? ' h' : (paso <= 12 && cae(s, 60) ? ' m' : '')); }) };
         }
-        const hay = h?.entrada && h?.salida, puntas = hay ? { ini: [horaC(h.entrada), 'entrada'], fin: [horaC(h.salida), 'salida'] } : {};
-        if (h?.descanso && !entro) return { libre: true, e: 'neutro', est: h.txt, icono: 'ph-fill ph-moon-stars', num: '<span class="cel-letras">Hoy no trabajas</span>', sub: 'Descansa', perilla: false, dicho: `${h.txt}. Hoy no trabajas` };
-        if (!hay) return entro ? { e: 'ok', est: 'Trabajando', punto: true, f: Math.min(1, (t - entro) / 28800000), num: grande((t - entro) / 60000), sub: `desde las ${horaC(entro)}`, dicho: 'Trabajando' }
-            : { e: 'neutro', est: 'Sin conexión hoy', num: '<span class="cel-letras">Todavía nada</span>', sub: 'Aquí verás tu día cuando entres', perilla: false, dicho: 'Todavía no hay actividad hoy' };
-        // Si ya pasó su salida y todavía paga excedentes, el anillo se alarga hasta la hora en que queda a mano
-        const J = d.jornada(), paga = !!J && !J.seFue && !J.cumplio && t >= h.salida && J.sale > h.salida && t < J.sale, tope = paga ? J.sale : h.salida;
-        const x = (ms) => Math.min(1, Math.max(0, (ms - h.entrada) / (tope - h.entrada))), marcas = [];
-        for (let m = h.entrada + 3600000; m < tope - 60000; m += 3600000) marcas.push(x(m));
-        const com = comidaDe(new Date()), b0 = new Date(h.entrada).setHours(0, 0, 0, 0);
-        const plan = com && c.usado.food < 60 && t < b0 + com.fin * 60000 ? { a: x(b0 + com.ini * 60000), b: x(b0 + com.fin * 60000) } : null;
-        if (!entro) {
-            if (t < h.entrada + (d.cfg().toleranciaEntrada ?? 5) * 60000) return { ...puntas, e: 'neutro', est: 'Tu turno empieza en', num: grande((h.entrada - t) / 60000), sub: `entras a las <b>${horaC(h.entrada)}</b>`, marcas, plan, perilla: false, dicho: `Tu turno empieza a las ${hhmm(h.entrada)}` };
-            if (t < h.salida) return { ...puntas, e: 'warn', est: 'No te has conectado', icono: 'ph-fill ph-warning', num: grande((t - h.entrada) / 60000), sub: `tarde · entrabas a las <b>${horaC(h.entrada)}</b>`, marcas, plan, perilla: false, dicho: `No te has conectado. Entrabas a las ${hhmm(h.entrada)}` };
-            return { ...puntas, e: 'neutro', est: 'Terminó tu turno', num: '<span class="cel-letras">Sin conexión hoy</span>', sub: '', marcas, perilla: false, dicho: 'Terminó tu turno. No hubo conexión hoy' };
-        }
-        // Las pausas y desconexiones de hoy, cada una en su lugar del anillo
-        const segs = [], dd = d.dia();
-        if (dd.hoy && d.listos()) {
-            const { pausas } = d.pausas(dd), mete = (a, b, col) => { a = x(a); b = x(b); if (b <= 0 || a >= 1) return; if (b - a < .011) { const m = (a + b) / 2; a = Math.max(0, m - .0055); b = Math.min(1, a + .011); } segs.push({ a, b, c: col }); };
-            dd.desc.forEach(e => { if (!e.cat && !e.salida && (e.fin || e.sigue)) mete(e.ini, e.fin || t, 'url(#cel-raya)'); });
-            pausas.forEach(p => mete(p.ini, p.fin, `var(--serie-${p.key})`));
-        }
-        const fin = dd.hoy && dd.desc.find(e => e.salida), masExtra = (s) => `<span class="cel-mas">+</span>${grande(Math.floor(s / 60))}`;
-        if (J && !J.seFue && J.cumplio) return { ...puntas, e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', f0: x(entro), f: x(t), segs, marcas, plan, perilla: t < h.salida,
-            num: J.extra >= 60 ? masExtra(J.extra) : '<span class="cel-letras">¡Ya quedaste!</span>', sub: J.extra >= 60 ? 'de tiempo extra' : '', dicho: `8 horas cumplidas${J.extra >= 60 ? `, llevas ${extraTxt(J.extra)} extra` : ''}` };
-        if (paga) return { ...puntas, fin: [horaC(J.sale), 'quedas a mano'], e: 'warn', est: J.exced > 60 ? 'Pagando excedentes' : 'Completando 8 horas', icono: 'ph-fill ph-hourglass-medium', f0: x(entro), f: x(t), segs, marcas, num: grande(Math.ceil((J.sale - t) / 60000)), sub: 'para salir', dicho: `Te faltan ${durTxt((J.sale - t) / 60000)} para completar tus 8 horas` };
-        if (t >= h.salida || fin) { const a = J ? J.fin : (fin ? fin.ini : h.salida), hizo = J?.extra >= 60; return { ...puntas, fuera: true, e: 'ok', est: hizo ? '8 horas cumplidas' : 'Terminaste tu turno', icono: 'ph-fill ph-check-circle', f0: x(entro), f: x(a), segs, marcas, perilla: false, num: hizo ? masExtra(J.extra) : '<span class="cel-letras">¡Listo por hoy!</span>', sub: `${hizo ? 'extra · ' : ''}de ${horaC(entro)} a ${horaC(a)}`, dicho: `Terminaste tu turno${hizo ? ` con ${extraTxt(J.extra)} extra` : ''}` }; }
-        return { ...puntas, e: 'ok', est: 'Trabajando', punto: true, f0: x(entro), f: x(t), segs, marcas, plan, num: grande(Math.ceil((h.salida - t) / 60000)), sub: 'para salir', dicho: `Trabajando. Sales a las ${hhmm(h.salida)}, en ${durTxt((h.salida - t) / 60000)}` };
+        if (!m.turno) return { cls: Array(96).fill('s'), puntas: [null, null] };
+        // Tu día: cada rayita son 5 minutos (6 si el día se alarga)
+        const o = diaRegla(d, m), x = (ms) => (ms - o.a) / (o.b - o.a), min = (o.b - o.a) / 60000, n = Math.min(120, Math.max(60, Math.round(min / (min > 510 ? 6 : 5))));
+        const ev = [...o.tramos, ...(o.plan ? [{ ...o.plan, k: 'plan', icono: ICO.food }] : [])].map(T => ({ ...T, a: Math.max(o.a, T.a), b: Math.min(o.b, T.b) })).filter(T => x(T.b) - x(T.a) > .021).map(T => ({ f: (x(T.a) + x(T.b)) / 2, k: T.k, icono: T.icono }));
+        const M = o.marcas.sort((a, b) => a.en - b.en).map(q => [q.t, q.s]), alFinal = o.ahora !== null && o.b - o.ahora < 60000; // en tiempo extra, el final es ahora
+        return { cls: clasesDia(o, n), ya: o.ahora !== null && !m.fuera && o.desde && !alFinal ? x(o.ahora) : null, ev, puntas: [M[0], alFinal ? [horaC(o.ahora), 'ahora'] : (M.length > 1 ? M[M.length - 1] : null)] };
     }
 
     // ---------- Ahora ----------
     function fichas(c, enTurno) {
         const R = enTurno ? d.lugares() : null, esperando = d.esperando();
         return d.prefs().orden.filter(k => k !== 'quality').map(k => {
-            const lim = c.lim[k], usado = c.usado[k], resta = lim - usado, mal = resta <= 0, poco = !mal && usado / lim > .85, on = c.activo === k, l = R && R[k];
+            const lim = c.lim[k], usado = c.usado[k], resta = lim - usado, mal = resta <= 0, poco = !mal && usado / lim > .85, on = c.activo === k, l = R && R[k], M = Math.round(lim / 60), q = Math.abs(resta), cifras = (mal ? '+' : '') + (Math.floor(q / 60) || '') + (Math.round(q) % 60 || '');
             let pie = '';
-            if (on) pie = `<span class="cel-l" style="--l:var(--${k})"><span class="dot dot-live"></span>En curso</span>`;
-            else if (mal) pie = '<span class="cel-l" style="--l:var(--text-3)"><span class="dot"></span>Ya usaste tu tiempo</span>';
-            else if (l && l.lleno) pie = `<span class="cel-l" style="--l:var(--warn)"><span class="dot"></span><span>Ocupado${l.libre ? `<small>hasta ${horaC(Date.now() + l.libre * 1000)}</small>` : ''}</span></span>
+            if (on) pie = `<span class="cel-l" style="--l:var(--serie-${k})"><i></i>En curso</span>`;
+            else if (mal) pie = '<span class="cel-l" style="--l:var(--text-3)"><i></i>Ya usaste tu tiempo</span>';
+            else if (l && l.lleno) pie = `<span class="cel-l" style="--l:var(--debe)"><i></i><span>Ocupado${l.libre ? `<small>hasta ${horaC(Date.now() + l.libre * 1000 + 59999)}</small>` : ''}</span></span>
                 <button type="button" class="cel-avisame" data-a="lugar" data-k="${k}" aria-pressed="${esperando.has(k)}" aria-label="${esperando.has(k) ? 'Quitar el aviso' : 'Avísame cuando haya lugar'}"><i class="${esperando.has(k) ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell'}"></i></button>`;
-            else if (l) pie = '<span class="cel-l" style="--l:var(--ok)"><span class="dot"></span>Hay lugar</span>';
-            return `<section class="cel-ficha" style="--k:var(--${k});--ks:var(--${k}-soft)" data-on="${on}" data-t="${mal ? 'mal' : (poco ? 'poco' : '')}">
+            else if (l) pie = '<span class="cel-l" style="--l:var(--ok)"><i></i>Hay lugar</span>';
+            return `<section class="cel-ficha" style="--k:var(--serie-${k})" data-k="${k}" data-on="${on}" data-t="${mal ? 'mal' : (poco ? 'poco' : '')}">
                 <h3><i class="ph-fill ${ICO[k]}"></i>${NOM[k]}</h3>
-                <p class="cel-f-num">${mal ? '+' : ''}<num-vivo s="${Math.abs(resta)}"></num-vivo></p><p class="cel-f-txt">${mal ? 'de más' : 'te quedan'} <span class="subtle">de ${Math.round(lim / 60)} min</span></p>
-                <span class="cel-f-barra"><i style="width:${Math.min(100, usado / lim * 100).toFixed(1)}%"></i></span>${pie ? `<div class="cel-f-pie">${pie}</div>` : ''}</section>`;
+                <p class="cel-f-num ${cifras.length > 3 ? 'cel-f-2' : ''}">${mal ? '<span class="cel-mas">+</span>' : ''}${segHtml(q, !on)}</p><p class="cel-f-txt">${mal ? 'de más, de' : 'te quedan de'} ${M} min</p>
+                <span class="cel-rayas" aria-hidden="true" style="${tirita(lim, usado)}"></span>${pie ? `<div class="cel-f-pie">${pie}</div>` : ''}</section>`;
         }).join('');
     }
     function sigue(c) {
@@ -132,24 +87,21 @@ export function crearCelAsesor(d) {
             if (x.libre && i > 1) continue;
             const cf = x.libre ? null : comidaDe(f), dia = i === 1 ? 'Mañana' : diaTxt(f, { weekday: 'long', day: 'numeric' });
             const chip = x.guardia ? '<span class="chip chip-warn">Guardia</span>' : (!x.libre && usual !== null && x.ini !== usual ? '<span class="chip chip-warn">Cambia tu horario</span>' : '');
-            L.push(fila(x.libre ? 'ph-moon-stars' : 'ph-calendar-dots', 'brand', Mayus(dia), x.libre ? esc(x.libre) : `${corta(x.ini)} a ${corta(x.fin)}${cf ? ` · comes ${corta(cf.ini)}` : ''}`, chip));
+            L.push(fila(x.libre ? 'ph-moon-stars' : 'ph-calendar-dots', 'brand', Mayus(dia), x.libre ? esc(x.libre) : `${corta(x.ini)} a ${corta(x.fin)}${cf ? `, comes ${corta(cf.ini)}` : ''}`, chip));
             visto = !x.libre;
         }
         return L.length ? `<section class="cel-caja"><h2 class="cel-h">Lo que sigue</h2><ul class="cel-sigue">${L.join('')}</ul></section>` : '';
     }
     function vistaAhora(m) {
-        const c = d.cuenta(), pl = m.plan ? punto((m.plan.a + m.plan.b) / 2, RR - 30) : null;
-        const calidad = d.prefs().mostrar.quality && c.usado.quality > 0 && c.activo !== 'quality', jor = renglonJornada(d.jornada(), { enPausa: !!c.activo });
+        const c = d.cuenta(), R = rayas(m), calidad = d.prefs().mostrar.quality && c.usado.quality > 0 && c.activo !== 'quality', deb = htmlDebe(d, m);
         return `<div class="cel-pila"><div>
-            <div class="cel-anillo" role="img" aria-label="${esc(m.dicho)}">${anillo(m)}
-                ${pl ? `<i class="ph-fill ph-fork-knife cel-pl-ico" style="left:${(pl[0] / 3.2).toFixed(1)}%;top:${((pl[1] - 12) / 2.46).toFixed(1)}%"></i>` : ''}
-                <div class="cel-centro"><p class="cel-est">${m.punto ? '<span class="dot dot-live"></span>' : (m.icono ? `<i class="${m.icono}"></i>` : '')}${esc(m.est)}</p><p class="cel-num">${m.num}</p><p class="cel-sub tnum">${m.sub}</p></div></div>
-            <div class="cel-puntas tnum">${[m.ini, m.fin].map(p => `<p>${p ? `<b>${p[0]}</b><span>${p[1]}</span>` : ''}</p>`).join('')}</div></div>
-            ${m.espera || !jor ? '' : `<p class="jor jor-${jor.tono} cel-jor">${htmlRenglon(jor)}</p>`}
-            ${m.msj ? `<p class="cel-msj"><i class="ph-fill ph-warning-circle"></i>${esc(m.msj)}</p>` : ''}
+            <div class="cel-anillo ${Date.now() < barre ? 'cel-barre' : ''}" role="img" aria-label="${esc(m.dicho)}" style="--k:var(--serie-${m.k || 'bath'})">${rueda(R)}
+                <div class="cel-centro"><p class="cel-est">${m.punto ? '<i class="pc-vivo"></i>' : (m.icono ? `<i class="${m.icono}"></i>` : '')}${esc(m.est)}</p><p class="cel-num ${ancho(m.num) ? 'cel-num-2' : ''}">${numero(m.num)}</p><p class="cel-sub tnum">${m.sub}</p></div></div>
+            <div class="cel-puntas tnum">${R.puntas.map(p => `<p>${p ? `<b>${p[0]}</b><span>${p[1]}</span>` : ''}</p>`).join('')}</div></div>
+            ${deb ? `<div class="cel-debe">${deb}</div>` : ''}
             ${m.k && pantalla.puede ? `<button type="button" class="cel-pil" data-a="pantalla" aria-pressed="${pantalla.quiere}"><i class="${pantalla.quiere ? 'ph-fill' : 'ph-bold'} ph-sun"></i>${pantalla.quiere ? 'La pantalla no se apaga' : 'Que no se apague la pantalla'}</button>` : ''}
             ${m.libre ? '' : `<div class="cel-fichas">${fichas(c, m.e !== 'neutro' && !m.fuera)}</div>`}
-            ${calidad ? `<section class="cel-caja cel-calidad"><span class="cel-ico" style="--k:var(--quality);--ks:var(--quality-soft)"><i class="ph-fill ph-headset"></i></span><b class="flex-1">Calidad</b><span class="tnum">${mmss(c.usado.quality)}</span></section>` : ''}
+            ${calidad ? `<section class="cel-caja cel-calidad"><span class="cel-ico" style="--k:var(--quality);--ks:var(--quality-soft)"><i class="ph-fill ph-headset"></i></span><b class="flex-1">Calidad</b><span class="cel-cal-n">${segHtml(c.usado.quality)}</span></section>` : ''}
             ${m.espera ? '' : sigue(c)}
             ${!m.espera && ofrecerInstalar() ? `<section class="cel-caja cel-instala"><span class="cel-ico" style="--k:var(--brand-text);--ks:var(--brand-soft)"><i class="ph-fill ph-device-mobile"></i></span><button type="button" class="min-w-0 flex-1 text-left" data-a="instalar"><b>Ponla en tu inicio</b><small>Se abre como app</small></button><button type="button" class="cel-boton" data-a="no-instalar" aria-label="No mostrar"><i class="ph-bold ph-x"></i></button></section>` : ''}
         </div>`;
@@ -165,13 +117,13 @@ export function crearCelAsesor(d) {
             return `<button type="button" class="cel-d" data-a="dia" data-dia="${k}" ${k > hoy ? 'disabled' : ''} aria-pressed="${k === dd.dia}" ${k === hoy ? 'data-hoy' : ''} aria-label="${esc(diaTxt(f, { weekday: 'long', day: 'numeric', month: 'long' }))}${x && sePaso(x, c.lim) ? ', te pasaste' : ''}"><small>${diaTxt(f, { weekday: 'short' }).slice(0, 3)}</small><b>${f.getDate()}</b>${pie}${x && sePaso(x, c.lim) ? '<u></u>' : ''}</button>`;
         }).join('');
         const { tot } = d.pausas(dd), listo = d.listos(), nDesc = dd.desc.filter(e => !e.salida).length, titulo = diaTxt(dd.fecha, { weekday: 'long', day: 'numeric', month: 'long' });
-        const dato = (cl, t, v) => `<div><p><span class="dot ${cl}"></span>${t}</p><b class="tnum">${v}</b></div>`, S = cuentaSemana({ dias, datos, ag: yo, lim: c.lim, tol: d.cfg().toleranciaEntrada ?? 5 });
+        const dato = (k, t, v, mal) => `<div class="${mal ? 'cel-mal' : ''}"><p><i class="rg-k rg-k-${k}"></i>${t}</p><b class="tnum">${v}</b></div>`, S = cuentaSemana({ dias, datos, ag: yo, lim: c.lim, tol: d.cfg().toleranciaEntrada ?? 5 });
         const sem = (v, de, t) => `<div><b class="tnum">${v}${de ? `<small> de ${de}</small>` : ''}</b><p>${t}</p></div>`;
         return `<div class="cel-pila">
             <div class="cel-tira" data-fijo>${tira}</div>
             <div class="cel-titulo"><h2>${dd.hoy ? 'Hoy' : Mayus(titulo)}</h2>
                 <label class="cel-boton" aria-label="Elegir otro día"><i class="ph-bold ph-calendar-blank"></i><input type="date" data-a="fecha" max="${hoy}" value="${dd.dia}"></label></div>
-            <section class="cel-caja cel-totales" ${tot.quality ? 'data-cuatro' : ''}>${dato('s-bath', 'Baño', mmss(tot.bath))}${dato('s-food', 'Comida', mmss(tot.food))}${tot.quality ? dato('s-quality', 'Calidad', mmss(tot.quality)) : ''}${dato('cel-raya-p', 'Desconexiones', nDesc)}</section>
+            <section class="cel-caja cel-totales" ${tot.quality ? 'data-cuatro' : ''}>${dato('bath', 'Baño', mmss(tot.bath), tot.bath > c.lim.bath)}${dato('food', 'Comida', mmss(tot.food), tot.food > c.lim.food)}${tot.quality ? dato('quality', 'Calidad', mmss(tot.quality)) : ''}${dato('fuera', 'Desconexiones', nDesc)}</section>
             ${listo ? linea(dd) : '<div class="empty"><span class="spinner spinner-lg"></span></div>'}
             <section class="cel-caja"><h2 class="cel-h">Tu semana</h2><div class="cel-sem">${sem(S.bien, S.conDatos, 'días sin pasarte')}${sem(S.conHora ? S.aTiempo : '—', S.conHora, 'entradas a tiempo')}${sem(S.desc, 0, S.desc === 1 ? 'desconexión' : 'desconexiones')}</div></section>
         </div>`;
@@ -218,20 +170,27 @@ export function crearCelAsesor(d) {
     // ---------- Armado ----------
     function pintar() {
         if (!raiz || raiz.hidden || !d.yo()) return;
-        const m = modelo(), c = d.cuenta(), ext = d.ext();
+        const m = ahoraDe(d, desde), c = d.cuenta(), ext = d.ext(), nuevo = m.espera ? 'espera' : (m.k || (m.cumplio ? 'cumplio' : 'no')), llega = estado === 'espera' && nuevo !== 'espera', cambia = !llega && estado !== null && estado !== nuevo;
         // Cabecera
-        const nom = d.nombre(d.yo()), sub = ext.nivel === 'none' ? Mayus(diaTxt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })) : ext.txt, tono = { ok: 'ok', warn: 'warn', bad: 'danger', none: '' }[ext.nivel];
-        morph($('.cel-yo'), `<button type="button" class="cel-yo" data-a="ajustes"><span class="avatar">${esc(iniciales(nom))}</span><span class="min-w-0"><b>${esc(nom)}</b><small ${tono ? `style="color:var(--${tono})"` : ''}>${tono ? `<span class="dot ${tono === 'ok' ? 'dot-live' : ''}"></span>` : ''}${esc(sub)}</small></span></button>`);
+        const nom = d.nombre(d.yo()), nivel = ext.nivel === 'ok' || tocaExt(m) ? ext.nivel : 'none', sub = nivel === 'none' ? Mayus(diaTxt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })) : ext.txt;
+        morph($('.cel-yo'), `<button type="button" class="cel-yo" data-a="ajustes"><span class="avatar">${esc(iniciales(nom))}</span><span class="min-w-0"><b>${esc(nom)}</b><small data-n="${nivel}">${nivel === 'none' ? '' : '<i></i>'}${esc(sub)}</small></span></button>`);
         const bz = $('[data-a="avisos"]'), on = d.avisos.on; if (bz.getAttribute('aria-pressed') !== String(on)) { bz.setAttribute('aria-pressed', on); bz.firstElementChild.className = on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'; }
-        // Color de fondo según el estado, y la cuenta en la barra aunque estés en otra sección
+        // En "Ahora" toda la pantalla toma el color de lo que haces, y también la barra de la hora del teléfono. En la barra de abajo va la cuenta aunque estés en otra sección
         if (raiz.dataset.e !== m.e) raiz.dataset.e = m.e;
-        colorBarra(m.e === 'neutro' ? '--text-3' : '--' + m.e, pane === 'ahora' ? .23 : .1);
+        const H = document.documentElement, campo = pane === 'ahora' ? m.e : '';
+        if ((H.dataset.cel || '') !== campo) { const de = getComputedStyle(H).getPropertyValue('--bg'); if (campo) H.dataset.cel = campo; else delete H.dataset.cel; if (cambia && !quieto()) abrirColor(de); }
+        colorBarra(); if ((cambia || llega || estado === null) && !quieto()) barre = Date.now() + 1000;
         nav.texto('ahora', c.activo ? (c.resta === null ? mmss(c.corre) : `${c.resta <= 0 ? '+' : ''}${mmss(Math.abs(c.resta))}`) : 'Ahora', c.activo ? m.e : '');
         if (c.activo && pantalla.quiere) pantalla.pedir(); else pantalla.soltar();
         const cont = $(`[data-p="${pane}"]`); if (!cont.firstElementChild) cont.innerHTML = '<div></div>';
         morph(cont.firstElementChild, pane === 'ahora' ? vistaAhora(m) : (pane === 'dia' ? vistaDia() : vistaEquipo()));
-        // Al cambiar de estado, el anillo da un golpecito
-        const nuevo = m.k || 'no'; if (estado !== null && estado !== nuevo && pane === 'ahora' && !quieto()) $('.cel-centro')?.animate([{ transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.34,1.4,.5,1)' }); estado = nuevo;
+        // Al cambiar de estado, el número entra de golpe
+        if (cambia && pane === 'ahora' && !quieto()) $('.cel-centro')?.animate([{ transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.34,1.4,.5,1)' }); estado = nuevo;
+    }
+    /** El color nuevo se abre en círculo desde el número, encima del anterior */
+    function abrirColor(de) {
+        const f = $('.cel-fondo'), b = $('.cel-num')?.getBoundingClientRect(), y = Math.round(b ? b.top + b.height / 2 : 230); f.innerHTML = '<i></i><i></i>'; f.firstChild.style.background = de;
+        f.lastChild.animate([{ clipPath: `circle(0 at 50% ${y}px)` }, { clipPath: `circle(${Math.round(innerHeight * 1.15)}px at 50% ${y}px)` }], { duration: 850, easing: 'cubic-bezier(.3,0,.15,1)' }).onfinish = () => { f.innerHTML = ''; };
     }
     function ir(p, sinGesto) {
         if (!PANES.includes(p)) return;
@@ -279,7 +238,7 @@ export function crearCelAsesor(d) {
     }
     function acomodar() {
         const cel = esCel(); if (cel && !raiz) armar(); if (!raiz) return;
-        raiz.hidden = !cel; nav.ver(cel); extras.forEach(e => { e.style.display = cel ? '' : 'none'; }); document.documentElement.classList.toggle('cel-listo', cel); if (!cel) pantalla.soltar(); pintar();
+        raiz.hidden = !cel; nav.ver(cel); extras.forEach(e => { e.style.display = cel ? '' : 'none'; }); document.documentElement.classList.toggle('cel-listo', cel); if (!cel) { pantalla.soltar(); delete document.documentElement.dataset.cel; } pintar();
     }
     let ya = false;
     return {

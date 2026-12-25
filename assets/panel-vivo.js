@@ -42,6 +42,7 @@ if (!customElements.get('num-vivo')) customElements.define('num-vivo', NumVivo);
 // ---------- Actualizar sin redibujar ----------
 const OPC = {
     onBeforeElUpdated(de, a) {
+        if (de.hasAttribute('data-suyo')) return false; // lo dibuja otra pieza (la regla del turno)
         if (de.hasAttribute('data-fx-t')) { a.setAttribute('data-fx-t', ''); a.setAttribute('style', de.getAttribute('style') || ''); }
         return true;
     },

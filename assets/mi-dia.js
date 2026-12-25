@@ -17,7 +17,7 @@ export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ahora = Date.now(
         nota: tarde ? (tarde.min > tarde.tol ? `${durTxt(tarde.min)} tarde` : 'A tiempo') : '' });
     regs.forEach(r => {
         const cat = catDe(r), fin = r.fin || r.fechaObj.getTime();
-        if (r.tipo_evento === 'PAUSA_NO_PERMITIDA') { L.push({ ms: fin, t: 'otro', k: 'sinturno', ini: fin, fin, tit: 'Pausa sin turno', hora: hhmm(fin), chip: `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>`, nota: cat ? `Ya no había lugar para ${meta[cat].label.toLowerCase()}` : '' }); return; }
+        if (r.tipo_evento === 'PAUSA_NO_PERMITIDA') { L.push({ ms: fin, t: 'otro', k: 'sinturno', ini: fin, fin, tit: 'Pausa sin turno', hora: hhmm(fin), chip: `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>`, nota: cat ? `Ya no había lugar ${{ bath: 'en el baño', food: 'para comer', quality: 'en calidad' }[cat]}` : '' }); return; }
         if (!cat || r.pausa_sigue) return;
         const ini = r.inicio || fin - r.duracion_segundos * 1000;
         L.push({ ms: ini, t: 'pausa', k: cat, ini, fin, tit: meta[cat].label, hora: `${hhmm(ini)} – ${hhmm(fin)}`, chip: `<span class="chip ${meta[cat].chip}"><i class="ph-fill ${meta[cat].icon}"></i> ${meta[cat].label}</span>`, dur: mmss(r.duracion_segundos),
