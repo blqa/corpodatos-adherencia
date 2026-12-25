@@ -202,7 +202,7 @@
     // ---------- Páginas de supervisor (y cualquier otra) ----------
     function paginaGeneral() {
         // Las secciones entran cuando ya se ve la página (en las de supervisor, al confirmar la sesión)
-        function entrada() { entrar($$('.page-inner > *').slice(0, 14)); }
+        function entrada() { if (!root.classList.contains('pn')) entrar($$('.page-inner > *').slice(0, 14)); }
         if (document.body.classList.contains('auth-pending')) {
             var ma = new MutationObserver(function () {
                 if (document.body.classList.contains('auth-pending')) return;
@@ -212,6 +212,7 @@
             });
             ma.observe(document.body, { attributes: true, attributeFilter: ['class'] });
         } else entrada();
+        transiciones();
         $$('.kpi-value').forEach(rebote);
         // KPIs que aparecen después
         var t0 = Date.now();

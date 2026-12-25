@@ -1,196 +1,138 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="ag pn" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
     <title>Personal · Adherencia</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224i"></script>
-    <script>document.documentElement.classList.add("dark", "super");</script>
+    <script src="../assets/theme.js?v=20261225a"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261224i" media="(max-width: 767px)">
-    <script src="../assets/fx.js?v=20261224i" defer></script>
-    <style>.auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }</style>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225a">
+    <script src="../assets/fx.js?v=20261225a" defer></script>
 </head>
 <body class="auth-pending">
 
-    <!-- Notificaciones -->
-    <div id="toast" class="toast hidden">
+    <!-- Avisos -->
+    <div id="toast" class="toast hidden" role="status">
         <div id="toast-icon"></div>
         <p class="flex-1" id="toast-text"></p>
     </div>
 
     <div class="app-shell">
-        <!-- SIDEBAR -->
+        <!-- MENÚ -->
         <aside class="sidebar">
-            <div class="sidebar-brand">
-                <div class="logo"><i class="ph-bold ph-timer text-lg"></i></div>
-                <div class="leading-tight"><p class="font-semibold text-1 text-[15px]">Adherencia</p><p class="text-[12px] subtle">Supervisor · Luis Ortiz</p></div>
-            </div>
-            <nav class="nav-section flex-1 flex flex-col gap-1">
-                <p class="eyebrow px-3 mb-1.5">Operación</p>
-                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i> Monitor en vivo</a>
-                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i> Resumen diario</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Administración</p>
-                <a href="agentes.html" class="nav-item active"><i class="ph-bold ph-users"></i> Personal</a>
-                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i> Auditoría</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Equipo</p>
-                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i> Documento OMT</a>
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i>Resumen diario</a>
+                <a href="agentes.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-users"></i>Personal<span class="nav-marca"></span></a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
             </nav>
-            <div class="p-3 border-t divider flex flex-col gap-1">
-                <button onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button>
             </div>
         </aside>
 
         <main class="flex-1 flex flex-col min-w-0">
 
-            <!-- VISTA 1: LISTADO -->
-            <div id="view-list" class="flex-1 flex flex-col min-h-0 fade-in">
+            <!-- LISTADO -->
+            <div id="view-list" class="pn-vista">
                 <header class="topbar">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <button type="button" class="btn btn-ghost btn-icon btn-sm btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
-                        <div class="min-w-0">
-                            <h1 class="text-[17px] font-semibold text-1 leading-tight">Personal</h1>
-                            <p class="text-[12.5px] subtle">Horarios y límites de tus asesores</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="App.UI.mostrarFormularioNuevo()" class="btn btn-primary btn-sm"><i class="ph-bold ph-plus"></i> Nuevo asesor</button>
+                    <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                    <div class="pn-tit"><h1>Personal</h1><p><span id="count-total">0</span> asesores, con su horario y sus límites</p></div>
+                    <div class="pn-cab-d">
+                        <button onclick="App.UI.mostrarFormularioNuevo()" class="btn btn-primary"><i class="ph-bold ph-plus"></i> Nuevo<span class="hidden sm:inline -ml-1"> asesor</span></button>
                     </div>
                 </header>
-
                 <div class="page">
                     <div class="page-inner">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                            <div class="field w-full sm:max-w-sm">
-                                <i class="ph-bold ph-magnifying-glass"></i>
-                                <input type="text" id="search-input" onkeyup="App.Logic.filtrarTabla()" placeholder="Buscar por nombre o ID" class="input">
-                            </div>
-                            <p class="text-[13px] muted"><span id="count-total" class="font-semibold text-1 tnum">0</span> asesores</p>
-                        </div>
-
-                        <div class="card overflow-hidden">
-                            <div class="overflow-x-auto">
-                                <table class="table min-w-[760px]">
-                                    <thead>
-                                        <tr><th>Asesor</th><th>ID</th><th>Turno</th><th>Descanso</th><th class="!text-right"></th></tr>
-                                    </thead>
-                                    <tbody id="tabla-asesores">
-                                        <tr><td colspan="5" class="empty"><span class="spinner spinner-lg"></span></td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <label class="field pn-busca"><i class="ph-bold ph-magnifying-glass"></i><input type="search" id="search-input" oninput="App.Logic.filtrarTabla()" placeholder="Nombre o ID" aria-label="Buscar por nombre o ID" class="input"></label>
+                        <!-- Una rayita por hora, de las 7 a las 22 -->
+                        <div class="pe" id="tabla-asesores"><p class="empty"><span class="spinner"></span></p></div>
                     </div>
                 </div>
             </div>
 
-            <!-- VISTA 2: FORMULARIO -->
-            <div id="view-form" class="flex-1 flex flex-col min-h-0 hidden fade-in">
+            <!-- FORMULARIO -->
+            <div id="view-form" class="pn-vista hidden">
                 <header class="topbar">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <button type="button" class="btn btn-ghost btn-icon btn-sm btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
-                        <button onclick="App.UI.volverListado()" class="btn btn-ghost btn-icon btn-sm" title="Volver"><i class="ph-bold ph-arrow-left"></i></button>
-                        <div class="min-w-0">
-                            <h2 class="text-[17px] font-semibold text-1 leading-tight truncate" id="form-title">Editar perfil</h2>
-                            <p class="text-[12.5px] subtle" id="form-subtitle">Los cambios se aplican al guardar</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="App.UI.volverListado()" class="btn btn-secondary btn-sm hidden sm:inline-flex">Cancelar</button>
-                        <button onclick="App.Logic.guardarAsesor()" id="btn-save" class="btn btn-primary btn-sm"><i class="ph-bold ph-floppy-disk"></i> Guardar</button>
+                    <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                    <button onclick="App.UI.volverListado()" class="pc-ib" title="Volver" aria-label="Volver"><i class="ph-bold ph-arrow-left"></i></button>
+                    <div class="pn-tit"><h1 id="form-title">Editar perfil</h1><p id="form-subtitle">Los cambios se aplican al guardar</p></div>
+                    <div class="pn-cab-d">
+                        <button onclick="App.UI.volverListado()" class="btn btn-ghost hidden sm:inline-flex">Cancelar</button>
+                        <button onclick="App.Logic.guardarAsesor()" id="btn-save" class="btn btn-primary">Guardar</button>
                     </div>
                 </header>
-
                 <div class="page">
-                    <div class="max-w-4xl mx-auto flex flex-col gap-5">
+                    <div class="page-inner fo">
                         <input type="hidden" id="f-is-new" value="false">
 
-                        <!-- Identidad -->
-                        <section class="card">
-                            <div class="card-header"><div class="flex items-center gap-2.5"><div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-identification-card"></i></div><h3 class="h-card">Identidad</h3></div></div>
-                            <div class="card-pad grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="label">ID (con el que entra)</label>
-                                    <input type="text" id="f-id" class="input tnum font-semibold" placeholder="Ej. 17884">
-                                </div>
-                                <div class="md:col-span-2">
-                                    <label class="label">Nombre completo (como sale en telefonía)</label>
-                                    <input type="text" id="f-nombre" class="input uppercase" placeholder="Ej. TORRES AVILA ALEJANDRA">
-                                </div>
-                                <div class="md:col-span-3">
-                                    <label class="label">Nombre corto (el que se muestra en pantalla)</label>
-                                    <input type="text" id="f-nombre-corto" class="input" placeholder="Ej. Alejandra Torres">
-                                </div>
+                        <section class="pn-sec fo-quien">
+                            <h2>Quién es</h2>
+                            <div class="fo-g">
+                                <label class="fo-id"><span class="label">ID con el que entra</span><input type="text" id="f-id" class="input tnum" autocomplete="off"></label>
+                                <label class="fo-corto"><span class="label">Nombre corto, el que se ve en pantalla</span><input type="text" id="f-nombre-corto" class="input" placeholder="Nombre y apellido" autocomplete="off"></label>
+                                <label class="fo-todo"><span class="label">Nombre completo, como sale en telefonía</span><input type="text" id="f-nombre" class="input uppercase" placeholder="APELLIDOS Y NOMBRE" autocomplete="off"></label>
                             </div>
                         </section>
 
-                        <!-- Horarios -->
-                        <section class="card">
-                            <div class="card-header"><div class="flex items-center gap-2.5"><div class="icon-tile soft-ok c-ok !w-8 !h-8 !text-base"><i class="ph-bold ph-calendar-blank"></i></div><h3 class="h-card">Jornada y horarios</h3></div></div>
-                            <div class="card-pad">
-                                <div class="mb-4 md:w-1/3">
-                                    <label class="label">Nombre del turno</label>
-                                    <input type="text" id="f-turno" class="input" placeholder="Ej. 07:00 a 15:00">
-                                </div>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5" id="f-grid-horarios"></div>
-                                <p class="hint">Desmarca el día de descanso.</p>
+                        <section class="pn-sec fo-semana">
+                            <h2>Su semana</h2>
+                            <p class="pn-nota">Quítale la palomita al día que descansa. Si el ROL trae otro turno, manda el ROL.</p>
+                            <div id="f-grid-horarios"></div>
+                            <label class="block mt-4"><span class="label">Nombre del turno</span><input type="text" id="f-turno" class="input" placeholder="07:00 a 15:00"></label>
+                        </section>
+
+                        <section class="pn-sec fo-lim">
+                            <h2>Su tiempo al día</h2>
+                            <p class="pn-nota">En minutos. Vacío: usa el límite de todos.</p>
+                            <div class="fo-tres">
+                                <label><span class="label"><i class="rg-k rg-k-bath"></i>Baño</span><input type="number" id="f-l-bano" class="input tnum" placeholder="Global" min="0"></label>
+                                <label><span class="label"><i class="rg-k rg-k-food"></i>Comida</span><input type="number" id="f-l-comida" class="input tnum" placeholder="Global" min="0"></label>
+                                <label><span class="label"><i class="rg-k rg-k-quality"></i>Calidad</span><input type="number" id="f-l-calidad" class="input tnum" placeholder="Global" min="0"></label>
+                            </div>
+                            <h3>Lo que lleva hoy</h3>
+                            <p class="pn-nota">En minutos y segundos, para corregirlo.</p>
+                            <div class="fo-tres">
+                                <label><span class="label"><i class="rg-k rg-k-bath"></i>Baño</span><input type="text" id="f-c-bano" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
+                                <label><span class="label"><i class="rg-k rg-k-food"></i>Comida</span><input type="text" id="f-c-comida" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
+                                <label><span class="label"><i class="rg-k rg-k-quality"></i>Calidad</span><input type="text" id="f-c-calidad" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
                             </div>
                         </section>
 
-                        <!-- Límites y consumo -->
-                        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                            <div class="card">
-                                <div class="card-header"><div class="flex items-center gap-2.5"><div class="icon-tile soft-warn c-warn !w-8 !h-8 !text-base"><i class="ph-bold ph-timer"></i></div><div><h3 class="h-card leading-tight">Límites personalizados</h3><p class="text-[12px] subtle">Vacío = usa el límite global</p></div></div></div>
-                                <div class="card-pad grid grid-cols-3 gap-3">
-                                    <div><label class="label">Baño (min)</label><input type="number" id="f-l-bano" class="input tnum" placeholder="Global"></div>
-                                    <div><label class="label">Comida (min)</label><input type="number" id="f-l-comida" class="input tnum" placeholder="Global"></div>
-                                    <div><label class="label">Calidad (min)</label><input type="number" id="f-l-calidad" class="input tnum" placeholder="Global"></div>
-                                </div>
-                            </div>
-                            <div class="card">
-                                <div class="card-header"><div class="flex items-center gap-2.5"><div class="icon-tile soft-bath c-bath !w-8 !h-8 !text-base"><i class="ph-bold ph-pencil-simple-line"></i></div><div><h3 class="h-card leading-tight">Ajuste manual de hoy</h3><p class="text-[12px] subtle">Formato MM:SS, para correcciones</p></div></div></div>
-                                <div class="card-pad grid grid-cols-3 gap-3">
-                                    <div><label class="label flex items-center gap-1.5"><span class="dot bg-bath"></span>Baño</label><input type="text" id="f-c-bano" class="input tnum text-center font-semibold input-time" placeholder="00:00"></div>
-                                    <div><label class="label flex items-center gap-1.5"><span class="dot bg-food"></span>Comida</label><input type="text" id="f-c-comida" class="input tnum text-center font-semibold input-time" placeholder="00:00"></div>
-                                    <div><label class="label flex items-center gap-1.5"><span class="dot bg-quality"></span>Calidad</label><input type="text" id="f-c-calidad" class="input tnum text-center font-semibold input-time" placeholder="00:00"></div>
-                                </div>
-                            </div>
+                        <section id="danger-zone" class="pn-sec fo-borra">
+                            <div><h2>Eliminar asesor</h2><p class="pn-nota">Le quita el acceso al sistema. Su historial de pausas se conserva.</p></div>
+                            <button type="button" onclick="App.Logic.eliminarAsesor()" class="btn btn-danger">Eliminar</button>
                         </section>
-
-                        <!-- Eliminar -->
-                        <div id="danger-zone" class="card p-5 flex flex-col md:flex-row justify-between md:items-center gap-4" style="border-color: var(--danger-border)">
-                            <div>
-                                <h4 class="font-semibold c-danger">Eliminar asesor</h4>
-                                <p class="text-[13px] muted mt-0.5">Le quita el acceso al sistema. Su historial de pausas se conserva.</p>
-                            </div>
-                            <button type="button" onclick="App.Logic.eliminarAsesor()" class="btn btn-danger shrink-0"><i class="ph-bold ph-trash"></i> Eliminar</button>
-                        </div>
-                        <div class="h-6"></div>
                     </div>
                 </div>
             </div>
         </main>
     </div>
 
-    <!-- Navegación móvil -->
-    <nav class="mobile-nav">
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
         <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
         <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
-        <a href="agentes.html" class="active"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="agentes.html" class="active" aria-current="page"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
     </nav>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, getDoc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -238,32 +180,33 @@
             },
             toast: (msg, type = 'success') => {
                 const toast = document.getElementById('toast');
-                document.getElementById('toast-icon').innerHTML = type === 'error' ? '<i class="ph-fill ph-warning-circle"></i>' : '<i class="ph-fill ph-check-circle text-emerald-400"></i>';
+                document.getElementById('toast-icon').innerHTML = `<i class="ph-fill ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}"></i>`;
                 toast.className = `toast ${type === 'error' ? 'toast-error' : ''} fade-in`;
                 document.getElementById('toast-text').textContent = msg;
                 setTimeout(() => toast.classList.add('hidden'), 4000);
             },
             fechaHoyNormal: () => new Date().toLocaleDateString(),
             esHoy: (f) => { const d = new Date(); const iso = new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; return f === d.toLocaleDateString() || f === iso; },
-            iniciales: (txt) => (txt || '').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?',
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
         };
 
         App.UI = {
             generarGridHorarios: () => {
-                document.getElementById('f-grid-horarios').innerHTML = App.config.diasSemana.map(dia => `
-                    <div class="flex items-center justify-between gap-3 surface-2 border divider rounded-xl px-3 py-2">
-                        <label class="flex items-center gap-2.5 cursor-pointer w-[104px] shrink-0">
-                            <input type="checkbox" id="f-dia-${dia}-activo" class="checkbox">
-                            <span class="text-sm font-medium text-1">${NOMBRE_DIA[dia]}</span>
-                        </label>
-                        <div class="flex items-center gap-1.5 flex-1 min-w-0 justify-end">
-                            <input type="time" id="f-dia-${dia}-in" class="input !h-8 !px-2 !text-[13px] tnum min-w-0 max-w-[118px]">
-                            <span class="subtle">–</span>
-                            <input type="time" id="f-dia-${dia}-out" class="input !h-8 !px-2 !text-[13px] tnum min-w-0 max-w-[118px]">
-                        </div>
+                const cont = document.getElementById('f-grid-horarios');
+                cont.innerHTML = App.config.diasSemana.map(dia => `
+                    <div class="fo-d" data-dia="${dia}">
+                        <label><input type="checkbox" id="f-dia-${dia}-activo" class="checkbox"><b>${NOMBRE_DIA[dia]}</b></label>
+                        <span class="sem"></span>
+                        <span class="fo-h"><input type="time" id="f-dia-${dia}-in" class="input tnum" aria-label="${NOMBRE_DIA[dia]}: entrada"><span>a</span><input type="time" id="f-dia-${dia}-out" class="input tnum" aria-label="${NOMBRE_DIA[dia]}: salida"></span>
                     </div>`).join('');
+                cont.addEventListener('input', App.UI.pintarSemana); cont.addEventListener('change', App.UI.pintarSemana);
             },
+            // Una rayita por hora, de las 7 a las 22: las negras son las que trabaja
+            rayitas: (h) => { const m = (t) => { const [a, b] = String(t || '').split(':'); return a === '' || isNaN(a) ? null : +a + (+b || 0) / 60; }, e = m(h?.entrada), s = m(h?.salida), si = !!h?.activo && e !== null; return Array.from({ length: 15 }, (_, i) => `<i${si && i + 7.5 > e && i + 7.5 < (s !== null && s > e ? s : e + 8) ? ' class="w"' : ''}></i>`).join(''); },
+            pintarSemana: () => document.querySelectorAll('.fo-d').forEach(f => {
+                const v = (k) => document.getElementById(`f-dia-${f.dataset.dia}-${k}`), activo = v('activo').checked;
+                f.classList.toggle('fo-libre', !activo); f.querySelector('.sem').innerHTML = App.UI.rayitas({ activo, entrada: v('in').value, salida: v('out').value });
+            }),
             mostrarFormularioNuevo: () => {
                 App.state.editandoId = null;
                 document.getElementById('f-is-new').value = "true";
@@ -284,6 +227,7 @@
                     document.getElementById(`f-dia-${d}-out`).value = "17:00";
                 });
 
+                App.UI.pintarSemana();
                 document.getElementById('f-id').readOnly = false;
                 document.getElementById('view-list').classList.add('hidden');
                 document.getElementById('view-form').classList.remove('hidden');
@@ -295,8 +239,8 @@
                 const ses = App.state.sesiones[id] || { tiemposAcumulados: {} };
                 if (!ag) return;
 
-                document.getElementById('form-title').innerText = ag.nombreCorto || ag.nombre;
-                document.getElementById('form-subtitle').innerText = `ID ${ag.id} · los cambios se aplican al guardar`;
+                document.getElementById('form-title').innerText = ag.nombreCorto || ag.nombre || 'Sin nombre';
+                document.getElementById('form-subtitle').innerText = `ID ${ag.id}, los cambios se aplican al guardar`;
                 document.getElementById('danger-zone').classList.remove('hidden');
 
                 const idInput = document.getElementById('f-id');
@@ -322,6 +266,7 @@
                     document.getElementById(`f-dia-${d}-in`).value = h.entrada;
                     document.getElementById(`f-dia-${d}-out`).value = h.salida;
                 });
+                App.UI.pintarSemana();
 
                 document.getElementById('view-list').classList.add('hidden');
                 document.getElementById('view-form').classList.remove('hidden');
@@ -337,23 +282,12 @@
                     .filter(ag => !search || (ag.nombre || '').toLowerCase().includes(search) || (ag.nombreCorto || '').toLowerCase().includes(search) || ag.id.toLowerCase().includes(search))
                     .sort((a, b) => (a.nombreCorto || a.nombre || '').localeCompare(b.nombreCorto || b.nombre || ''));
 
-                tbody.innerHTML = lista.map(ag => {
-                    const nombre = ag.nombreCorto || ag.nombre || 'Sin nombre';
-                    const descanso = App.config.diasSemana.filter(d => ag.horarios?.[d] && !ag.horarios[d].activo).map(d => NOMBRE_DIA[d]).join(', ');
-                    return `
-                        <tr class="row-click" onclick="App.UI.cargarAsesor('${ag.id}')">
-                            <td>
-                                <div class="flex items-center gap-3">
-                                    <div class="avatar">${Utils.esc(Utils.iniciales(nombre))}</div>
-                                    <div class="min-w-0"><p class="font-medium text-1 leading-tight">${Utils.esc(nombre)}</p><p class="text-[12px] subtle truncate max-w-[260px]">${Utils.esc(ag.nombre || '')}</p></div>
-                                </div>
-                            </td>
-                            <td class="tnum font-medium">${Utils.esc(ag.id)}</td>
-                            <td>${ag.horarios?.turno ? `<span class="chip chip-neutral tnum">${Utils.esc(ag.horarios.turno)}</span>` : '<span class="subtle">Sin turno</span>'}</td>
-                            <td class="muted">${descanso || '<span class="subtle">—</span>'}</td>
-                            <td class="!text-right"><span class="btn btn-ghost btn-sm"><i class="ph-bold ph-pencil-simple"></i> Editar</span></td>
-                        </tr>`;
-                }).join('') || `<tr><td colspan="5" class="empty"><i class="ph ph-magnifying-glass"></i>No se encontraron asesores.</td></tr>`;
+                const D = App.config.diasSemana, hoy = D[(new Date().getDay() + 6) % 7], corta = (t) => String(t || '').replace(/^0/, '').replace(/:00$/, '');
+                tbody.innerHTML = lista.length ? `<div class="pe-f pe-t" aria-hidden="true"><span></span><span></span>${D.map(d => `<span class="${d === hoy ? 'pe-hoy' : ''}">${NOMBRE_DIA[d].slice(0, 3).toLowerCase()}</span>`).join('')}<span class="pe-lim">Baño</span><span class="pe-lim">Comida</span></div>` + lista.map(ag => {
+                    const nombre = ag.nombreCorto || ag.nombre || 'Sin nombre', H = ag.horarios || {}, lim = (k) => ag.limites?.[k] ? `<b>${ag.limites[k]} min</b>` : 'global';
+                    const dia = (d) => { const h = H[d], si = !!h?.activo; return `<span class="pe-d ${si ? '' : 'pe-libre'} ${d === hoy ? 'pe-hoy' : ''}" data-d="${d === 'miercoles' ? 'mi' : d[0]}"><span class="sem">${App.UI.rayitas(h)}</span><small>${si ? `${corta(h.entrada)} a ${corta(h.salida)}` : (h ? 'libre' : '')}</small></span>`; };
+                    return `<button type="button" class="pe-f" data-id="${Utils.esc(ag.id)}" onclick="App.UI.cargarAsesor('${Utils.esc(ag.id)}')"><span class="pe-n"><b>${Utils.esc(nombre)}</b><small>${Utils.esc(ag.nombre || '')}</small></span><span class="pe-id">${Utils.esc(ag.id)}</span>${D.map(dia).join('')}<span class="pe-lim">${lim('bano')}</span><span class="pe-lim">${lim('comida')}</span></button>`;
+                }).join('') : '<p class="empty">No se encontraron asesores.</p>';
                 document.getElementById('count-total').innerText = lista.length;
             }
         };
@@ -368,7 +302,7 @@
                 if (isNew && App.state.operadores[id]) { Utils.toast("Ya existe un asesor con ese ID.", "error"); return; }
 
                 const btn = document.getElementById('btn-save');
-                btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Guardando…';
+                btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
 
                 const nombre = document.getElementById('f-nombre').value.trim().toUpperCase();
                 const nombreCorto = document.getElementById('f-nombre-corto').value.trim();
@@ -416,7 +350,7 @@
                     Utils.toast("Error al guardar los datos.", "error");
                     console.error(error);
                 } finally {
-                    btn.disabled = false; btn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Guardar';
+                    btn.disabled = false; btn.textContent = 'Guardar';
                 }
             },
             eliminarAsesor: async () => {

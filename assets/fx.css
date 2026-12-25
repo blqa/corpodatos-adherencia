@@ -191,8 +191,6 @@ html.fx-vt-cards::view-transition-group(*) { animation-duration: .5s; animation-
 @keyframes fxLlega { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 html.fx-off::view-transition-group(*), html.fx-off::view-transition-old(*), html.fx-off::view-transition-new(*) { animation: none !important; }
 
-html.super .toast.toast-error { background: #3b0f1f; border-color: var(--danger); }
-html.super .toast.toast-error > div:first-child { color: var(--danger); }
 
 /* ---------- Documento OMT ---------- */
 #menu.fx-con-marca { position: relative; }

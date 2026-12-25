@@ -2,10 +2,10 @@
 // Monitor del supervisor: cálculos y dibujo (lo usa super/dash.html)
 //  - <num-vivo>: número o cronómetro que rueda al cambiar
 //  - pintarLista: actualiza solo lo que cambió y mueve las tarjetas con animación
-//  - turnos, alertas, desconexiones y línea del día (esto último también en la página del asesor)
+//  - alertas y desconexiones (esto último también en la página del asesor)
 // Si no cargan las librerías de animación todo se ve igual, solo que sin rodar.
 // =====================================================================
-import { horarioDe } from "./horarios.js?v=20261224i";
+import { horarioDe } from "./horarios.js?v=20261225a";
 export const pad = (n) => String(n).padStart(2, '0');
 export const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 export const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -107,62 +107,24 @@ export function cuentas(ag, ses, cfg, ahora = Date.now()) {
 /** Horario de hoy según el ROL (o el de Personal si el ROL no trae la fecha). null si descansa. */
 export function horarioHoy(ag) { const h = horarioDe(ag, new Date()); return h && h.entrada ? h : null; }
 
-// ---------- Turnos: quién está fuera y cuándo se libera el lugar ----------
-const MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' };
-export function htmlTurno(key, meta, gente, cfg) {
-    const t = cfg.turnos, max = t.activo === false ? 0 : (t[MAXK[key]] || 0);
-    const fila = (p) => {
-        const mal = p.c.resta !== null && p.c.resta <= 0;
-        const poco = !mal && p.c.resta !== null && p.c.resta <= 120;
-        const pct = p.c.lim[key] ? Math.min(100, p.c.usado[key] / p.c.lim[key] * 100) : 0;
-        const tono = mal ? 'c-danger' : (poco ? 'c-warn' : 'text-1');
-        return `<button class="turno-fila" onclick="App.UI.irA('${esc(p.id)}')" title="Ver su tarjeta">
-            <span class="min-w-0 flex-1 text-left">
-                <span class="block text-[13.5px] font-semibold text-1 truncate leading-tight">${esc(p.nombre)}</span>
-                <span class="block text-[12px] subtle tnum truncate">${p.c.resta === null ? `desde las ${hhmm(p.desde)}` : (mal ? `debía volver ${hhmm(p.c.vuelve)}` : `vuelve ${hhmm(p.c.vuelve)}`)}</span>
-            </span>
-            <span class="tnum text-[17px] font-bold ${tono}">${mal ? '+' : ''}<num-vivo s="${p.c.resta === null ? p.c.corre : Math.abs(p.c.resta)}"></num-vivo></span>
-            ${p.c.lim[key] ? `<span class="turno-barra"><i class="${mal ? 'bg-danger' : (poco ? 'bg-warn' : meta.bg)}" style="width:${pct.toFixed(1)}%"></i></span>` : ''}
-        </button>`;
-    };
-    // Igual que la extensión: a quien le queda el margen o menos de comida ya no ocupa lugar
-    const ocupan = key === 'food' ? gente.filter(p => p.c.resta > t.margenComida * 60) : gente;
-    const lleno = max && ocupan.length >= max, libres = Math.max(0, max - ocupan.length);
-    let nota = '';
-    if (lleno && key === 'food') nota = `El siguiente puede salir a las ${hhmm(Date.now() + (Math.min(...ocupan.map(p => p.c.resta)) - t.margenComida * 60) * 1000)}`;
-    else if (lleno) nota = 'Lleno: hay que esperar a que regrese alguien';
-    else if (max && ocupan.length < gente.length) nota = 'Ya puede salir el siguiente';
-    return `<div class="turno">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="flex items-center gap-2 text-[13px] font-semibold text-1"><i class="ph-fill ${meta.icon} ${meta.c} text-[16px]"></i>${meta.label}</span>
-            <span class="text-[12px] tnum ${lleno ? 'c-warn font-semibold' : 'subtle'}">${max && ocupan.length === gente.length ? `${ocupan.length} de ${max}` : (gente.length ? `${gente.length} fuera${max ? ' · hay lugar' : ''}` : 'sin límite')}</span>
-        </div>
-        <div class="flex flex-col gap-2">${gente.map(fila).join('')}${max ? '<div class="turno-libre">Lugar libre</div>'.repeat(Math.min(libres, 3)) : (gente.length ? '' : '<div class="turno-libre">Nadie</div>')}</div>
-        ${nota ? `<p class="text-[12px] muted mt-2.5 flex items-center gap-1.5"><i class="ph-bold ph-arrow-bend-down-right subtle"></i>${nota}</p>` : ''}
-    </div>`;
-}
-
 // ---------- Alertas: solo lo que pide que hagas algo ----------
+/** q: la frase que va después de su nombre · aviso: lo que suena y sale en la notificación */
 export function alertasDe({ ag, ses, c, cx, ext, nombre, meta, cfg, comida = null, ahora = Date.now() }) {
     const L = [], n = esc(nombre);
     if (c.activo && c.resta !== null) {
         const de = meta[c.activo].label.toLowerCase();
-        if (c.resta <= 0) L.push({ k: 'exc', peso: 0, nivel: 'danger', icon: 'ph-warning', t: `${n} se pasó de ${de}`, s: `Lleva <num-vivo s="${-c.resta}"></num-vivo> de más`, aviso: `${nombre} se pasó de su tiempo de ${de}` });
-        else if (c.resta <= 120) L.push({ k: 'casi', peso: 2, nivel: 'warn', icon: 'ph-hourglass-low', t: `A ${n} se le acaba el tiempo`, s: `Le quedan <num-vivo s="${c.resta}"></num-vivo> de ${de}`, aviso: `A ${nombre} le quedan 2 minutos de ${de}` });
+        if (c.resta <= 0) L.push({ k: 'exc', peso: 0, nivel: 'danger', icon: 'ph-warning', q: `se pasó <num-vivo s="${-c.resta}"></num-vivo> de ${de}`, aviso: `${nombre} se pasó de su tiempo de ${de}` });
+        else if (c.resta <= 120) L.push({ k: 'casi', peso: 2, nivel: 'warn', icon: 'ph-hourglass-low', q: `tiene <num-vivo s="${c.resta}"></num-vivo> más de ${de}`, aviso: `A ${nombre} le quedan 2 minutos de ${de}` });
     }
     const h = horarioHoy(ag);
     if (h && !ses?.primeraConexion && !cx.conectado && ahora > h.entrada + (cfg.toleranciaEntrada ?? 5) * 60000 && (!h.salida || ahora < h.salida))
-        L.push({ k: 'falta', peso: 1, nivel: 'danger', icon: 'ph-user-minus', t: `${n} no se ha conectado`, s: `Entraba a las ${esc(h.txt)}`, aviso: `${nombre} no se ha conectado (entraba a las ${h.txt})` });
-    // comida = hora que le pusiste en "Horarios del día"
+        L.push({ k: 'falta', peso: 1, nivel: 'danger', icon: 'ph-user-minus', q: `no se ha conectado, entraba a las ${esc(h.txt.replace(/^0/, ''))}`, aviso: `${nombre} no se ha conectado (entraba a las ${h.txt})` });
+    // comida = hora que le pusiste en "Horarios"
     if (comida && cx.conectado && !c.activo && c.usado.food < 60 && ahora >= comida && ahora < comida + 3600000)
-        L.push({ k: 'comer', peso: 2, nivel: 'warn', icon: 'ph-fork-knife', t: `Le toca comer a ${n}`, s: `Su hora era a las ${hhmm(comida)}` });
-    if (cx.conectado && ext.nivel === 'warn') L.push({ k: 'ext', peso: 3, nivel: 'warn', icon: 'ph-plugs', t: `Revisa la extensión de ${n}`, s: esc(ext.det) });
-    return L.map(a => ({ ...a, id: `al-${a.k}-${ag.id}`, ag: ag.id }));
+        L.push({ k: 'comer', peso: 2, nivel: 'warn', icon: 'ph-fork-knife', q: `debía comer a las ${hhmm(comida).replace(/^0/, '')}` });
+    if (cx.conectado && ext.nivel === 'warn') L.push({ k: 'ext', peso: 3, nivel: 'warn', icon: 'ph-plugs', q: ext.corto || 'necesita ayuda con su extensión' });
+    return L.map(a => ({ ...a, id: `al-${a.k}-${ag.id}`, ag: ag.id, nombre: n }));
 }
-export const htmlAlerta = (a) => `<button class="alerta alerta-${a.nivel}" onclick="App.UI.irA('${esc(a.ag)}')">
-    <span class="alerta-ico"><i class="ph-fill ${a.icon}"></i></span>
-    <span class="min-w-0 flex-1 text-left"><span class="block text-[13.5px] font-semibold text-1 leading-snug">${a.t}</span><span class="block text-[12.5px] muted tnum leading-snug">${a.s}</span></span>
-    <i class="ph-bold ph-caret-right subtle"></i></button>`;
 
 // ---------- Avisos con sonido y notificación (se prenden con la campana) ----------
 let audio = null;
@@ -243,42 +205,7 @@ export function desconexiones(regs, { ses = null, dentro = false, hoy = false, s
         .filter(d => d.seg === null || d.seg >= 30); // menos de medio minuto es una recarga
 }
 
-// ---------- Línea del día ----------
-const HORA = 3600000;
-const TXT_DESC = (d) => d.tipo === 'expulsion' ? 'Lo sacó el sistema' : (d.tipo === 'enPausa' ? 'Salió de Touchpoint en pausa' : 'Fuera de Touchpoint');
-/** uno: true → una sola línea alta, para la página del asesor */
-export function htmlLinea({ filas, hoy, ahora = Date.now(), uno = false, estrecha = false, txtDesc = TXT_DESC }) {
-    const ini = [], fin = [];
-    filas.forEach(f => {
-        f.pausas.forEach(p => { ini.push(p.ini); fin.push(p.fin); });
-        (f.desc || []).forEach(d => { ini.push(d.ini); fin.push(d.fin || d.ini); });
-        if (f.desde) { ini.push(f.desde); fin.push(f.hasta); }
-        if (f.turno) { ini.push(f.turno[0]); fin.push(f.turno[1]); }
-    });
-    if (!ini.length) return '<div class="linea-dia"></div>';
-    const base = new Date(Math.min(...ini)); base.setMinutes(0, 0, 0);
-    const a = base.getTime(), tope = Math.max(...fin, hoy ? ahora : 0);
-    const b = Math.max(a + 6 * HORA, a + Math.ceil((tope - a) / HORA) * HORA), x = (ms) => ((Math.min(Math.max(ms, a), b) - a) / (b - a) * 100).toFixed(2);
-    const horas = Math.round((b - a) / HORA), paso = horas > 12 || estrecha ? 2 : 1, marcas = [];
-    for (let i = 0; i <= horas; i += paso) marcas.push(a + i * HORA);
-    const datos = (o) => `data-v="${esc(o.v)}" data-n="${esc(o.n)}" data-h="${esc(o.h)}" data-a="${esc(o.a || '')}" data-x="${esc(o.x || '')}" aria-label="${esc([o.a, o.n, o.h, o.v].filter(Boolean).join(', '))}"`;
-    const barra = (p) => `<button class="ld-barra ${p.enCurso ? 'ld-vivo' : ''}" style="left:${x(p.ini)}%;width:${Math.max(0, x(p.fin) - x(p.ini)).toFixed(2)}%;--c:var(--serie-${p.key})"
-        ${datos({ v: mmss(p.seg), n: p.label, h: `${hhmm(p.ini)} – ${p.enCurso ? 'ahora' : hhmm(p.fin)}`, a: p.asesor, x: p.extra })} ${p.id ? `onclick="App.Editor.registro('${esc(p.id)}')"` : ''}></button>`;
-    const corte = (d, f) => {
-        if (d.salida) return '';
-        const hasta = d.fin || (d.sigue ? ahora : d.ini);
-        return `<button class="ld-desc ${d.cat ? 'ld-desc-pausa' : ''}" style="left:${x(d.ini)}%;width:${Math.max(0, x(hasta) - x(d.ini)).toFixed(2)}%;--c:var(--danger)"
-            ${datos({ v: d.seg !== null ? mmss(d.seg) : 'Desconexión', n: txtDesc(d), h: d.fin ? `${hhmm(d.ini)} – ${hhmm(d.fin)}` : (d.sigue ? `desde las ${hhmm(d.ini)}` : `a las ${hhmm(d.ini)}`), a: uno ? '' : f.nombre, x: !d.fin && !d.sigue ? 'No quedó registrado a qué hora volvió' : '' })}></button>`;
-    };
-    return `<div class="linea-dia ${uno ? 'ld-uno' : ''}">
-        <div class="ld-eje"><span></span><div class="ld-pista">${marcas.map(m => `<span style="left:${x(m)}%">${hhmm(m)}</span>`).join('')}</div><span class="text-right">Total</span></div>
-        <div class="ld-cuerpo">
-            <div class="ld-rejilla"><span></span><div class="ld-pista">${marcas.map(m => `<i style="left:${x(m)}%"></i>`).join('')}${hoy ? `<b style="left:${x(ahora)}%"></b>` : ''}</div><span></span></div>
-            ${filas.map(f => `<div class="ld-fila"><span class="truncate" title="${esc(f.nombre)}">${esc(f.nombre)}</span>
-                <div class="ld-pista">${f.turno ? `<s style="left:${x(f.turno[0])}%;width:${(x(f.turno[1]) - x(f.turno[0])).toFixed(2)}%"></s>` : ''}${f.desde ? `<u style="left:${x(f.desde)}%;width:${(x(f.hasta) - x(f.desde)).toFixed(2)}%"></u>` : ''}${f.pausas.map(barra).join('')}${(f.desc || []).map(d => corte(d, f)).join('')}</div>
-                <span class="tnum text-right">${mmss(f.total)}</span></div>`).join('')}
-        </div></div>`;
-}
+// ---------- Letrero al pasar el mouse por las barras de los horarios ----------
 export function tooltipLinea(cont) {
     const t = document.createElement('div'); t.className = 'ld-tip'; t.hidden = true; document.body.append(t);
     const ver = (b) => {

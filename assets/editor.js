@@ -34,12 +34,9 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
     wrap.innerHTML = `
     <div id="ed-overlay" class="backdrop hidden opacity-0 flex items-center justify-center p-4 overflow-y-auto" style="z-index:80">
         <div id="ed-modal" class="modal w-full max-w-md p-6 scale-95 m-auto">
-            <div class="flex items-start justify-between gap-3 mb-4">
-                <div class="flex items-center gap-3">
-                    <div class="icon-tile soft-brand c-brand"><i id="ed-icon" class="ph-bold ph-pencil-simple"></i></div>
-                    <div><h3 class="text-lg font-bold text-1 leading-tight" id="ed-title">Editar</h3><p class="text-[13px] muted" id="ed-sub"></p></div>
-                </div>
-                <button class="btn btn-ghost btn-icon btn-sm" data-ed="cerrar"><i class="ph-bold ph-x"></i></button>
+            <div class="flex items-start justify-between gap-3 mb-5">
+                <div class="min-w-0"><h3 id="ed-title">Editar</h3><p class="mt-1 text-[14px] muted" id="ed-sub"></p></div>
+                <button class="btn btn-ghost btn-icon -mt-2 -mr-2" data-ed="cerrar" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>
             </div>
             <div id="ed-body" class="flex flex-col gap-4"></div>
             <p id="ed-nota" class="hint"></p>
@@ -109,11 +106,10 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
         const tipo = ALIAS[r.estado];
         const esLogin = !nuevo && r.tipo_evento === 'LOGIN';
         const opsAsesores = Object.values(operadores()).sort((a, b) => (a.nombreCorto || a.nombre || '').localeCompare(b.nombreCorto || b.nombre || ''))
-            .map(o => `<option value="${esc(o.id)}">${esc(o.nombreCorto || o.nombre)} · ${esc(o.id)}</option>`).join('');
+            .map(o => `<option value="${esc(o.id)}">${esc(o.nombreCorto || o.nombre)} (${esc(o.id)})</option>`).join('');
 
-        $('ed-icon').className = nuevo ? 'ph-bold ph-plus' : (esLogin ? 'ph-bold ph-sign-in' : 'ph-bold ph-pencil-simple');
         $('ed-title').textContent = nuevo ? 'Agregar pausa' : (esLogin ? 'Primera conexión' : 'Editar registro');
-        $('ed-sub').textContent = nuevo ? 'Se suma a la bitácora y a los tiempos del día' : `${nombreDe(r.asesor_id, r.asesor_nombre)} · ${esLogin ? 'primera conexión del día' : (r.tipo_evento ? r.tipo_evento.replace('_', ' ').toLowerCase() : 'registro web')}`;
+        $('ed-sub').textContent = nuevo ? 'Se suma a la bitácora y a los tiempos del día' : `${nombreDe(r.asesor_id, r.asesor_nombre)}, ${esLogin ? 'primera conexión del día' : (r.tipo_evento ? r.tipo_evento.replace('_', ' ').toLowerCase() : 'registro web')}`;
         $('ed-body').innerHTML = esLogin
             ? `<div><label class="label">Se conectó a las</label><input id="ed-fin" type="datetime-local" class="input" value="${isoLocal(finMs)}"></div>`
             : `
@@ -124,7 +120,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
                 <div><label class="label">Duración (MM:SS)</label><input id="ed-dur" class="input tnum text-center font-semibold" value="${mmss(r.duracion_segundos)}"></div>
             </div>
             <div><label class="label">Terminó</label><input id="ed-fin" type="datetime-local" class="input" value="${isoLocal(finMs)}"></div>
-            ${r.pausa_sigue ? '<p class="chip chip-warn !h-auto !py-2 !rounded-[10px] !whitespace-normal">Este es el marcador de una desconexión; no suma a los totales.</p>' : ''}`;
+            ${r.pausa_sigue ? '<p class="ed-aviso">Este es el marcador de una desconexión; no suma a los totales.</p>' : ''}`;
         if (!esLogin) mascaraMMSS($('ed-dur'));
         $('ed-nota').textContent = esLogin ? 'Es la primera conexión del día: solo tiene hora, no duración ni tipo.' : 'Si la pausa es de hoy, el tiempo del asesor en el monitor se ajusta solo.';
 
@@ -180,9 +176,8 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
         const ses = sesActual || { tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, estadoActivo: null };
         const t = ses.tiemposAcumulados || {};
         const activo = ALIAS[ses.estadoActivo] || '';
-        $('ed-icon').className = 'ph-bold ph-user-gear';
         $('ed-title').textContent = 'Editar día de ' + (ag.nombreCorto || ag.nombre);
-        $('ed-sub').textContent = 'ID ' + ag.id + ' · cambios directos sobre hoy';
+        $('ed-sub').textContent = 'ID ' + ag.id + ', los cambios se aplican directo a hoy';
         $('ed-body').innerHTML = `
             <div class="grid grid-cols-2 gap-3">
                 <div><label class="label">Hora de entrada</label><input id="es-entrada" type="time" class="input tnum" value="${ses.primeraConexion ? hhmm(ses.primeraConexion) : ''}"></div>
@@ -194,14 +189,14 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
             <div>
                 <p class="label">Tiempo usado hoy (sin contar la pausa en curso)</p>
                 <div class="grid grid-cols-3 gap-3">
-                    <div><label class="text-[12px] subtle flex items-center gap-1.5 mb-1"><span class="dot bg-bath"></span>Baño</label><input id="es-bath" class="input tnum text-center font-semibold" value="${mmss(t.bath)}"></div>
-                    <div><label class="text-[12px] subtle flex items-center gap-1.5 mb-1"><span class="dot bg-food"></span>Comida</label><input id="es-food" class="input tnum text-center font-semibold" value="${mmss(t.food)}"></div>
-                    <div><label class="text-[12px] subtle flex items-center gap-1.5 mb-1"><span class="dot bg-quality"></span>Calidad</label><input id="es-quality" class="input tnum text-center font-semibold" value="${mmss(t.quality)}"></div>
+                    <div><label for="es-bath" class="pn-que mb-1.5"><i class="rg-k rg-k-bath"></i>Baño</label><input id="es-bath" class="input tnum text-center font-semibold" value="${mmss(t.bath)}"></div>
+                    <div><label for="es-food" class="pn-que mb-1.5"><i class="rg-k rg-k-food"></i>Comida</label><input id="es-food" class="input tnum text-center font-semibold" value="${mmss(t.food)}"></div>
+                    <div><label for="es-quality" class="pn-que mb-1.5"><i class="rg-k rg-k-quality"></i>Calidad</label><input id="es-quality" class="input tnum text-center font-semibold" value="${mmss(t.quality)}"></div>
                 </div>
             </div>
-            ${ses.desconectadoEn ? `<label class="flex items-start gap-2.5 cursor-pointer soft-danger rounded-xl p-3" style="border:1px solid var(--danger-border)">
-                <input type="checkbox" id="es-fuera" class="checkbox mt-0.5">
-                <span class="text-[13px]"><span class="font-semibold c-danger block">Fuera de Touchpoint desde las ${hhmm(ses.desconectadoEn)}</span><span class="muted">Marca para quitar esa marca (el cronómetro de la pausa sigue igual).</span></span></label>` : ''}`;
+            ${ses.desconectadoEn ? `<label class="aj-si ed-aviso">
+                <input type="checkbox" id="es-fuera" class="checkbox">
+                <span><b>Fuera de Touchpoint desde las ${hhmm(ses.desconectadoEn)}</b><small>Palomea para quitar esa marca. El cronómetro de la pausa sigue igual.</small></span></label>` : ''}`;
         ['es-bath', 'es-food', 'es-quality'].forEach(id => mascaraMMSS($(id)));
         $('es-estado').addEventListener('change', () => $('es-inicio-box').classList.toggle('hidden', !$('es-estado').value));
         $('ed-nota').textContent = 'Para cerrar la pausa y que quede en la bitácora, usa "Terminar pausa".';

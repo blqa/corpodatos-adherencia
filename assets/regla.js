@@ -5,7 +5,7 @@
 //  - En una pausa se acerca: cada rayita son unos segundos de tu tiempo de baño o de comida.
 // Solo dibuja. Los colores están en asesor.css (.rg-…).
 // =====================================================================
-import { hhmm, mmss } from "./panel-vivo.js?v=20261224i";
+import { hhmm, mmss } from "./panel-vivo.js?v=20261225a";
 
 const HORA = 3600000, MIN = 60000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,8 +35,9 @@ export function clasesDia(o, n) {
     });
 }
 
-/** cont: dónde va · paso y gordo: de rayita a rayita y su ancho, en pixeles */
-export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = true } = {}) {
+/** cont: dónde va · paso y gordo: de rayita a rayita y su ancho, en pixeles · de: 'tuyo' (página del asesor) o 'suyo' (panel) */
+export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = true, de = 'tuyo' } = {}) {
+    const D3 = de === 'suyo'; // en el panel los letreros hablan de alguien más
     cont.classList.add('regla');
     cont.innerHTML = '<div class="rg-barras" aria-hidden="true"></div><div class="rg-sobre"></div><div class="rg-eje" aria-hidden="true"></div>';
     const barras = cont.children[0], sobre = cont.children[1], eje = cont.children[2];
@@ -90,7 +91,7 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
         const ev = o.tramos.filter(T => T.b > o.a && T.a < o.b), D = (T) => o.detalle ? o.detalle(T) : { n: '', h: '', v: '' };
         const cosa = (T, i) => {
             const d = D(T), px = x(Math.max(T.a, o.a)), w = Math.max(P, x(Math.min(T.b, o.b)) - px), cx = px + w / 2;
-            return `<button type="button" class="rg-ev rg-${T.k} ${T.viva ? 'rg-viva' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;width:${Math.max(w, 22).toFixed(1)}px" aria-label="${esc(`${d.n}, ${d.h}${d.v ? ', ' + d.v : ''}`)}"><i class="ph-fill ${T.icono}"></i>${w > 62 && d.v ? `<span>${esc(d.v)}</span>` : ''}</button>`;
+            return `<button type="button" class="rg-ev rg-${T.k} ${T.viva ? 'rg-viva' : ''}${D3 && w < 17 ? ' rg-chica' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;width:${Math.max(w, 22).toFixed(1)}px" aria-label="${esc(`${d.n}, ${d.h}${d.v ? ', ' + d.v : ''}`)}"><i class="ph-fill ${T.icono}"></i>${w > 62 && d.v ? `<span>${esc(d.v)}</span>` : ''}</button>`;
         };
         const pl = o.plan && o.plan.b > (o.ahora || 0) ? `<span class="rg-ev rg-plan" style="left:${((x(o.plan.a) + x(o.plan.b)) / 2).toFixed(1)}px"><i class="ph-fill ph-fork-knife"></i>${x(o.plan.b) - x(o.plan.a) > 58 ? `<span>${corta(o.plan.a)}</span>` : ''}</span>` : '';
         const ah = o.ahora && o.ahora >= o.a && o.ahora <= o.b ? x(o.ahora) : null;
@@ -102,12 +103,12 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
 
         info = { x, en: (px) => o.a + px / W * (o.b - o.a), que(ms) {
             const T = ev.find(T => ms >= T.a - dt / 2 && ms <= T.b + dt / 2); if (T) { const d = D(T); return { t: d.v || d.h, n: d.n, h: d.v ? d.h : '', k: T.k, i: ev.indexOf(T) }; }
-            if (o.plan && ms >= o.plan.a && ms <= o.plan.b) return { t: corta(ms), n: 'Tu comida', h: `${corta(o.plan.a)} a ${corta(o.plan.b)}`, k: 'plan' };
+            if (o.plan && ms >= o.plan.a && ms <= o.plan.b) return { t: corta(ms), n: D3 ? 'Su comida' : 'Tu comida', h: `${corta(o.plan.a)} a ${corta(o.plan.b)}`, k: 'plan' };
             if (o.extra && ms >= o.extra[0] && ms < o.extra[1]) return { t: corta(ms), n: 'Tiempo extra', k: 'x' };
-            if (o.desde ? ms < o.desde : o.ahora && ms < o.ahora) return { t: corta(ms), n: 'Todavía no entrabas', k: 'v' };
+            if (o.desde ? ms < o.desde : o.ahora && ms < o.ahora) return { t: corta(ms), n: D3 ? 'Todavía no entraba' : 'Todavía no entrabas', k: 'v' };
             if (o.desde && ms <= (o.hasta || 0)) return { t: corta(ms), n: 'Trabajando', k: 'w' };
-            if (o.debe && ms >= o.debe[0]) return { t: corta(ms), n: 'Para completar tus 8 horas', k: 'd' };
-            return { t: corta(ms), n: o.ahora ? 'Falta por trabajar' : 'Ya no estabas', k: 's' };
+            if (o.debe && ms >= o.debe[0]) return { t: corta(ms), n: D3 ? 'Paga lo que debe' : 'Para completar tus 8 horas', k: 'd' };
+            return { t: corta(ms), n: o.ahora ? 'Falta por trabajar' : (D3 ? 'Ya no estaba' : 'Ya no estabas'), k: 's' };
         } };
         cont.dataset.z = 'dia';
     }

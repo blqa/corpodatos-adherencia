@@ -1,347 +1,198 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="ag pn" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Monitor en vivo · Adherencia</title>
+    <meta name="google" content="notranslate">
+    <title>Monitor · Adherencia</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224i"></script>
-    <script>document.documentElement.classList.add("dark", "super");</script>
+    <script src="../assets/theme.js?v=20261225a"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261224i" media="(max-width: 767px)">
-    <script src="../assets/ext-estado.js?v=20261224i"></script>
-    <script src="../assets/vendor/fx-libs.js?v=20261224i" defer></script>
-    <script src="../assets/fx.js?v=20261224i" defer></script>
-    <style>
-        .auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }
-        .mon-sum { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 6px 2px; border-radius: 10px; }
-        .mon-sum::-webkit-details-marker { display: none; }
-        .mon-sum:hover .chev { color: var(--brand-text); }
-        .mon-sum .chev { color: var(--text-3); transition: transform .18s; font-size: 15px; }
-        .mon-sec[open] > .mon-sum .chev { transform: rotate(90deg); }
-        .off-card { opacity: .55; filter: grayscale(.85); transition: opacity .15s, filter .15s; }
-        .off-card:hover { opacity: .9; filter: grayscale(.2); }
-        /* KPIs que filtran */
-        .kpi-btn { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
-        .kpi-btn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--k) 55%, var(--border)); }
-        .kpi-btn[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 1px var(--k), 0 12px 32px -14px var(--k); }
-        .kpi-btn:focus-visible, .turno-fila:focus-visible, .alerta:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
-        .kpi-num { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--text); }
-        .kpi-btn.activa .kpi-num { color: var(--k); }
-        .pips { display: flex; gap: 3px; height: 5px; }
-        .pips i { flex: 1; border-radius: 9px; background: var(--border-strong); transition: background-color .5s; }
-        .pips i.on { background: var(--ok); } .pips i.pa { background: var(--warn); }
-
-        /* Turnos */
-        .turno { padding: 16px 18px; min-width: 0; }
-        .turno + .turno { border-left: 1px solid var(--border); }
-        @media (max-width: 767px) { .turno + .turno { border-left: 0; border-top: 1px solid var(--border); } }
-        .turno-fila { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px 11px; border-radius: 12px; background: var(--surface-3); overflow: hidden; transition: background-color .15s; }
-        .turno-fila:hover { background: var(--border); }
-        .turno-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--text-3) 22%, transparent); }
-        .turno-barra i { display: block; height: 100%; transition: width 1s linear, background-color .4s; }
-        .turno-libre { display: grid; place-items: center; height: 51px; border-radius: 12px; border: 1px dashed var(--border-strong); color: var(--text-3); font-size: 12.5px; }
-
-        /* Alertas */
-        .alerta { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--al-b); background: var(--al-s); transition: filter .15s; }
-        .alerta:hover { filter: brightness(1.18); }
-        .alerta-danger { --al: var(--danger); --al-s: var(--danger-soft); --al-b: var(--danger-border); }
-        .alerta-warn { --al: var(--warn); --al-s: var(--warn-soft); --al-b: var(--warn-border); }
-        .alerta-ico { display: grid; place-items: center; font-size: 19px; color: var(--al); }
-        .todo-bien { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 130px; color: var(--text-2); font-size: 13.5px; }
-        .todo-bien svg { width: 44px; height: 44px; stroke: var(--ok); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-        .todo-bien path, .todo-bien circle { stroke-dasharray: 140; animation: trazo 1s cubic-bezier(.6, 0, .2, 1) both; }
-        .todo-bien path { animation-delay: .45s; }
-        @keyframes trazo { from { stroke-dashoffset: 140; } to { stroke-dashoffset: 0; } }
-
-        /* Tarjeta de asesor: se pinta del color de su pausa */
-        html.super .agent-card.en-pausa { border-color: color-mix(in srgb, var(--k) 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--k) 13%, transparent), transparent 55%), var(--surface); }
-        .mini { border-radius: 10px; padding: 8px 10px; background: var(--surface-3); min-width: 0; }
-        .mini-barra { display: block; height: 3px; border-radius: 9px; margin: 6px 0 5px; background: color-mix(in srgb, var(--text-3) 25%, transparent); overflow: hidden; }
-        .mini-barra i { display: block; height: 100%; border-radius: inherit; transition: width 1s linear, background-color .4s; }
-
-        .reloj { font-size: 15px; font-weight: 600; color: var(--text); padding-right: 6px; }
-        #btn-avisos.on { color: var(--warn); }
-        #btn-avisos.on i { animation: campana 1s ease; transform-origin: 50% 0; }
-        @keyframes campana { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } }
-        tr.recien td { animation: recien 2.4s ease both; }
-        @keyframes recien { from { background: color-mix(in srgb, var(--brand) 38%, var(--surface)); } }
-        num-vivo { display: inline-block; font-variant-numeric: tabular-nums; }
-        num-vivo number-flow { --number-flow-char-height: 1em; --number-flow-mask-height: .12em; }
-    </style>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225a">
+    <script src="../assets/ext-estado.js?v=20261225a"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261225a" defer></script>
+    <script src="../assets/fx.js?v=20261225a" defer></script>
 </head>
 <body class="auth-pending">
 
-    <!-- Notificaciones -->
-    <div id="notificacion" class="toast hidden">
+    <!-- Avisos -->
+    <div id="notificacion" class="toast hidden" role="status">
         <div id="notificacion-icon"></div>
         <p class="flex-1" id="notificacion-texto"></p>
-        <button onclick="document.getElementById('notificacion').classList.add('hidden')" class="opacity-60 hover:opacity-100"><i class="ph ph-x"></i></button>
+        <button onclick="document.getElementById('notificacion').classList.add('hidden')" aria-label="Cerrar"><i class="ph ph-x"></i></button>
     </div>
 
-    <!-- Modales -->
+    <!-- Confirmar: reiniciar los tiempos -->
     <div id="modal-overlay" class="backdrop hidden opacity-0 flex items-center justify-center p-4 overflow-y-auto">
-
-        <!-- Confirmar reset -->
-        <div id="modal-confirm-reset" class="modal w-full max-w-sm p-6 scale-95 hidden m-auto">
-            <div class="icon-tile icon-tile-lg soft-warn c-warn mb-4"><i class="ph-bold ph-arrow-counter-clockwise"></i></div>
-            <h3 class="text-lg font-bold text-1">¿Reiniciar los tiempos de hoy?</h3>
-            <p class="muted text-sm mt-1.5 mb-6">Todos los asesores quedarán en 00:00 para hoy. El historial de pausas y la hora de entrada no se borran.</p>
+        <div id="modal-confirm-reset" class="modal w-full max-w-md scale-95 hidden m-auto" role="dialog" aria-label="Reiniciar los tiempos de hoy">
+            <h3>¿Reiniciar los tiempos de hoy?</h3>
+            <p class="mt-2 mb-6">Todos los asesores quedarán en 00:00 para hoy. El historial de pausas y la hora de entrada no se borran.</p>
             <div class="flex gap-2.5">
-                <button onclick="App.Modals.cerrarTodos()" class="btn btn-secondary flex-1">Cancelar</button>
-                <button onclick="App.Handlers.resetearDia()" class="btn btn-primary flex-1" style="background:var(--warn)">Reiniciar</button>
+                <button onclick="App.Modals.cerrarTodos()" class="btn btn-secondary btn-lg flex-1">Cancelar</button>
+                <button onclick="App.Handlers.resetearDia()" class="btn btn-primary btn-lg flex-1">Reiniciar</button>
             </div>
         </div>
-
     </div>
 
-    <!-- Panel lateral: ajustes -->
+    <!-- Ajustes -->
     <div id="panel-config-overlay" class="backdrop hidden opacity-0" onclick="App.Modals.cerrarConfig()">
-        <div id="panel-config" class="drawer translate-x-full" onclick="event.stopPropagation()">
+        <div id="panel-config" class="drawer translate-x-full" onclick="event.stopPropagation()" role="dialog" aria-label="Ajustes">
             <div class="card-header !py-4">
-                <div class="flex items-center gap-2.5"><i class="ph-bold ph-sliders-horizontal text-lg c-brand"></i><h2 class="h-card">Ajustes del sistema</h2></div>
-                <button onclick="App.Modals.cerrarConfig()" class="btn btn-ghost btn-icon btn-sm"><i class="ph-bold ph-x"></i></button>
+                <h2 class="aj-t">Ajustes</h2>
+                <button onclick="App.Modals.cerrarConfig()" class="btn btn-ghost btn-icon btn-sm" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>
             </div>
             <div class="flex-1 overflow-y-auto p-5">
-                <h3 class="font-semibold text-1">Límites globales</h3>
-                <p class="muted text-[13px] mt-1 mb-4">Se aplican a todos los asesores que no tengan un límite personalizado.</p>
-                <div class="grid grid-cols-2 gap-3 mb-4">
-                    <div>
-                        <label class="label">Baño (min)</label>
-                        <div class="field"><i class="ph ph-toilet"></i><input type="number" id="cfg-global-bano" class="input tnum"></div>
+                <div class="pref-row">
+                    <h3>Tiempo al día</h3>
+                    <p class="hint !mt-1 mb-4">Para todos los que no tengan un límite personalizado.</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label><span class="label">Baño (min)</span><input type="number" id="cfg-global-bano" class="input tnum" min="1"></label>
+                        <label><span class="label">Comida (min)</span><input type="number" id="cfg-global-comida" class="input tnum" min="1"></label>
                     </div>
-                    <div>
-                        <label class="label">Comida (min)</label>
-                        <div class="field"><i class="ph ph-fork-knife"></i><input type="number" id="cfg-global-comida" class="input tnum"></div>
-                    </div>
+                    <label class="aj-si mt-4"><input type="checkbox" id="cfg-auto-expulsion" class="checkbox"><span><b>Desconexión automática</b><small>La extensión saca de Touchpoint al asesor que se pasa de su tiempo.</small></span></label>
                 </div>
-                <div class="mb-4">
-                    <label class="label">Tolerancia de entrada (min)</label>
-                    <div class="field"><i class="ph ph-clock-user"></i><input type="number" id="cfg-global-tolerancia" class="input tnum" min="0"></div>
-                    <p class="hint">Después de estos minutos sobre su hora de entrada, el monitor lo marca como "tarde".</p>
+                <div class="pref-row">
+                    <h3>Entrada</h3>
+                    <label class="block mt-3"><span class="label">Tolerancia (min)</span><input type="number" id="cfg-global-tolerancia" class="input tnum" min="0"></label>
+                    <p class="hint">Después de estos minutos, el monitor lo marca como tarde.</p>
                 </div>
-                <label class="flex items-start gap-3 mb-5 cursor-pointer surface-2 border divider rounded-xl p-3">
-                    <input type="checkbox" id="cfg-auto-expulsion" class="checkbox mt-0.5">
-                    <span><span class="text-sm font-semibold text-1 block">Desconexión automática</span><span class="text-[12.5px] muted">La extensión saca de Touchpoint al asesor que se pasa de su tiempo.</span></span>
-                </label>
-                <h3 class="font-semibold text-1 pt-4 border-t divider">Personas fuera a la vez</h3>
-                <p class="muted text-[13px] mt-1 mb-4">Cuántos asesores pueden estar en cada pausa al mismo tiempo. Si ya hay alguien (sin llegar al máximo) se le pregunta "¿aún así deseas ir?". Al llegar al máximo, no lo deja. Pon 0 para no limitar.</p>
-                <label class="flex items-start gap-3 mb-4 cursor-pointer surface-2 border divider rounded-xl p-3">
-                    <input type="checkbox" id="cfg-turnos-activo" class="checkbox mt-0.5">
-                    <span><span class="text-sm font-semibold text-1 block">Control de turnos activado</span><span class="text-[12.5px] muted">Si lo apagas, los asesores pueden ponerse en cualquier pausa sin revisión.</span></span>
-                </label>
-                <div class="grid grid-cols-3 gap-3 mb-4">
-                    <div>
-                        <label class="label">Baño</label>
-                        <div class="field"><i class="ph ph-toilet"></i><input type="number" id="cfg-turno-bano" class="input tnum" min="0"></div>
+                <div class="pref-row">
+                    <h3>Personas fuera a la vez</h3>
+                    <p class="hint !mt-1 mb-4">Si ya hay alguien fuera, se le pregunta al asesor si aún así quiere ir. Al llegar al máximo, no lo deja. Pon 0 para no limitar.</p>
+                    <label class="aj-si mb-4"><input type="checkbox" id="cfg-turnos-activo" class="checkbox"><span><b>Control de turnos activado</b><small>Si lo apagas, pueden ponerse en cualquier pausa sin revisión.</small></span></label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label><span class="label">Baño</span><input type="number" id="cfg-turno-bano" class="input tnum" min="0"></label>
+                        <label><span class="label">Comida</span><input type="number" id="cfg-turno-comida" class="input tnum" min="0"></label>
+                        <label><span class="label">Calidad</span><input type="number" id="cfg-turno-calidad" class="input tnum" min="0"></label>
                     </div>
-                    <div>
-                        <label class="label">Comida</label>
-                        <div class="field"><i class="ph ph-fork-knife"></i><input type="number" id="cfg-turno-comida" class="input tnum" min="0"></div>
-                    </div>
-                    <div>
-                        <label class="label">Calidad</label>
-                        <div class="field"><i class="ph ph-headset"></i><input type="number" id="cfg-turno-calidad" class="input tnum" min="0"></div>
-                    </div>
-                </div>
-                <div class="mb-5">
-                    <label class="label">Margen de comida (min)</label>
-                    <div class="field"><i class="ph ph-hourglass-medium"></i><input type="number" id="cfg-turno-margen" class="input tnum" min="0"></div>
+                    <label class="block mt-4"><span class="label">Margen de comida (min)</span><input type="number" id="cfg-turno-margen" class="input tnum" min="0"></label>
                     <p class="hint">Si al que está comiendo le quedan estos minutos o menos, el siguiente ya puede salir.</p>
                 </div>
-                <button onclick="App.Handlers.guardarGlobales()" class="btn btn-primary w-full"><i class="ph-bold ph-check"></i> Aplicar</button>
+                <button onclick="App.Handlers.guardarGlobales()" class="btn btn-primary btn-lg w-full mt-2">Aplicar</button>
             </div>
         </div>
     </div>
 
     <div class="app-shell">
-        <!-- SIDEBAR -->
+        <!-- MENÚ -->
         <aside class="sidebar" id="sidebar-admin">
-            <div class="sidebar-brand">
-                <div class="logo"><i class="ph-bold ph-timer text-lg"></i></div>
-                <div class="leading-tight"><p class="font-semibold text-1 text-[15px]">Adherencia</p><p class="text-[12px] subtle">Supervisor · Luis Ortiz</p></div>
-            </div>
-            <nav class="nav-section flex-1 flex flex-col gap-1">
-                <p class="eyebrow px-3 mb-1.5">Operación</p>
-                <button onclick="App.UI.cambiarSeccion('seccion-monitor', this)" data-sec="seccion-monitor" class="nav-item nav-sec active"><i class="ph-bold ph-broadcast"></i> Monitor en vivo</button>
-                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i> Resumen diario</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Administración</p>
-                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i> Personal</a>
-                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i> Auditoría</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Equipo</p>
-                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i> Documento OMT</a>
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item nav-sec active" aria-current="page"><i class="ph-bold ph-broadcast"></i>Monitor<span class="nav-marca"></span></a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i>Resumen diario</a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i>Personal</a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
             </nav>
-            <div class="p-3 border-t divider flex flex-col gap-1">
-                <button onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button>
             </div>
         </aside>
 
-        <!-- MAIN -->
+        <!-- MONITOR -->
         <main class="flex-1 flex flex-col min-w-0" id="vista-admin">
-            <header class="topbar">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
-                    <div class="min-w-0">
-                        <h1 class="text-[17px] font-semibold text-1 leading-tight truncate" id="header-title">Monitor en vivo</h1>
-                        <p class="text-[12.5px] subtle first-letter:uppercase truncate" id="fecha-admin-display">Hoy</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="reloj tnum hidden md:inline" id="reloj"></span>
-                    <button onclick="App.UI.cambiarAvisos()" id="btn-avisos" class="btn btn-ghost btn-icon btn-sm"><i class="ph-bold ph-bell-slash"></i></button>
-                    <button onclick="App.Modals.abrirReset()" class="btn btn-secondary btn-sm hidden sm:inline-flex"><i class="ph-bold ph-arrow-counter-clockwise"></i> Reiniciar día</button>
-                    <button onclick="App.Modals.abrirConfig()" class="btn btn-ghost btn-icon btn-sm" title="Límites globales"><i class="ph-bold ph-sliders-horizontal"></i></button>
+            <header class="topbar" id="cab">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1 id="header-title">Monitor</h1><p id="fecha-admin-display">Hoy</p></div>
+                <button type="button" class="pn-urge" id="urge" title="Volver arriba" hidden><span></span></button>
+                <div class="pn-cab-d">
+                    <span id="resumen-ext" class="pc-ext" title="Extensiones que enviaron señal en los últimos 5 minutos"></span>
+                    <span class="reloj" id="reloj"></span>
+                    <button onclick="App.Modals.abrirReset()" class="pn-bt" id="btn-reset"><i class="ph-bold ph-arrow-counter-clockwise"></i>Reiniciar día</button>
+                    <button onclick="App.UI.cambiarAvisos()" id="btn-avisos" class="pc-ib"><i class="ph-bold ph-bell-slash"></i></button>
+                    <button onclick="App.Modals.abrirConfig()" class="pc-ib" title="Límites globales" aria-label="Ajustes"><i class="ph-bold ph-sliders-horizontal"></i></button>
                 </div>
             </header>
 
-            <!-- SECCIÓN 1: MONITOR -->
-            <div id="seccion-monitor" class="admin-section page fade-in">
-                <div class="page-inner flex flex-col gap-5">
-
-                    <!-- KPIs: al tocarlos filtran las tarjetas -->
-                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4" id="kpis" data-cel="ahora">
-                        <button class="card kpi-btn" data-filtro="conectados" style="--k:var(--ok)">
-                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Conectados</span><i class="ph-bold ph-headset c-ok text-lg"></i></span>
-                            <span class="flex items-baseline gap-1.5"><num-vivo class="kpi-num" id="kpi-conectados" n="0"></num-vivo><span class="text-[13px] subtle tnum">de <span id="kpi-total">0</span></span></span>
-                            <span class="pips w-full" id="kpi-pips"></span>
-                        </button>
-                        <button class="card kpi-btn" data-filtro="pausa" style="--k:var(--warn)">
-                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">En pausa ahora</span><i class="ph-bold ph-pause-circle c-warn text-lg"></i></span>
-                            <num-vivo class="kpi-num" id="kpi-activos" n="0"></num-vivo>
-                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-activos-sub">&nbsp;</span>
-                        </button>
-                        <button class="card kpi-btn" data-filtro="excedidos" style="--k:var(--danger)">
-                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Excedidos hoy</span><i class="ph-bold ph-warning c-danger text-lg"></i></span>
-                            <num-vivo class="kpi-num" id="kpi-excedidos" n="0"></num-vivo>
-                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-excedidos-sub">&nbsp;</span>
-                        </button>
-                        <button class="card kpi-btn" data-filtro="tarde" style="--k:var(--food)">
-                            <span class="flex items-center justify-between w-full"><span class="text-[13px] muted">Llegaron tarde</span><i class="ph-bold ph-clock-countdown c-food text-lg"></i></span>
-                            <num-vivo class="kpi-num" id="kpi-tarde" n="0"></num-vivo>
-                            <span class="text-[12.5px] subtle truncate w-full" id="kpi-tarde-sub">&nbsp;</span>
-                        </button>
-                    </div>
-
-                    <!-- Turnos y alertas -->
-                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch" data-cel="ahora">
-                        <section class="card xl:col-span-2 overflow-hidden flex flex-col">
-                            <div class="card-header"><h2 class="h-card">Quién está fuera</h2><span class="text-[12.5px] subtle" id="turnos-nota"></span></div>
-                            <div class="grid grid-cols-1 md:grid-cols-3 flex-1" id="turnos"></div>
+            <div id="seccion-monitor" class="admin-section page">
+                <!-- El color de arriba es el estado del piso: verde bien, amarillo a alguien se le acaba, rojo alguien se pasó -->
+                <div class="pn-mon" id="mon">
+                    <div class="pn-fondo" id="fondo"></div>
+                    <div class="pn-campo">
+                        <section class="pn-arriba" data-cel="ahora">
+                            <div id="urgente"><div class="pn-hero"></div></div>
+                            <div class="pn-lugares" id="turnos"></div>
                         </section>
-                        <section class="card overflow-hidden flex flex-col">
-                            <div class="card-header"><h2 class="h-card">Necesita tu atención</h2><span class="chip chip-danger tnum hidden" id="cnt-alertas"></span></div>
-                            <div class="p-3 flex flex-col gap-2 overflow-y-auto flex-1" style="max-height:252px" id="alertas"></div>
-                        </section>
-                    </div>
-
-                    <!-- Monitor -->
-                    <section data-cel="equipo">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                            <div class="flex items-center gap-2.5 flex-wrap">
-                                <h2 class="h-card flex items-center gap-2.5"><span class="dot dot-live c-ok"></span> En tiempo real</h2>
-                                <span id="resumen-ext" class="chip chip-neutral" title="Extensiones enviando señal en los últimos 5 minutos"></span>
-                                <button id="quitar-filtro" class="chip chip-brand hidden cursor-pointer" onclick="App.UI.filtrar(null)"></button>
+                        <section class="pn-cola" id="alertas" data-cel="ahora" aria-label="Necesita tu atención"></section>
+                        <div class="pn-barra">
+                            <!-- Los números también filtran -->
+                            <div class="kpis" id="kpis" data-cel="ahora">
+                                <button type="button" class="kpi-btn" data-filtro="conectados"><b><num-vivo id="kpi-conectados" n="0"></num-vivo><small> de <span id="kpi-total">0</span></small></b><span>Conectados</span></button>
+                                <button type="button" class="kpi-btn" data-filtro="pausa"><b><num-vivo id="kpi-activos" n="0"></num-vivo></b><span>En pausa</span></button>
+                                <button type="button" class="kpi-btn" data-filtro="excedidos"><b><num-vivo id="kpi-excedidos" n="0"></num-vivo></b><span>Excedidos</span></button>
+                                <button type="button" class="kpi-btn" data-filtro="tarde"><b><num-vivo id="kpi-tarde" n="0"></num-vivo></b><span>Llegaron tarde</span></button>
                             </div>
-                            <div class="field w-full sm:w-72">
-                                <i class="ph-bold ph-magnifying-glass"></i>
-                                <input type="text" id="search-monitor" oninput="App.UI.renderMonitor()" placeholder="Buscar por nombre o ID" class="input">
+                            <div class="pn-buscar" data-cel="equipo">
+                                <button type="button" id="quitar-filtro" class="pn-quita hidden" onclick="App.UI.filtrar(null)"></button>
+                                <label class="field"><i class="ph-bold ph-magnifying-glass"></i><input type="search" id="search-monitor" oninput="App.UI.renderMonitor()" placeholder="Nombre o ID" aria-label="Buscar por nombre o ID" class="input"></label>
                             </div>
                         </div>
-                        <details id="sec-conectados" class="mon-sec" open>
-                            <summary class="mon-sum">
-                                <i class="ph-bold ph-caret-right chev"></i>
-                                <span class="dot dot-live c-ok"></span>
-                                <span class="font-semibold text-1">Conectados</span>
-                                <span id="cnt-conectados" class="chip chip-ok tnum">0</span>
-                                <span id="cnt-nolisto" class="chip chip-warn tnum hidden"></span>
-                                <span class="flex-1 h-px divider border-t ml-2"></span>
-                            </summary>
-                            <div id="lista-activos" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 pt-3">
-                                <div class="col-span-full card empty"><span class="spinner spinner-lg"></span><p class="mt-3">Conectando…</p></div>
-                            </div>
-                        </details>
-
-                        <details id="sec-desconectados" class="mon-sec mt-5" open>
-                            <summary class="mon-sum">
-                                <i class="ph-bold ph-caret-right chev"></i>
-                                <span class="dot" style="color:var(--text-3)"></span>
-                                <span class="font-semibold muted">Desconectados</span>
-                                <span id="cnt-desconectados" class="chip chip-neutral tnum">0</span>
-                                <span class="flex-1 h-px divider border-t ml-2"></span>
-                            </summary>
-                            <div id="lista-desconectados" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 pt-3"></div>
-                        </details>
+                    </div>
+                    <section data-cel="equipo" id="sec-equipo" aria-label="El turno de todos">
+                        <div id="partitura"></div>
+                        <p id="descansan" class="pn-nota"></p>
                     </section>
+                </div>
 
+                <div class="pn-abajo">
                     <!-- Horarios del día -->
-                    <section class="card overflow-hidden" id="sec-plan" data-cel="horarios">
-                        <div class="card-header flex-col lg:flex-row !items-start lg:!items-center">
-                            <div class="flex items-center gap-2.5">
-                                <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-calendar-dots"></i></div>
-                                <div class="leading-tight"><h2 class="h-card">Horarios del día</h2><p class="text-[12px] subtle mt-0.5" id="plan-nota"></p></div>
+                    <section class="pn-sec" id="sec-plan" data-cel="horarios">
+                        <header>
+                            <h2>Horarios</h2>
+                            <div class="pn-acc">
+                                <button id="plan-deshacer" class="btn btn-ghost hidden" onclick="App.Plan.deshacer()">Deshacer</button>
+                                <button id="plan-acomodar" class="btn btn-secondary" onclick="App.Plan.reacomodar()" title="Parte de tu catálogo y separa las que se encimen ese día"><i class="ph-bold ph-magic-wand"></i> Acomodar comidas</button>
+                                <button id="plan-guardar" class="btn btn-primary hidden" onclick="App.Plan.guardar()">Guardar</button>
                             </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button id="plan-deshacer" class="btn btn-ghost btn-sm hidden" onclick="App.Plan.deshacer()">Deshacer</button>
-                                <button id="plan-acomodar" class="btn btn-secondary btn-sm" onclick="App.Plan.reacomodar()" title="Parte de tu catálogo y separa las que se encimen ese día"><i class="ph-bold ph-magic-wand"></i> Acomodar comidas</button>
-                                <button id="plan-guardar" class="btn btn-primary btn-sm hidden" onclick="App.Plan.guardar()"><i class="ph-bold ph-check"></i> Guardar</button>
-                                <div class="flex items-center gap-1 ml-1">
-                                    <button id="plan-antes" class="btn btn-ghost btn-icon btn-sm" onclick="App.Plan.mover(-1)" title="Día anterior"><i class="ph-bold ph-caret-left"></i></button>
-                                    <span class="text-[13.5px] font-semibold text-1 text-center w-[128px]" id="plan-dia"></span>
-                                    <button id="plan-despues" class="btn btn-ghost btn-icon btn-sm" onclick="App.Plan.mover(1)" title="Día siguiente"><i class="ph-bold ph-caret-right"></i></button>
-                                </div>
-                            </div>
-                        </div>
+                        </header>
+                        <div class="pn-dias" id="plan-dias"></div>
+                        <p class="pn-nota" id="plan-nota"></p>
                         <div class="overflow-x-auto" id="plan"></div>
-                        <div id="plan-libres"></div>
+                        <div id="plan-libres" class="pn-nota"></div>
                     </section>
 
                     <!-- Bitácora -->
-                    <section class="card overflow-hidden" id="sec-bitacora" data-cel="bitacora">
-                        <div class="card-header flex-col md:flex-row !items-start md:!items-center">
-                            <div class="flex items-center gap-2.5">
-                                <div class="icon-tile soft-brand c-brand !w-8 !h-8 !text-base"><i class="ph-bold ph-clock-counter-clockwise"></i></div>
-                                <h2 class="h-card">Bitácora de pausas</h2>
+                    <section class="pn-sec" id="sec-bitacora" data-cel="bitacora">
+                        <header>
+                            <h2>Bitácora</h2>
+                            <div class="pn-acc">
+                                <label class="field"><i class="ph-bold ph-magnifying-glass"></i><input type="search" id="filtro-agente-historial" oninput="App.UI.renderHistorialLocal()" placeholder="Asesor" aria-label="Filtrar por asesor" class="input"></label>
+                                <input type="date" id="filtro-fecha-historial" onchange="App.Firebase.listenReportes()" class="input" aria-label="Día">
+                                <button onclick="App.Editor.nuevo()" class="btn btn-primary"><i class="ph-bold ph-plus"></i> Agregar pausa</button>
                             </div>
-                            <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-                                <div class="field sm:w-56">
-                                    <i class="ph-bold ph-magnifying-glass"></i>
-                                    <input type="text" id="filtro-agente-historial" onkeyup="App.UI.renderHistorialLocal()" placeholder="Filtrar asesor" class="input !h-9 !text-[13px]">
-                                </div>
-                                <input type="date" id="filtro-fecha-historial" onchange="App.Firebase.listenReportes()" class="input !h-9 !text-[13px] sm:!w-auto">
-                                <button onclick="App.Editor.nuevo()" class="btn btn-primary btn-sm !h-9"><i class="ph-bold ph-plus"></i> Agregar pausa</button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-3 border-b divider">
-                            <div class="px-5 py-3.5"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-bath"></span> Total baño</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-bath">00:00</p></div>
-                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-food"></span> Total comida</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-food">00:00</p></div>
-                            <div class="px-5 py-3.5 border-l divider"><p class="text-[12px] subtle flex items-center gap-2"><span class="dot s-quality"></span> Total calidad</p><p class="tnum text-lg font-semibold text-1 mt-0.5" id="super-hist-tot-quality">00:00</p></div>
-                        </div>
-                        <div class="border-b divider hidden" id="linea-caja">
-                            <div class="overflow-x-auto" id="linea-dia"></div>
-                            <p class="text-[12px] subtle px-5 pb-3.5 flex items-center gap-2"><i class="ld-muestra"></i>Fuera de Touchpoint<span class="mx-1">·</span><span class="cel-no">Pasa el mouse para ver el detalle; toca una pausa para editarla</span></p>
-                        </div>
-                        <div class="overflow-auto max-h-[480px]">
-                            <table class="table min-w-[640px]">
-                                <thead><tr><th>Hora (fin)</th><th>Asesor</th><th>Pausa</th><th class="!text-right">Duración</th><th class="w-12"></th></tr></thead>
+                        </header>
+                        <dl class="pc-tot pn-tot">
+                            <div><dt><i class="rg-k rg-k-bath"></i>Baño</dt><dd id="super-hist-tot-bath">00:00</dd></div>
+                            <div><dt><i class="rg-k rg-k-food"></i>Comida</dt><dd id="super-hist-tot-food">00:00</dd></div>
+                            <div><dt><i class="rg-k rg-k-quality"></i>Calidad</dt><dd id="super-hist-tot-quality">00:00</dd></div>
+                        </dl>
+                        <div id="linea-dia"></div>
+                        <div class="pn-tabla">
+                            <table class="table">
+                                <thead><tr><th>Terminó</th><th>Asesor</th><th>Pausa</th><th class="!text-right">Duración</th><th></th></tr></thead>
                                 <tbody id="tabla-registros-global"></tbody>
                             </table>
                         </div>
                     </section>
                 </div>
             </div>
-
         </main>
     </div>
 
-    <!-- Navegación móvil -->
-    <nav class="mobile-nav" id="mobile-nav">
-        <button onclick="App.UI.cambiarSeccion('seccion-monitor', this)" data-sec="seccion-monitor" class="nav-sec active"><i class="ph-bold ph-broadcast"></i>Monitor</button>
+    <!-- El día de un asesor, a un lado del monitor -->
+    <aside class="fi" id="ficha" hidden></aside>
+
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="dash.html" class="nav-sec active" aria-current="page"><i class="ph-bold ph-broadcast"></i>Monitor</a>
         <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
         <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
@@ -352,17 +203,20 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { instalarEditor } from "../assets/editor.js";
-        import { cuentas, enPausa, hhmm, htmlTurno, alertasDe, htmlAlerta, pintarListas, morph, htmlLinea, tooltipLinea, crearAvisos, desconexiones, horarioHoy } from "../assets/panel-vivo.js?v=20261224i";
-        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261224i";
-        import { jornadaDe, resumenJornada } from "../assets/jornada.js?v=20261224i";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20261224i";
+        import { instalarEditor } from "../assets/editor.js?v=20261225a";
+        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20261225a";
+        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261225a";
+        import { jornadaDe } from "../assets/jornada.js?v=20261225a";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261225a";
+        import { crearPartitura } from "../assets/partitura.js?v=20261225a";
+        import { crearFicha } from "../assets/ficha.js?v=20261225a";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20261225a";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
-            bath:    { icon: 'ph-toilet',     label: 'Baño', chip: 'chip-bath',    c: 'c-bath',    bg: 'bg-bath' },
-            food:    { icon: 'ph-fork-knife', label: 'Comida',    chip: 'chip-food',    c: 'c-food',    bg: 'bg-food' },
-            quality: { icon: 'ph-headset',    label: 'Calidad',   chip: 'chip-quality', c: 'c-quality', bg: 'bg-quality' }
+            bath:    { k: 'bath',    icon: 'ph-toilet',     label: 'Baño' },
+            food:    { k: 'food',    icon: 'ph-fork-knife', label: 'Comida' },
+            quality: { k: 'quality', icon: 'ph-headset',    label: 'Calidad' }
         };
         META['Baño'] = META.bath; META['Comida'] = META.food; META['Calidad'] = META.quality;
 
@@ -379,11 +233,15 @@
                 listo: {},
                 avisados: null,
                 filasVistas: null,
+                cambio: 0,     // sube cada vez que llegan datos nuevos
+                firma: '',     // para volver a dibujar las rayitas solo cuando algo cambió
+                todas: false,  // ¿se ven todas las alertas o solo las primeras?
                 fechaPlan: isoDe(new Date()),
                 comidas: null,
                 borrador: {},
                 arrastrando: false,
-                fechaFiltro: new Date().toLocaleDateString('en-CA')
+                hoy: isoDe(new Date()),
+                listaHoy: null
             },
             config: {
                 limites: { bano: 15, comida: 30 },
@@ -415,7 +273,7 @@
             },
             toast: (msg, type = 'success') => {
                 const toast = document.getElementById('notificacion');
-                document.getElementById('notificacion-icon').innerHTML = type === 'error' ? '<i class="ph-fill ph-warning-circle"></i>' : '<i class="ph-fill ph-check-circle text-emerald-400"></i>';
+                document.getElementById('notificacion-icon').innerHTML = `<i class="ph-fill ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}"></i>`;
                 toast.className = `toast ${type === 'error' ? 'toast-error' : ''} fade-in`;
                 document.getElementById('notificacion-texto').textContent = msg;
                 setTimeout(() => toast.classList.add('hidden'), 4000);
@@ -433,25 +291,23 @@
             versionVigente: () => { const n = {}; Object.values(App.state.extension).forEach(e => { if (e?.version) n[e.version] = (n[e.version] || 0) + 1; }); return Object.keys(n).filter(v => n[v] > 1).reduce((a, b) => Utils.versionMenor(a, b) ? b : a, '0'); },
             estadoExtension: (id) => {
                 const e = ExtEstado.ver(id);
-                if (!e || !e.ultimoPulso) return { nivel: 'none', chip: 'chip-neutral', icon: 'ph-plugs', txt: 'Sin extensión', det: 'Esta extensión nunca se ha conectado con este ID.' };
+                if (!e || !e.ultimoPulso) return { nivel: 'none', icon: 'ph-plugs', txt: 'Nunca se ha conectado', det: 'No ha llegado ninguna señal con este ID.' };
                 const edad = Date.now() - e.ultimoPulso;
-                if (edad > ExtEstado.LIMITE) return { nivel: 'bad', chip: 'chip-danger', icon: 'ph-plugs', txt: 'Extensión desconectada', det: `Última señal ${Utils.hace(e.ultimoPulso)}. Chrome cerrado, Touchpoint cerrado o extensión desactivada.` };
-                if (!e.touchpoint) return { nivel: 'bad', chip: 'chip-danger', icon: 'ph-sign-out', txt: 'Touchpoint sin sesión', det: 'La extensión está activa pero no ve una sesión de Touchpoint.' };
-                if (!e.botonSalida) return { nivel: 'warn', chip: 'chip-warn', icon: 'ph-warning', txt: 'Revisar extensión', det: 'No encuentra el botón de cerrar sesión: no podrá desconectarlo por tiempo.' };
+                if (edad > ExtEstado.LIMITE) return { nivel: 'bad', icon: 'ph-plugs', txt: 'Extensión desconectada', det: `Última señal ${Utils.hace(e.ultimoPulso)}. Chrome cerrado, Touchpoint cerrado o extensión desactivada.` };
+                if (!e.touchpoint) return { nivel: 'bad', icon: 'ph-sign-out', txt: 'Touchpoint sin sesión', det: 'La extensión está activa pero no ve una sesión de Touchpoint.' };
+                if (!e.botonSalida) return { nivel: 'warn', icon: 'ph-warning', txt: 'Necesita revisión', det: 'No encuentra el botón de cerrar sesión: no podrá desconectarlo por tiempo.', corto: 'necesita ayuda con su extensión' };
                 const vigente = Utils.versionVigente();
-                if (Utils.versionMenor(e.version, vigente)) return { nivel: 'warn', chip: 'chip-warn', icon: 'ph-arrow-circle-up', txt: `Actualizar ext. (v${e.version || '?'})`, det: `Tiene la v${e.version || '?'} y la actual es v${vigente}. ${e.enCarpeta ? 'Se pone sola en cuanto no esté en una pausa.' : 'Que le pique al icono de la extensión y luego a «Actualizar».'}` };
-                return { nivel: 'ok', chip: 'chip-ok', icon: 'ph-plugs-connected', txt: `Extensión v${e.version || '?'}`, det: `Conectada · v${e.version || '?'} · Touchpoint: ${e.estadoTP || '—'}` };
+                if (Utils.versionMenor(e.version, vigente)) return { nivel: 'warn', icon: 'ph-arrow-circle-up', txt: `Versión vieja (v${e.version || '?'})`, det: `La actual es la v${vigente}. ${e.enCarpeta ? 'Se pone sola en cuanto no esté en una pausa.' : 'Que le pique al icono de la extensión y luego a «Actualizar».'}`, corto: `tiene la extensión vieja (v${e.version || '?'})` };
+                return { nivel: 'ok', icon: 'ph-plugs-connected', txt: `Extensión v${e.version || '?'}`, det: `Conectada, v${e.version || '?'}. Touchpoint: ${e.estadoTP || '—'}` };
             },
             // Hora de primera conexión comparada con su horario de hoy
             puntualidad: (ag, ses) => {
                 if (!ses?.primeraConexion) return null;
-                const h = horarioHoy(ag); // primero lo que diga el ROL de hoy
-                const hora = Utils.hora(ses.primeraConexion);
-                if (!h) return { tarde: false, chip: 'chip-neutral', txt: `Entró ${hora}`, det: 'Hoy no tiene horario de entrada' };
-                const ent = h.entrada;
-                const diff = Math.round((ses.primeraConexion - ent) / 60000);
-                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, chip: 'chip-danger', txt: `Entró ${hora} · ${diff} min tarde`, det: `Su entrada es a las ${h.txt}` };
-                return { tarde: false, chip: 'chip-ok', txt: `Entró ${hora}`, det: `A tiempo (entrada ${h.txt})` };
+                const h = horarioHoy(ag), hora = Utils.hora(ses.primeraConexion); // primero lo que diga el ROL de hoy
+                if (!h) return { tarde: false, txt: `Entró ${hora}`, det: 'Hoy no tiene horario de entrada' };
+                const diff = Math.round((ses.primeraConexion - h.entrada) / 60000);
+                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, txt: `Entró ${hora}, ${diff} min tarde`, det: `Su entrada es a las ${h.txt}` };
+                return { tarde: false, txt: `Entró ${hora}`, det: `A tiempo (entrada ${h.txt})` };
             },
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
         };
@@ -462,12 +318,12 @@
         onAuthStateChanged(auth, (u) => {
             if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
             document.body.classList.remove('auth-pending');
-            document.getElementById('fecha-admin-display').innerText = new Date().toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' }).replace(',', ''); document.getElementById('fecha-admin-display').textContent = f.charAt(0).toUpperCase() + f.slice(1);
             if (!App.iniciado) {
                 App.iniciado = true;
                 const ed = instalarEditor({ db: window.db, toast: Utils.toast, operadores: () => App.state.operadores });
                 App.Editor = {
-                    registro: (id) => ed.editarRegistro(App.state.registrosPorId[id]),
+                    registro: (id) => { const r = App.state.registrosPorId[id] || App.state.listaHoy?.find(x => x.id === id); if (r) ed.editarRegistro(r); },
                     nuevo: () => ed.nuevoRegistro(),
                     sesion: (id) => ed.editarSesion(App.state.operadores[id], App.state.sesiones[id])
                 };
@@ -541,7 +397,6 @@
         };
 
         App.UI = {
-            cambiarSeccion: () => {},
             // Estado real de conexión: la extensión mandó señal hace < 5 min y ve sesión de Touchpoint
             conexion: (ag, ses) => {
                 const e = ExtEstado.ver(ag.id);
@@ -556,184 +411,42 @@
                 else motivo = 'No se ha conectado hoy';
                 return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco };
             },
-            // Sus 8 horas de hoy: excedentes, a qué hora queda a mano y tiempo extra (assets/jornada.js)
-            jornada: (ag, ses, c, cx, ahora) => {
-                if (!App.state.regsHoy || !ses?.primeraConexion) return null;
-                const h = horarioHoy(ag), pulso = ExtEstado.ver(ag.id)?.ultimoPulso || 0;
-                return jornadaDe({ entro: ses.primeraConexion, h, c, ahora, sigue: cx.conectado, ultimo: Math.max(ses.ultimaDesconexion || 0, pulso),
-                    desc: desconexiones(App.state.regsHoy[ag.id] || [], { ses, hoy: true, ahora, dentro: !!cx.enTP, salida: h?.salida }) });
+            // Todo lo de un asesor hoy: tiempos, conexión, desconexiones y sus 8 horas (assets/jornada.js)
+            datos: (ag, com, ahora) => {
+                const ses = App.state.sesiones[ag.id], cx = App.UI.conexion(ag, ses), c = cuentas(ag, ses, App.config, ahora), nombre = Utils.nombre(ag), h = horarioHoy(ag);
+                const pulso = ExtEstado.ver(ag.id)?.ultimoPulso || 0, visto = Math.max(ses?.ultimaDesconexion || 0, pulso && Utils.esHoy(new Date(pulso).toLocaleDateString()) ? pulso : 0);
+                const regs = App.state.regsHoy?.[ag.id] || [], desc = App.state.regsHoy ? desconexiones(regs, { ses, hoy: true, ahora, dentro: !!cx.enTP, salida: h?.salida }) : [];
+                const J = App.state.regsHoy && ses?.primeraConexion ? jornadaDe({ entro: ses.primeraConexion, h, c, ahora, sigue: cx.conectado, ultimo: Math.max(ses.ultimaDesconexion || 0, pulso), desc }) : null;
+                return { ag, ses, cx, c, nombre, ini: Utils.iniciales(nombre), h, J, com, regs, desc, visto, ext: Utils.estadoExtension(ag.id), punt: Utils.puntualidad(ag, ses), estaFuera: !!(c.activo && ses.desconectadoEn && !ExtEstado.sigueAdentro(ag.id, ses)) };
             },
             filtrar: (f) => {
                 App.state.filtro = App.state.filtro === f ? null : f;
                 App.UI.renderMonitor();
             },
-            // Lleva a la tarjeta del asesor y la hace brillar
-            irA: (id) => {
-                if (App.state.filtro || document.getElementById('search-monitor').value) { App.state.filtro = null; document.getElementById('search-monitor').value = ''; App.UI.renderMonitor(); }
-                const el = document.getElementById('ag-' + id); if (!el) return;
-                const sec = el.closest('details'); if (sec) sec.open = true;
-                const mov = window.FX && FX.vivo();
-                el.scrollIntoView({ block: 'center', behavior: mov ? 'smooth' : 'auto' });
-                el.animate([{ boxShadow: '0 0 0 3px var(--brand-text), 0 0 50px var(--brand)' }, { boxShadow: '0 0 0 3px transparent, 0 0 0 transparent' }], { duration: 1700, delay: mov ? 350 : 0, easing: 'ease-out' });
-            },
+            irA: (id) => Ficha.abrir(id),
             cambiarAvisos: () => { const on = Avisos.cambiar(); App.UI.pintarCampana(); Utils.toast(on ? 'Avisos con sonido activados.' : 'Avisos con sonido apagados.'); },
             pintarCampana: () => {
                 const b = document.getElementById('btn-avisos');
-                b.classList.toggle('on', Avisos.on); b.setAttribute('aria-pressed', Avisos.on);
+                b.setAttribute('aria-pressed', Avisos.on);
                 b.title = Avisos.on ? 'Avisos con sonido: activados' : 'Avisos con sonido: apagados';
                 b.innerHTML = `<i class="${Avisos.on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`;
             },
             // Corre cada segundo: solo toca lo que cambió
             renderMonitor: () => {
                 if (!App.state.listo.operadores || !App.state.listo.sesiones) return;
-                const ahora = Date.now(), cfg = App.config, filtro = App.state.filtro;
-                const term = document.getElementById('search-monitor').value.toLowerCase().trim();
+                const $ = (id) => document.getElementById(id), txt = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+                const ahora = Date.now(), cfg = App.config, filtro = App.state.filtro, term = $('search-monitor').value.toLowerCase().trim();
+                const { comidas, libres } = App.Plan.deHoy(), L = Object.values(App.state.operadores).map(ag => App.UI.datos(ag, comidas[ag.id] || null, ahora));
+                const alertas = L.flatMap(x => alertasDe({ ...x, meta: META, cfg, comida: x.com?.a || null, ahora })).sort((a, b) => a.peso - b.peso);
 
-                let extOk = 0;
-                const total = Object.keys(App.state.operadores).length;
-                const on = [], off = [], alertas = [], pips = [];
-                const fuera = { bath: [], food: [], quality: [] }, excedidos = [], tardes = [];
+                // El reloj que más prisa tiene, en grande, y el color de la pantalla
+                const u = urgente(L, alertas, ahora);
+                morph($('urgente').firstElementChild, htmlUrgente(u)); ponerColor(u.e);
+                morph($('urge').firstElementChild, `<span><i class="${u.icono}"></i><b>${Utils.esc(u.est)}</b><span class="tnum">${u.num}</span></span>`);
 
-                Object.values(App.state.operadores).forEach(ag => {
-                    const ses = App.state.sesiones[ag.id];
-                    const cx = App.UI.conexion(ag, ses);
-                    const c = cuentas(ag, ses, cfg, ahora);
-                    const nombre = Utils.nombre(ag), ini = Utils.iniciales(nombre);
-                    const ext = Utils.estadoExtension(ag.id);
-                    const punt = Utils.puntualidad(ag, ses);
-                    const estaFuera = c.activo && !!ses.desconectadoEn && !ExtEstado.sigueAdentro(ag.id, ses);
-
-                    // Los números de arriba cuentan a todos, no solo a los filtrados
-                    pips.push(cx.enPausa ? 1 : (cx.conectado ? 0 : 2));
-                    if (c.excede) excedidos.push(nombre);
-                    if (ext.nivel === 'ok') extOk++;
-                    if (punt?.tarde) tardes.push(nombre);
-                    if (fuera[c.activo]) fuera[c.activo].push({ id: ag.id, nombre, ini, c, desde: ses.tiempoInicioEstado || ahora });
-                    alertas.push(...alertasDe({ ag, ses, c, cx, ext, nombre, meta: META, cfg, comida: App.Plan.deHoy(ag), ahora }));
-
-                    if (term && !(ag.nombre || '').toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !ag.id.toLowerCase().includes(term)) return;
-                    if (filtro === 'conectados' && !cx.conectado) return;
-                    if (filtro === 'pausa' && !cx.enPausa) return;
-                    if (filtro === 'excedidos' && !c.excede) return;
-                    if (filtro === 'tarde' && !punt?.tarde) return;
-
-                    const mini = (key) => {
-                        const exc = c.exc[key], lim = c.lim[key], pct = lim ? Math.min(100, c.usado[key] / lim * 100) : 0;
-                        return `
-                        <div class="mini" ${exc ? 'style="background:var(--danger-soft)"' : ''}>
-                            <p class="text-[11px] ${exc ? 'c-danger' : 'subtle'} truncate">${META[key].label}</p>
-                            <p class="tnum text-[14px] font-semibold ${exc ? 'c-danger' : 'text-1'}"><num-vivo s="${c.usado[key]}"></num-vivo></p>
-                            <span class="mini-barra"><i class="${exc ? 'bg-danger' : (pct > 85 ? 'bg-warn' : META[key].bg)}" style="width:${pct.toFixed(1)}%"></i></span>
-                            <p class="text-[11px] subtle tnum">${lim ? `de ${Math.round(lim / 60)} min` : 'sin límite'}</p>
-                        </div>`;
-                    };
-                    const cabecera = (chip) => `
-                        <div class="flex items-center gap-3">
-                            <div class="avatar">${Utils.esc(ini)}</div>
-                            <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-1 truncate leading-tight" title="${Utils.esc(ag.nombre)}">${Utils.esc(nombre)}</p>
-                                <p class="text-[12px] subtle tnum truncate">ID ${Utils.esc(ag.id)}${ag.horarios?.turno ? ' · ' + Utils.esc(ag.horarios.turno) : ''}</p>
-                            </div>
-                            ${chip}
-                        </div>`;
-                    const lapiz = `<button class="edit-btn btn btn-primary btn-icon btn-sm !rounded-full absolute -top-2.5 -right-2.5 z-10 !w-8 !h-8" title="Editar el día de este asesor" onclick="App.Editor.sesion('${ag.id}')"><i class="ph-bold ph-pencil-simple"></i></button>`;
-                    const pie = `
-                        <div class="flex items-center justify-between gap-2 pt-3 border-t divider flex-wrap mt-auto">
-                            ${punt ? `<span class="chip ${punt.chip} tnum" title="${Utils.esc(punt.det)}"><i class="ph-bold ph-sign-in"></i>${punt.txt}</span>` : `<span class="text-[12px] subtle">Sin entrada registrada</span>`}
-                            <span class="chip ${ext.chip}" title="${Utils.esc(ext.det)}"><i class="ph-bold ${ext.icon}"></i>${ext.txt}</span>
-                        </div>`;
-
-                    const jor = resumenJornada(App.UI.jornada(ag, ses, c, cx, ahora));
-                    const renglonJor = jor ? `<div class="fila-jor flex items-center justify-between gap-2 text-[12px]" title="${Utils.esc(jor.det)}"><span class="subtle">${jor.t}</span>${jor.v ? `<b class="tnum c-${jor.tono}">${jor.v}</b>` : `<i class="ph-fill ph-check-circle c-${jor.tono} text-[15px]"></i>`}</div>` : '';
-                    const datos = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, jor };
-                    if (cx.conectado) {
-                        let chip, centro;
-                        if (cx.enPausa) {
-                            const m = META[ses.estadoActivo] || { icon: 'ph-question', label: ses.estadoActivo, chip: 'chip-neutral', c: 'muted', bg: 'bg-ok' };
-                            const mal = c.resta !== null && c.resta <= 0;
-                            chip = estaFuera
-                                ? `<span class="chip chip-danger" title="Sigue contando hasta que vuelva a entrar a Touchpoint"><span class="dot dot-live"></span>${m.label} · fuera</span>`
-                                : `<span class="chip ${m.chip}"><span class="dot dot-live"></span>${m.label}</span>`;
-                            const etiqueta = estaFuera
-                                ? `<span class="text-[12.5px] font-medium c-danger leading-tight">${Utils.esc(cx.motivo)}<br><span class="muted font-normal">El tiempo sigue contando</span></span>`
-                                : `<span class="text-[12.5px] muted leading-snug">Salió ${Utils.hora(ses.tiempoInicioEstado)}${c.vuelve ? `<br><span class="${mal ? 'c-danger font-semibold' : 'text-1 font-medium'}">${mal ? 'Debía volver' : 'Vuelve'} ${hhmm(c.vuelve)}</span>` : ''}</span>`;
-                            const tot = c.usado[ses.estadoActivo] ?? c.corre;
-                            centro = `
-                                <div class="rounded-xl ${estaFuera ? 'soft-danger' : 'surface-2'} border divider px-4 h-[66px] flex items-center justify-between gap-3" ${estaFuera ? 'style="border-color:var(--danger-border)"' : ''}>
-                                    <div class="flex items-center gap-2.5 ${estaFuera ? 'c-danger' : m.c}"><i class="ph-fill ${estaFuera ? 'ph-sign-out' : m.icon} text-xl shrink-0"></i>${etiqueta}</div>
-                                    <span class="tnum text-[28px] font-bold tracking-tight ${mal ? 'c-danger' : m.c}"><num-vivo s="${tot}"></num-vivo></span>
-                                </div>`;
-                        } else {
-                            chip = `<span class="chip chip-ok"><span class="dot dot-live"></span>Conectado</span>`;
-                            centro = `
-                                <div class="rounded-xl surface-2 border divider px-4 h-[66px] flex items-center gap-2.5 text-[13px]"><i class="ph-bold ph-headset text-lg c-ok"></i><span><span class="subtle">Touchpoint:</span> <span class="text-1 font-medium">${Utils.esc(cx.estadoTP || 'Conectado')}</span></span></div>`;
-                        }
-                        on.push({ id: 'ag-' + ag.id, pausa: cx.enPausa ? 1 : 0, nl: c.noListo, nombre, datos, html: `
-                            <div class="card agent-card relative p-4 flex flex-col gap-3 ${cx.enPausa ? 'en-pausa' : ''}" ${META[c.activo] ? `style="--k:var(--${c.exc[c.activo] ? 'danger' : c.activo})"` : ''}>
-                                ${lapiz}
-                                ${cabecera(chip)}
-                                ${centro}
-                                <div class="grid grid-cols-3 gap-2">${mini('bath')}${mini('food')}${mini('quality')}</div>
-                                <div class="flex items-center justify-between -mb-1">
-                                    <span class="text-[12px] subtle">No listo en el día</span>
-                                    <span class="tnum text-[13px] font-bold ${c.noListo >= 45 * 60 ? 'c-danger' : 'text-1'}"><num-vivo s="${c.noListo}"></num-vivo></span>
-                                </div>
-                                ${renglonJor}
-                                ${pie}
-                            </div>` });
-                    } else {
-                        off.push({ id: 'ag-' + ag.id, nombre, datos, html: `
-                            <div class="card agent-card off-card relative p-3.5 flex flex-col gap-2.5">
-                                ${lapiz}
-                                ${cabecera(`<span class="chip chip-neutral"><i class="ph-bold ph-plugs"></i>Desconectado</span>`)}
-                                <div class="flex items-center gap-2 text-[12.5px] muted"><i class="ph-bold ph-info subtle"></i>${Utils.esc(cx.motivo)}</div>
-                                <div class="flex items-center justify-between text-[12px] pt-2 border-t divider">
-                                    <span class="subtle">No listo en el día <b class="tnum text-1 font-semibold">${Utils.formatSeg(c.noListo)}</b></span>
-                                    ${punt ? `<span class="subtle tnum">${punt.txt}</span>` : ''}
-                                </div>
-                                ${renglonJor}
-                            </div>` });
-                    }
-                });
-
-                // Arriba quien está en pausa; dentro de cada grupo, quien lleva más no listo. En minutos, para que no brinquen a cada segundo.
-                const min = (x) => Math.floor(x.nl / 60);
-                on.sort((a, b) => b.pausa - a.pausa || min(b) - min(a) || a.nombre.localeCompare(b.nombre));
-                off.sort((a, b) => a.nombre.localeCompare(b.nombre));
-
-                const $ = (id) => document.getElementById(id);
-                const num = (id, n) => { const e = $(id); e.setAttribute('n', n); e.closest('.kpi-btn').classList.toggle('activa', n > 0 && id !== 'kpi-conectados'); };
-                const txt = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
-                const conectados = pips.filter(p => p < 2).length, nFuera = pips.filter(p => p === 1).length;
-                const nombres = (l) => l.sort((a, b) => a.localeCompare(b)).join(', ');
-                txt('kpi-total', String(total));
-                num('kpi-conectados', conectados); num('kpi-activos', nFuera); num('kpi-excedidos', excedidos.length); num('kpi-tarde', tardes.length);
-                const hPips = pips.sort((a, b) => a - b).map(p => `<i class="${['on', 'pa', ''][p]}"></i>`).join('');
-                if ($('kpi-pips').innerHTML !== hPips) $('kpi-pips').innerHTML = hPips;
-                txt('kpi-activos-sub', [['food', 'en comida'], ['bath', 'en baño'], ['quality', 'en calidad']].filter(([k]) => fuera[k].length).map(([k, t]) => `${fuera[k].length} ${t}`).join(' · ') || 'Todos trabajando');
-                txt('kpi-excedidos-sub', nombres(excedidos) || 'Nadie se ha pasado');
-                txt('kpi-tarde-sub', nombres(tardes) || 'Todos a tiempo');
-                document.querySelectorAll('.kpi-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.filtro === filtro));
-
-                txt('cnt-conectados', String(on.length)); txt('cnt-desconectados', String(off.length));
-                const enP = on.filter(x => x.pausa).length;
-                $('cnt-nolisto').classList.toggle('hidden', !enP); txt('cnt-nolisto', `${enP} en pausa`);
-                const rExt = $('resumen-ext'), hExt = `<i class="ph-bold ph-plugs-connected"></i> Extensión ${extOk}/${total}`;
-                if (rExt.__h !== hExt) { rExt.innerHTML = hExt; rExt.__h = hExt; }
-                rExt.className = `chip ${extOk === total && total ? 'chip-ok' : (extOk ? 'chip-warn' : 'chip-neutral')}`;
-                const qf = $('quitar-filtro'), TF = { conectados: 'Solo conectados', pausa: 'Solo en pausa', excedidos: 'Solo excedidos', tarde: 'Solo quienes llegaron tarde' };
-                qf.classList.toggle('hidden', !filtro); if (filtro) txt('quitar-filtro', TF[filtro] + '  ✕');
-
-                // Turnos
-                Object.values(fuera).forEach(l => l.sort((a, b) => (a.c.resta ?? 1e9) - (b.c.resta ?? 1e9)));
-                pintarListas([{ cont: $('turnos'), items: ['bath', 'food', 'quality'].map(k => ({ id: 'turno-' + k, html: htmlTurno(k, META[k], fuera[k], cfg) })) }]);
-                txt('turnos-nota', cfg.turnos.activo === false ? 'Control de turnos apagado' : '');
-
-                // Alertas
-                alertas.sort((a, b) => a.peso - b.peso);
-                $('cnt-alertas').classList.toggle('hidden', !alertas.length); txt('cnt-alertas', String(alertas.length));
-                pintarListas([{ cont: $('alertas'), items: alertas.map(a => ({ id: a.id, html: htmlAlerta(a) })),
-                    vacio: `<div class="todo-bien flex-1"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M15 25l6.5 6.5L34 18"/></svg>Todo en orden</div>` }]);
+                // Los demás avisos, en fila
+                const cola = alertas.filter(a => !(a.ag === u.id && ['exc', 'casi', 'falta'].includes(a.k)));
+                pintarListas([{ cont: $('alertas'), items: htmlCola(cola, App.state.todas, innerWidth > 1700 ? 6 : (innerHeight < 720 && innerWidth > 767 ? 3 : 4)), vacio: '' }]);
                 // Solo avisa lo que aparece mientras tienes abierto el panel, no lo que ya estaba
                 const conAviso = alertas.filter(a => a.aviso);
                 if (App.state.avisados) conAviso.filter(a => !App.state.avisados.has(a.id)).forEach(a => {
@@ -742,110 +455,91 @@
                 });
                 App.state.avisados = new Set(conAviso.map(a => a.id));
 
-                // Tarjetas
-                const nada = term || filtro ? 'Nadie coincide con el filtro.' : null;
-                Cel.monitor({ on, off, nada, alertas: alertas.length });
-                pintarListas([
-                    { cont: $('lista-activos'), items: on, vacio: `<div class="col-span-full card empty !py-8"><i class="ph ph-plugs"></i>${nada || 'Nadie conectado en este momento.'}</div>` },
-                    { cont: $('lista-desconectados'), items: off, vacio: `<div class="col-span-full text-[13px] subtle px-1">${nada || 'Todos están conectados.'}</div>` }
-                ]);
+                // Los lugares: baño, comida y calidad
+                const fuera = (k) => L.filter(x => x.c.activo === k).sort((a, b) => (a.c.resta ?? 1e9) - (b.c.resta ?? 1e9));
+                pintarListas([{ cont: $('turnos'), items: ['bath', 'food', 'quality'].map(k => ({ id: 'turno-' + k, html: htmlLugar(k, fuera(k), cfg, ahora) })).concat(cfg.turnos.activo === false ? [{ id: 'turno-nota', html: '<p class="pn-nota">Control de turnos apagado</p>' }] : []) }]);
+
+                // Los números, que también filtran
+                const hoy = L.filter(x => x.h || x.ses?.primeraConexion || x.cx.conectado), pasa = { conectados: (x) => x.cx.conectado, pausa: (x) => x.cx.enPausa, excedidos: (x) => x.c.excede, tarde: (x) => !!x.punt?.tarde };
+                const NOTA = { conectados: 'Extensión con señal o en una pausa', pausa: 'Todos trabajando', excedidos: 'Nadie se ha pasado', tarde: 'Todos a tiempo' };
+                txt('kpi-total', String(hoy.length));
+                [['conectados', 'kpi-conectados'], ['pausa', 'kpi-activos'], ['excedidos', 'kpi-excedidos'], ['tarde', 'kpi-tarde']].forEach(([f, id]) => {
+                    const G = L.filter(pasa[f]), b = $(id).closest('.kpi-btn'), t = f === 'conectados' ? NOTA[f] : (G.map(x => x.nombre).sort((a, b) => a.localeCompare(b)).join(', ') || NOTA[f]);
+                    $(id).setAttribute('n', G.length); b.setAttribute('aria-pressed', f === filtro); if (b.title !== t) b.title = t;
+                });
+                const qf = $('quitar-filtro'), TF = { conectados: 'Solo conectados', pausa: 'Solo en pausa', excedidos: 'Solo excedidos', tarde: 'Solo quienes llegaron tarde' };
+                qf.classList.toggle('hidden', !filtro); if (filtro) txt('quitar-filtro', TF[filtro]);
+                const conExt = L.filter(x => x.ext.nivel === 'ok').length, eE = $('resumen-ext'), hE = `<i></i>Extensión en ${conExt} de ${L.filter(x => x.cx.conectado).length}`; // de los que están conectados
+                if (eE.__h !== hE) { eE.innerHTML = hE; eE.__h = hE; } eE.dataset.n = conExt && conExt >= L.filter(x => x.cx.conectado).length ? 'ok' : (conExt ? 'warn' : '');
+
+                // La partitura: un renglón por asesor, siempre en el mismo orden (hora de entrada y nombre)
+                const busca = (x) => !term || (x.ag.nombre || '').toLowerCase().includes(term) || x.nombre.toLowerCase().includes(term) || x.ag.id.toLowerCase().includes(term);
+                const orden = (x) => x.h?.entrada ?? x.ses?.primeraConexion ?? 9e15, G = hoy.filter(x => busca(x) && (!filtro || pasa[filtro](x))).sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+                const fila = (x) => ({ id: 'ag-' + x.ag.id, html: htmlFila(x, ahora), dia: diaDe(x, ahora) }), filas = G.map(fila), abierta = Ficha.id();
+                const firma = [filtro, term, Math.floor(ahora / 15000), App.state.cambio, ...L.map(x => x.ag.id + (x.cx.conectado ? 'c' : '') + (x.c.activo || ''))].join('|');
+                if (firma === App.state.firma) Partitura.textos(filas);
+                else {
+                    App.state.firma = firma; const D = hoy.map(fila), T = D.map(f => f.dia), m = 1800000, hs = T.flatMap(d => [d.turno?.[0], d.turno?.[1], d.desde && d.desde + 600000, d.hasta && d.hasta - 600000, d.debe && d.debe[1] - 60000].filter(Boolean)); // por unos minutos antes o después no se alarga
+                    const a = hs.length ? Math.floor(Math.min(...hs) / m) * m : new Date(ahora).setHours(7, 0, 0, 0), b = hs.length ? Math.max(a + 8 * 3600000, Math.ceil(Math.max(...hs) / m) * m) : new Date(ahora).setHours(15, 0, 0, 0);
+                    Partitura.pintar({ a, b, ahora, filas, todos: D, enLinea: L.filter(x => x.cx.conectado && !x.cx.enPausa).length, vacio: term || filtro ? 'Nadie coincide con lo que buscas.' : 'Hoy no hay nadie con turno.' });
+                }
+                Partitura.filas.querySelectorAll('.pa-fila').forEach(e => e.classList.toggle('pa-sel', e.dataset.id === abierta));
+                const otros = L.filter(x => !hoy.includes(x) && busca(x)), LI = Object.fromEntries(libres.map(l => [l.id, l.txt])), hD = Object.entries(otros.reduce((o, x) => { const t = LI[x.ag.id] || 'Sin horario'; (o[t] = o[t] || []).push(x); return o; }, {}))
+                    .map(([t, g]) => `<span>${Utils.esc(t)}</span>${g.map(x => `<button type="button" data-ver="${Utils.esc(x.ag.id)}">${Utils.esc(x.nombre)}</button>`).join('')}`).join('');
+                if ($('descansan').__h !== hD) { $('descansan').innerHTML = hD; $('descansan').__h = hD; }
+
+                Ficha.pintar(L, ahora); Cel.monitor({ alertas: alertas.length, e: u.e });
             },
             tickRelojes: () => {
                 const d = new Date();
-                document.getElementById('reloj').textContent = Utils.hora(d.getTime());
+                if (isoDe(d) !== App.state.hoy && !document.querySelector('.backdrop:not(.hidden)')) { location.reload(); return; } // cambió el día con la página abierta
+                document.getElementById('reloj').textContent = Utils.hora(d.getTime()).replace(/^0/, '');
                 if (!document.hidden || Avisos.on) App.UI.renderMonitor();
                 if (d.getSeconds() % 15 === 0 && !document.hidden) { App.UI.renderLinea(); App.Plan.pintar(); }
             },
-            // Pausas del día elegido en la bitácora, una fila por asesor
+            // El día elegido en la bitácora: un renglón por asesor. Se toca una pausa para editarla.
             renderLinea: () => {
-                const cont = document.getElementById('linea-dia'), ahora = Date.now();
-                const dia = document.getElementById('filtro-fecha-historial').value, hoy = dia === new Date().toLocaleDateString('en-CA');
-                const term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
-                const KEY = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
-                const filas = {}, porAsesor = {};
-                const delDia = App.state.registrosHistorial.filter(r => r.fecha.toDate().toLocaleDateString('en-CA') === dia);
-                delDia.forEach(r => (porAsesor[r.asesor_id] = porAsesor[r.asesor_id] || []).push(r));
-                const fila = (id, nombre) => (filas[id] = filas[id] || { nombre, pausas: [], total: 0 });
-                delDia.forEach(r => {
-                    const key = KEY[r.estado]; if (!key || r.pausa_sigue || !r.duracion_segundos) return;
-                    const op = App.state.operadores[r.asesor_id], nombre = op ? Utils.nombre(op) : (r.asesor_nombre || 'Asesor');
-                    const fin = r.fin || r.fecha.toDate().getTime(), f = fila(r.asesor_id, nombre);
-                    f.pausas.push({ key, label: META[key].label, asesor: nombre, id: r.id, ini: r.inicio || fin - r.duracion_segundos * 1000, fin, seg: r.duracion_segundos, extra: 'Toca para editar' });
-                    f.total += r.duracion_segundos;
-                });
-                if (hoy) Object.values(App.state.operadores).forEach(ag => {
-                    const ses = App.state.sesiones[ag.id]; if (!ses?.primeraConexion) return;
-                    const nombre = Utils.nombre(ag), f = fila(ag.id, nombre), cx = App.UI.conexion(ag, ses);
-                    const ult = App.state.extension[ag.id]?.ultimoPulso || 0;
-                    f.desde = ses.primeraConexion; f.hasta = cx.conectado ? ahora : Math.max(ses.primeraConexion, ses.ultimaDesconexion || 0, Utils.esHoy(new Date(ult).toLocaleDateString()) ? ult : 0);
-                    if (enPausa(ses) && META[ses.estadoActivo] && ses.tiempoInicioEstado) {
-                        const seg = Math.max(0, Math.floor((ahora - ses.tiempoInicioEstado) / 1000));
-                        f.pausas.push({ key: ses.estadoActivo, label: META[ses.estadoActivo].label, asesor: nombre, ini: ses.tiempoInicioEstado, fin: ahora, seg, enCurso: true });
-                        f.total += seg;
-                    }
-                });
-                Object.entries(porAsesor).forEach(([id, regs]) => {
-                    const ag = App.state.operadores[id], ses = hoy ? App.state.sesiones[id] : null;
-                    const desc = desconexiones(regs, { ses, hoy, ahora, dentro: !!(ag && App.UI.conexion(ag, ses).enTP), salida: ag && hoy ? horarioHoy(ag)?.salida : null });
-                    if (desc.length) fila(id, ag ? Utils.nombre(ag) : (regs[0].asesor_nombre || 'Asesor')).desc = desc;
-                });
-                const lista = Object.entries(filas).filter(([id, f]) => !term || f.nombre.toLowerCase().includes(term) || id.toLowerCase().includes(term)
-                    || (App.state.operadores[id]?.nombre || '').toLowerCase().includes(term)).map(([, f]) => f).sort((a, b) => a.nombre.localeCompare(b.nombre));
-                document.getElementById('linea-caja').classList.toggle('hidden', !lista.length);
-                if (!cont.firstElementChild) { cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont); }
-                morph(cont.firstElementChild, htmlLinea({ filas: lista, hoy, ahora }));
+                if (!App.state.listo.registros || !App.state.listo.operadores) return;
+                const dia = document.getElementById('filtro-fecha-historial').value, hoy = dia === isoDe(new Date()), term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase(), ahora = Date.now(), por = {};
+                App.state.registrosHistorial.filter(r => isoDe(r.fecha.toDate()) === dia).forEach(r => (por[r.asesor_id] = por[r.asesor_id] || []).push(r));
+                const { comidas } = App.Plan.deHoy(), ids = new Set([...Object.keys(por), ...(hoy ? Object.keys(App.state.operadores).filter(id => App.state.sesiones[id]?.primeraConexion) : [])]);
+                const filas = [...ids].map(id => {
+                    const ag = App.state.operadores[id], nombre = ag ? Utils.nombre(ag) : (por[id][0].asesor_nombre || 'Asesor');
+                    const d = hoy && ag ? diaDe(App.UI.datos(ag, comidas[id] || null, ahora), ahora) : diaPasado({ nombre, regs: por[id] || [], ag, fecha: new Date(dia + 'T12:00:00') });
+                    return { id, ag, nombre, d, total: d.tramos.filter(T => T.k !== 'fuera').reduce((t, T) => t + (T.b - T.a) / 1000, 0) };
+                }).filter(f => f.d.tramos.length || f.d.desde).filter(f => !term || f.nombre.toLowerCase().includes(term) || f.id.toLowerCase().includes(term) || (f.ag?.nombre || '').toLowerCase().includes(term)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+                const hs = filas.flatMap(f => [f.d.turno?.[0], f.d.turno?.[1], f.d.desde && f.d.desde + 600000, f.d.hasta && f.d.hasta - 600000, ...f.d.tramos.flatMap(T => [T.a, T.b])].filter(Boolean)), m = 1800000, cont = document.getElementById('linea-dia'); cont.hidden = !filas.length; if (!filas.length) return;
+                const a = Math.floor(Math.min(...hs) / m) * m, b = Math.max(a + 6 * 3600000, Math.ceil(Math.max(...hs) / m) * m);
+                PartituraDia.pintar({ a, b, ahora: hoy && ahora <= b ? ahora : null, vacio: '', filas: filas.map(f => ({ id: 'dia-' + f.id, dia: f.d, html: `<div class="pa-f pa-fila" data-id="${Utils.esc(f.id)}"><div class="pa-izq"><span class="pa-nom">${Utils.esc(f.nombre)}</span></div><div class="pa-r" data-suyo></div><div class="pa-c">${Utils.formatSeg(Math.round(f.total))}</div></div>` })) });
             },
             renderHistorialLocal: () => {
-                const tbody = document.getElementById('tabla-registros-global');
-                const fechaFiltro = document.getElementById('filtro-fecha-historial').value;
-                const agenteFiltro = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
-
-                let html = '', rCount = 0, totB = 0, totC = 0, totQ = 0;
-                const vistas = new Set();
-
-                App.state.registrosHistorial.forEach(data => {
-                    const dateObj = data.fecha.toDate();
-                    const isoStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-                    if (isoStr !== fechaFiltro) return;
-
-                    const ui = META[data.estado];
-                    if (!ui) return; // solo pausas; los eventos de conexión están en Auditoría
-                    if (data.pausa_sigue) return; // marcador de desconexión: la pausa completa llega al regresar
-
-                    const op = App.state.operadores[data.asesor_id];
-                    const nombreLargo = data.asesor_nombre || op?.nombre || '';
-                    const nombre = op ? Utils.nombre(op) : (nombreLargo || 'Asesor');
-                    if (agenteFiltro && !nombreLargo.toLowerCase().includes(agenteFiltro) && !nombre.toLowerCase().includes(agenteFiltro) && !String(data.asesor_id).toLowerCase().includes(agenteFiltro)) return;
-
-                    rCount++;
-                    if (data.estado === 'bath' || data.estado === 'Baño') totB += data.duracion_segundos;
-                    if (data.estado === 'food' || data.estado === 'Comida') totC += data.duracion_segundos;
-                    if (data.estado === 'quality' || data.estado === 'Calidad') totQ += data.duracion_segundos;
-
-                    const fStr = dateObj.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-                    const kick = data.tras_desconexion
-                        ? ` <span class="chip chip-danger !h-5 !text-[11px]" title="Estuvo ${Utils.formatSeg(data.seg_fuera_touchpoint || 0)} fuera de Touchpoint antes de regresar">${data.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'} · ${Utils.formatSeg(data.seg_fuera_touchpoint || 0)} fuera</span>`
-                        : (data.tipo_evento === 'EXPULSION_SISTEMA' ? ` <span class="chip chip-danger !h-5 !text-[11px]">Desconectado</span>` : '');
-                    vistas.add(data.id);
-                    html += `
-                        <tr class="${App.state.filasVistas && !App.state.filasVistas.has(data.id) ? 'recien' : ''}">
-                            <td class="tnum muted w-28">${fStr}</td>
-                            <td><div class="flex items-center gap-2.5"><div class="avatar avatar-sm">${Utils.esc(Utils.iniciales(nombre))}</div><div><p class="font-medium leading-tight">${Utils.esc(nombre)}</p><p class="text-[12px] subtle tnum">ID ${Utils.esc(data.asesor_id)}</p></div></div></td>
-                            <td><span class="chip ${ui.chip}"><i class="ph-fill ${ui.icon}"></i> ${ui.label}</span>${kick}</td>
-                            <td class="!text-right tnum font-semibold">${Utils.formatSeg(data.duracion_segundos)}${data.editado_por_supervisor || data.agregado_por_supervisor || data.cerrado_por_supervisor ? ' <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por el supervisor"></i>' : ''}</td>
-                            <td class="!text-right"><button class="edit-btn btn btn-ghost btn-icon btn-sm" title="Editar o borrar" onclick="App.Editor.registro('${data.id}')"><i class="ph-bold ph-pencil-simple"></i></button></td>
-                        </tr>`;
+                const tbody = document.getElementById('tabla-registros-global'), dia = document.getElementById('filtro-fecha-historial').value, term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
+                const tot = { bath: 0, food: 0, quality: 0 }, vistas = new Set(); let html = '';
+                App.state.registrosHistorial.forEach(r => {
+                    if (isoDe(r.fecha.toDate()) !== dia) return;
+                    const ui = META[r.estado]; if (!ui || r.pausa_sigue) return; // solo pausas; las conexiones están en Auditoría y el marcador de desconexión no suma
+                    const op = App.state.operadores[r.asesor_id], largo = r.asesor_nombre || op?.nombre || '', nombre = op ? Utils.nombre(op) : (largo || 'Asesor');
+                    if (term && !largo.toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !String(r.asesor_id).toLowerCase().includes(term)) return;
+                    tot[ui.k] += r.duracion_segundos || 0; vistas.add(r.id);
+                    const nota = r.tras_desconexion ? `${r.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'}, ${Utils.formatSeg(r.seg_fuera_touchpoint || 0)} fuera` : (r.tipo_evento === 'EXPULSION_SISTEMA' ? 'Desconectado' : ''), tuya = r.editado_por_supervisor || r.agregado_por_supervisor || r.cerrado_por_supervisor;
+                    html += `<tr class="${App.state.filasVistas && !App.state.filasVistas.has(r.id) ? 'recien' : ''}">
+                        <td class="tnum">${Utils.hora(r.fecha.toDate().getTime())}</td>
+                        <td><b>${Utils.esc(nombre)}</b> <small class="tnum">${Utils.esc(r.asesor_id)}</small></td>
+                        <td><span class="pn-que"><i class="rg-k rg-k-${ui.k}"></i>${ui.label}</span>${nota ? ` <small class="c-danger tnum">${nota}</small>` : ''}</td>
+                        <td class="!text-right tnum"><b>${Utils.formatSeg(r.duracion_segundos)}</b>${tuya ? ' <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por el supervisor"></i>' : ''}</td>
+                        <td><button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="App.Editor.registro('${r.id}')"><i class="ph-bold ph-pencil-simple"></i></button></td></tr>`;
                 });
-
-                document.getElementById('super-hist-tot-bath').innerText = Utils.formatSeg(totB);
-                document.getElementById('super-hist-tot-food').innerText = Utils.formatSeg(totC);
-                document.getElementById('super-hist-tot-quality').innerText = Utils.formatSeg(totQ);
-                tbody.innerHTML = rCount ? html : `<tr><td colspan="5" class="empty"><i class="ph ph-clock"></i>No hay pausas para este filtro.</td></tr>`;
+                ['bath', 'food', 'quality'].forEach(k => { document.getElementById('super-hist-tot-' + k).textContent = Utils.formatSeg(tot[k]); });
+                tbody.innerHTML = html || '<tr><td colspan="5" class="empty">No hay pausas para este filtro.</td></tr>';
                 // La próxima vez, lo que no estaba en esta lista se marca como recién llegado
-                App.state.filasVistas = App.state.listo.registros && !agenteFiltro ? vistas : null;
+                App.state.filasVistas = App.state.listo.registros && !term ? vistas : null;
                 App.UI.renderLinea();
             }
         };
+        const Ficha = crearFicha({ app: () => App });
+        const Partitura = crearPartitura(document.getElementById('partitura'), { titulos: '<div class="pa-c">Baño</div><div class="pa-c">Comida</div><div class="pa-c">Sale</div><div class="pa-c pa-c-ahora">Ahora</div>', alTocar: (id) => App.UI.irA(id) });
+        const PartituraDia = crearPartitura(document.getElementById('linea-dia'), { titulos: '<div class="pa-c">Total</div>', cielo: false, alTocarTramo: (id, T) => App.Editor.registro(T.id) });
+        document.getElementById('linea-dia').classList.add('pa-corta');
 
         // Horarios del día: turnos del ROL + comidas que acomodas aquí (config/comidas)
         const nombreDia = (f) => { const hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1); const t = f.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]| de(?= )/g, ''); return isoDe(f) === isoDe(hoy) ? 'Hoy, ' + t : (isoDe(f) === isoDe(man) ? 'Mañana, ' + t : t.charAt(0).toUpperCase() + t.slice(1)); };
@@ -866,15 +560,15 @@
                 if (App.state.arrastrando || !App.state.listo.operadores) return;
                 const $ = (id) => document.getElementById(id), fechas = App.Plan.fechas();
                 if (!fechas.includes(App.state.fechaPlan)) App.state.fechaPlan = fechas[0];
-                const iso = App.state.fechaPlan, hoy = iso === isoDe(new Date()), i = fechas.indexOf(iso), ahora = Date.now();
+                const iso = App.state.fechaPlan, hoy = iso === isoDe(new Date()), ahora = Date.now();
                 const { gente, libres, guardadas, plan, malos, prov } = App.Plan.calcular(iso), estado = {};
                 if (hoy) gente.forEach(g => {
                     const ses = App.state.sesiones[g.id], p = Utils.puntualidad(App.state.operadores[g.id], ses), h = horarioHoy(App.state.operadores[g.id]);
                     estado[g.id] = p ? { icon: p.tarde ? 'ph-warning-circle' : 'ph-check-circle', c: p.tarde ? 'c-warn' : 'c-ok', txt: p.txt }
                         : (h && ahora > h.entrada + (App.config.toleranciaEntrada ?? 5) * 60000 ? { icon: 'ph-x-circle', c: 'c-danger', txt: 'No ha entrado' } : { icon: 'ph-clock', c: 'subtle', txt: 'Todavía no entra' });
                 });
-                $('plan-dia').textContent = nombreDia(new Date(iso + 'T12:00:00'));
-                $('plan-antes').disabled = i <= 0; $('plan-despues').disabled = i >= fechas.length - 1;
+                const hT = fechas.map(k => { const f = new Date(k + 'T12:00:00'); return `<button type="button" data-dia="${k}" aria-pressed="${k === iso}" title="${nombreDia(f)}"><small>${k === isoDe(new Date()) ? 'hoy' : f.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '')}</small><b>${f.getDate()}</b></button>`; }).join('');
+                if ($('plan-dias').__h !== hT) { $('plan-dias').innerHTML = hT; $('plan-dias').__h = hT; }
                 const sucio = prov.size > 0 && gente.length > 0;
                 $('plan-guardar').classList.toggle('hidden', !sucio); $('plan-deshacer').classList.toggle('hidden', !App.state.borrador[iso]);
                 const nota = $('plan-nota');
@@ -894,14 +588,13 @@
                 }
                 morph(cont.firstElementChild, htmlPlan({ gente, plan, provisional: prov, malos, estado, hoy, editable: true }));
                 cont.classList.toggle('hidden', !gente.length);
-                const hl = (gente.length ? '' : '<p class="empty !py-8">Nadie trabaja este día según el ROL.</p>') + htmlLibres(libres);
+                const hl = (gente.length ? '' : '<p>Nadie trabaja este día según el ROL.</p>') + htmlLibres(libres);
                 if ($('plan-libres').__h !== hl) { $('plan-libres').innerHTML = hl; $('plan-libres').__h = hl; }
                 Cel.plan({ gente, libres, plan, prov, malos, estado, iso, hoy, fechas, sucio });
             },
-            // Para el teléfono: elegir el día y poner la comida a una hora (en computadora se arrastra)
+            // Elegir el día y poner la comida a una hora (en computadora se arrastra)
             irA: (iso) => { App.state.fechaPlan = iso; App.Plan.pintar(); },
             poner: (id, m) => { const f = App.state.fechaPlan; App.state.borrador[f] = { ...App.Plan.calcular(f).plan, [id]: m }; App.Plan.pintar(); },
-            mover: (d) => { const f = App.Plan.fechas(); App.state.fechaPlan = f[Math.min(f.length - 1, Math.max(0, f.indexOf(App.state.fechaPlan) + d))]; App.Plan.pintar(); },
             reacomodar: () => { const f = App.state.fechaPlan; const { gente, base } = App.Plan.calcular(f), max = App.Plan.max(); App.state.borrador[f] = acomodar(gente, sinEncimar(gente, base, max, App.config.turnos.margenComida), max); App.Plan.pintar(); },
             deshacer: () => { delete App.state.borrador[App.state.fechaPlan]; App.Plan.pintar(); },
             guardar: async () => {
@@ -919,32 +612,31 @@
                 catch (e) { console.error(e); Utils.toast('No se pudo guardar (' + (e.code || 'error') + ').', 'error'); }
                 b.disabled = false;
             },
-            // Hora de comida de hoy de un asesor, en ms (del catálogo o la que moviste)
-            deHoy: (ag) => {
-                const { gente } = datosDia([ag], new Date(), { limites: App.config.limites, nombre: Utils.nombre }), m = comidasPuestas(gente, App.state.comidas, isoDe(new Date())).puestas[ag.id];
-                if (m === undefined) return null; const d = new Date(); d.setHours(0, m, 0, 0); return d.getTime();
+            // Las comidas de hoy de todos, en ms (la del catálogo o la que moviste), y quién no trabaja hoy
+            deHoy: () => {
+                const { gente, libres } = datosDia(Object.values(App.state.operadores), new Date(), { limites: App.config.limites, nombre: Utils.nombre }), { puestas } = comidasPuestas(gente, App.state.comidas, isoDe(new Date())), b = new Date().setHours(0, 0, 0, 0);
+                return { libres, comidas: Object.fromEntries(gente.filter(g => puestas[g.id] !== undefined).map(g => [g.id, { a: b + puestas[g.id] * 60000, b: b + (puestas[g.id] + g.dur) * 60000 }])) };
             }
         };
 
         // Vista de teléfono (assets/cel-super.js). En computadora no crea nada.
-        const Cel = crearCelSuper({ app: () => App, meta: META, nombreDia, comidaDe: (ag) => App.Plan.deHoy(ag), salir: () => window.cerrarSesionSuper() });
+        const Cel = crearCelSuper({ app: () => App, nombreDia, salir: () => window.cerrarSesionSuper() });
 
         App.Firebase = {
-            // Solo el día elegido en la bitácora (antes: los últimos 2000 registros en cada carga)
+            escuchar: (dia, fn) => onSnapshot(query(collection(window.db, "registros_tiempos"), where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')), orderBy("fecha", "desc")), (snap) => {
+                const L = []; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.fecha) L.push(r); }); fn(L);
+            }, (error) => console.error("Error escuchando los registros", error)),
+            // Lo de hoy se escucha siempre: de ahí salen las rayitas, las desconexiones y las 8 horas
+            escucharHoy: () => App.Firebase.escuchar(App.state.hoy, (L) => {
+                App.state.listaHoy = L; App.state.regsHoy = {}; L.forEach(r => (App.state.regsHoy[r.asesor_id] = App.state.regsHoy[r.asesor_id] || []).push(r));
+                App.state.cambio++; if (!App.state.cancelarReportes) App.Firebase.usar(L);
+            }),
+            usar: (L) => { App.state.registrosHistorial = L; App.state.registrosPorId = Object.fromEntries(L.map(r => [r.id, r])); App.state.listo.registros = true; App.UI.renderHistorialLocal(); },
+            // El día elegido en la bitácora: si no es hoy, se escucha solo mientras lo estás viendo
             listenReportes: () => {
-                if (App.state.cancelarReportes) App.state.cancelarReportes();
-                const dia = document.getElementById('filtro-fecha-historial').value || App.state.fechaFiltro;
-                App.state.filasVistas = null; App.state.listo.registros = false;
-                const q = query(collection(window.db, "registros_tiempos"),
-                    where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')), orderBy("fecha", "desc"));
-                App.state.cancelarReportes = onSnapshot(q, (snap) => {
-                    App.state.registrosHistorial = [];
-                    App.state.registrosPorId = {};
-                    snap.forEach(d => { const data = { id: d.id, ...d.data() }; if (data.fecha) { App.state.registrosHistorial.push(data); App.state.registrosPorId[d.id] = data; } });
-                    App.state.listo.registros = true;
-                    if (dia === isoDe(new Date())) { App.state.regsHoy = {}; App.state.registrosHistorial.filter(r => isoDe(r.fecha.toDate()) === dia).forEach(r => (App.state.regsHoy[r.asesor_id] = App.state.regsHoy[r.asesor_id] || []).push(r)); }
-                    App.UI.renderHistorialLocal();
-                }, (error) => console.error("Error escuchando reportes", error));
+                App.state.cancelarReportes?.(); App.state.cancelarReportes = null; App.state.filasVistas = null;
+                const dia = document.getElementById('filtro-fecha-historial').value || App.state.hoy;
+                if (dia !== App.state.hoy) App.state.cancelarReportes = App.Firebase.escuchar(dia, App.Firebase.usar); else if (App.state.listaHoy) App.Firebase.usar(App.state.listaHoy);
             },
             init: async () => {
                 onSnapshot(doc(window.db, "config", "global"), (d) => {
@@ -954,7 +646,7 @@
                     if (c.toleranciaEntrada !== undefined) App.config.toleranciaEntrada = c.toleranciaEntrada;
                     App.config.autoExpulsion = c.autoExpulsion !== false;
                     if (c.turnos) App.config.turnos = { ...App.config.turnos, ...c.turnos };
-                    App.UI.renderMonitor();
+                    App.state.cambio++; App.UI.renderMonitor();
                 });
 
                 onSnapshot(collection(window.db, "extension_estado"), (snap) => {
@@ -965,14 +657,14 @@
 
                 onSnapshot(doc(window.db, "hoja", "rol"), (d) => {
                     let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
-                    usarRol(filas); App.UI.renderMonitor(); App.Plan.pintar();
+                    usarRol(filas); App.state.cambio++; App.UI.renderMonitor(); App.Plan.pintar();
                 }, (e) => console.warn('rol', e));
-                onSnapshot(doc(window.db, "config", "comidas"), (d) => { App.state.comidas = d.data() || {}; App.Plan.pintar(); }, (e) => console.warn('comidas', e));
+                onSnapshot(doc(window.db, "config", "comidas"), (d) => { App.state.comidas = d.data() || {}; App.state.cambio++; App.Plan.pintar(); }, (e) => console.warn('comidas', e));
 
                 onSnapshot(collection(window.db, "operadores"), (snap) => {
                     App.state.operadores = {};
                     snap.forEach(d => App.state.operadores[d.id] = { id: d.id, ...d.data() });
-                    App.state.listo.operadores = true;
+                    App.state.listo.operadores = true; App.state.cambio++;
                     App.UI.renderMonitor(); App.Plan.pintar();
                     App.UI.renderHistorialLocal();
                 });
@@ -980,21 +672,27 @@
                 onSnapshot(collection(window.db, "sesiones_activas"), (snap) => {
                     App.state.sesiones = {};
                     // Acepta la fecha en formato local (extensión) o ISO (web del asesor)
-                    snap.forEach(d => { if (Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
-                    App.state.listo.sesiones = true;
+                    snap.forEach(d => { const s = d.data(); if (!Utils.esHoy(s.fecha)) return; if (META[s.estadoActivo]) s.estadoActivo = META[s.estadoActivo].k; App.state.sesiones[d.id] = s; });
+                    App.state.listo.sesiones = true; App.state.cambio++;
                     App.UI.renderMonitor(); App.UI.renderLinea(); App.Plan.pintar();
                 });
 
-                ['sec-conectados', 'sec-desconectados'].forEach(id => {
-                    const d = document.getElementById(id);
-                    try { if (localStorage.getItem('pliegue-' + id) === 'cerrado') d.open = false; } catch (e) {}
-                    d.addEventListener('toggle', () => { try { localStorage.setItem('pliegue-' + id, d.open ? 'abierto' : 'cerrado'); } catch (e) {} });
-                });
                 setInterval(App.UI.tickRelojes, 1000);
                 document.querySelectorAll('.kpi-btn').forEach(b => b.addEventListener('click', () => App.UI.filtrar(b.dataset.filtro)));
+                document.getElementById('plan-dias').addEventListener('click', (e) => { const b = e.target.closest('[data-dia]'); if (b) App.Plan.irA(b.dataset.dia); });
+                // Tocar a alguien, en cualquier lugar del monitor, abre su día
+                document.getElementById('seccion-monitor').addEventListener('click', (e) => { const b = e.target.closest('[data-ver]'); if (b) { e.stopPropagation(); App.UI.irA(b.dataset.ver); } else if (e.target.closest('[data-mas]')) { App.state.todas = !App.state.todas; App.UI.renderMonitor(); } }, true);
+                // Al bajar en la página, el reloj urgente se queda arriba
+                const pag = document.getElementById('seccion-monitor'), urge = document.getElementById('urge');
+                new IntersectionObserver(([x]) => { urge.hidden = x.isIntersecting || !x.boundingClientRect.width; document.getElementById('cab').classList.toggle('pn-bajo', !x.isIntersecting); }, { root: pag }).observe(document.getElementById('urgente'));
+                urge.addEventListener('click', () => pag.scrollTo({ top: 0, behavior: window.FX?.vivo() ? 'smooth' : 'auto' }));
+                // El color llega hasta donde termina "el cielo" de la partitura
+                const mon = document.getElementById('mon'), cielo = document.querySelector('#partitura .pa-cielo'), medir = () => { const h = cielo.getBoundingClientRect().bottom - mon.getBoundingClientRect().top; if (h > 0) pag.style.setProperty('--hc', h.toFixed(1) + 'px'); };
+                pag.addEventListener('scroll', () => pag.style.setProperty('--st', pag.scrollTop + 'px'), { passive: true });
+                const ro = new ResizeObserver(medir); ro.observe(mon); ro.observe(document.querySelector('.pn-campo')); ro.observe(cielo);
                 App.UI.pintarCampana(); App.UI.tickRelojes();
-                document.getElementById('filtro-fecha-historial').value = App.state.fechaFiltro;
-                App.Firebase.listenReportes();
+                document.getElementById('filtro-fecha-historial').value = App.state.hoy;
+                App.Firebase.escucharHoy();
             }
         };
 

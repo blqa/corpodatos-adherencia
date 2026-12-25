@@ -1,133 +1,81 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="ag pn" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
     <title>Resumen diario · Adherencia</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261224i"></script>
-    <script>document.documentElement.classList.add("dark", "super");</script>
+    <script src="../assets/theme.js?v=20261225a"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261224i">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261224i" media="(max-width: 767px)">
-    <script src="../assets/fx.js?v=20261224i" defer></script>
-    <style>
-        .auth-pending .app-shell, .auth-pending .mobile-nav { visibility: hidden; }
-
-        .linea { position: relative; padding-left: 30px; }
-        .linea::before { content: ''; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
-        .ev { position: relative; padding: 11px 0; }
-        .ev::before { content: ''; position: absolute; left: -30px; top: 17px; width: 11px; height: 11px; border-radius: 99px; background: var(--surface-3); border: 2px solid var(--border-strong, var(--border)); }
-        .ev.ev-ok::before { background: var(--ok); border-color: var(--ok); }
-        .ev.ev-danger::before { background: var(--danger); border-color: var(--danger); }
-        .ev.ev-warn::before { background: var(--warn); border-color: var(--warn); }
-        .ev.ev-bath::before { background: var(--bath); border-color: var(--bath); }
-        .ev.ev-food::before { background: var(--food); border-color: var(--food); }
-        .ev.ev-quality::before { background: var(--quality); border-color: var(--quality); }
-        .ev.ev-neutral::before { background: var(--text-3); border-color: var(--text-3); }
-        .ev + .ev { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
-        .hora-col { width: 54px; flex-shrink: 0; }
-        .dia-sep { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 8px 0 8px 0; margin-left: -30px; padding-left: 30px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--text-2); text-transform: uppercase; border-bottom: 1px solid var(--border); }
-
-        .resumen-fila { cursor: pointer; }
-        .resumen-fila.sel { background: color-mix(in srgb, var(--brand) 9%, transparent); }
-        .resumen-fila:hover td { background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
-        .tabla-tot th, .tabla-tot td { padding-left: 10px !important; padding-right: 10px !important; }
-        .barra-mini { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; display: flex; min-width: 70px; }
-        .barra-mini span { height: 100%; }
-    </style>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225a">
+    <script src="../assets/vendor/fx-libs.js?v=20261225a" defer></script>
+    <script src="../assets/fx.js?v=20261225a" defer></script>
 </head>
 <body class="auth-pending">
     <div class="app-shell">
-        <!-- SIDEBAR -->
+        <!-- MENÚ -->
         <aside class="sidebar">
-            <div class="sidebar-brand">
-                <div class="logo"><i class="ph-bold ph-timer text-lg"></i></div>
-                <div class="leading-tight"><p class="font-semibold text-1 text-[15px]">Adherencia</p><p class="text-[12px] subtle">Supervisor · Luis Ortiz</p></div>
-            </div>
-            <nav class="nav-section flex-1 flex flex-col gap-1">
-                <p class="eyebrow px-3 mb-1.5">Operación</p>
-                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i> Monitor en vivo</a>
-                <a href="resumen.html" class="nav-item active"><i class="ph-bold ph-calendar-check"></i> Resumen diario</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Administración</p>
-                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i> Personal</a>
-                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i> Auditoría</a>
-                <p class="eyebrow px-3 mt-4 mb-1.5">Equipo</p>
-                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i> Documento OMT</a>
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+                <a href="resumen.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-calendar-check"></i>Resumen diario<span class="nav-marca"></span></a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i>Personal</a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
             </nav>
-            <div class="p-3 border-t divider flex flex-col gap-1">
-                <button onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button>
             </div>
         </aside>
 
         <main class="flex-1 flex flex-col min-w-0">
             <header class="topbar">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
-                    <div class="min-w-0">
-                        <h1 class="text-[17px] font-semibold text-1 leading-tight" id="titulo-pagina">Resumen diario</h1>
-                        <p class="text-[12.5px] subtle" id="subtitulo-pagina">Cargando…</p>
-                    </div>
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1 id="titulo-pagina">Resumen</h1><p id="subtitulo-pagina">Cargando…</p></div>
+                <div class="pn-cab-d pn-ir">
+                    <button id="btn-ant" class="pc-ib" title="Día anterior" aria-label="Día anterior"><i class="ph-bold ph-caret-left"></i></button>
+                    <input type="date" id="fecha" class="input" aria-label="Día">
+                    <button id="btn-sig" class="pc-ib" title="Día siguiente" aria-label="Día siguiente"><i class="ph-bold ph-caret-right"></i></button>
+                    <button id="btn-hoy" class="pn-bt">Hoy</button>
                 </div>
             </header>
 
-            <div class="page">
-                <div class="page-inner flex flex-col gap-5" id="contenido">
+            <div class="page" id="contenido">
+                <div class="pn-campo pn-gris">
+                    <dl class="pn-nums" id="totales-dia">
+                        <div><dd id="td-conectados">0</dd><dt>se conectaron</dt></div>
+                        <div><dd id="td-nolisto">0</dd><dt>de no listo entre todos</dt></div>
+                        <div><dd id="td-expulsiones">0</dd><dt>expulsiones por tiempo</dt></div>
+                        <div><dd id="td-sinturno">0</dd><dt>pausas sin turno</dt></div>
+                    </dl>
+                </div>
+                <!-- El día de todos en rayitas, con lo que usó cada quien. Al tocar a alguien, la cronología se queda solo con lo suyo. -->
+                <div id="tabla-totales" class="pa-dia"></div>
+                <p class="pn-nota pn-lado" id="sin-datos"></p>
 
-                    <!-- Navegación de fecha -->
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button id="btn-ant" class="btn btn-ghost btn-icon btn-sm" title="Día anterior"><i class="ph-bold ph-caret-left"></i></button>
-                        <input type="date" id="fecha" class="input !h-9 !w-40">
-                        <button id="btn-sig" class="btn btn-ghost btn-icon btn-sm" title="Día siguiente"><i class="ph-bold ph-caret-right"></i></button>
-                        <button id="btn-hoy" class="btn btn-secondary btn-sm">Hoy</button>
-                    </div>
-
-                    <!-- Totales del día -->
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="totales-dia">
-                        <div class="card px-4 py-3"><p class="text-[12px] subtle flex items-center gap-1.5"><i class="ph-bold ph-users c-brand"></i> Se conectaron</p><p class="tnum text-xl font-semibold text-1" id="td-conectados">—</p></div>
-                        <div class="card px-4 py-3"><p class="text-[12px] subtle flex items-center gap-1.5"><i class="ph-bold ph-warning c-danger"></i> Expulsiones por tiempo</p><p class="tnum text-xl font-semibold c-danger" id="td-expulsiones">—</p></div>
-                        <div class="card px-4 py-3"><p class="text-[12px] subtle flex items-center gap-1.5"><i class="ph-bold ph-prohibit c-warn" style="color:var(--warn)"></i> Pausas sin turno</p><p class="tnum text-xl font-semibold text-1" id="td-sinturno" style="color:var(--warn)">—</p></div>
-                        <div class="card px-4 py-3"><p class="text-[12px] subtle flex items-center gap-1.5"><i class="ph-bold ph-hourglass-medium muted"></i> Tiempo "No listo" total</p><p class="tnum text-xl font-semibold text-1" id="td-nolisto">—</p></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-5 items-start">
-                        <!-- Timeline -->
-                        <div class="card flex flex-col min-w-0">
-                            <div class="card-header !py-3.5">
-                                <div class="flex items-center gap-2.5"><i class="ph-bold ph-clock-countdown text-lg c-brand"></i><h2 class="h-card">Cronología del día</h2></div>
-                                <select id="filtro-agente" class="input !h-8 !w-48 !text-[12.5px]"><option value="">Todos los asesores</option></select>
-                            </div>
-                            <div class="overflow-y-auto px-5" style="max-height: calc(100vh - 300px)" id="timeline-wrap">
-                                <div class="linea" id="timeline"></div>
-                            </div>
-                        </div>
-
-                        <!-- Totales por asesor -->
-                        <div class="card overflow-hidden flex flex-col">
-                            <div class="card-header !py-3.5">
-                                <div class="flex items-center gap-2.5"><i class="ph-bold ph-chart-bar text-lg c-brand"></i><h2 class="h-card">Totales por asesor</h2></div>
-                            </div>
-                            <div class="overflow-auto" style="max-height: calc(100vh - 300px)">
-                                <table class="table w-full tabla-tot">
-                                    <thead><tr><th>Asesor</th><th class="!text-right">Baño</th><th class="!text-right">Comida</th><th class="!text-right">Calidad</th><th class="!text-right">Total</th></tr></thead>
-                                    <tbody id="tabla-totales"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                <div class="pn-abajo">
+                    <section class="pn-sec">
+                        <header><h2>Cronología</h2><div class="pn-acc"><select id="filtro-agente" class="input" aria-label="Asesor"><option value="">Todos los asesores</option></select></div></header>
+                        <div class="cr" id="timeline"></div>
+                    </section>
                 </div>
             </div>
         </main>
     </div>
 
-    <nav class="mobile-nav">
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
         <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
-        <a href="resumen.html" class="active"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="resumen.html" class="active" aria-current="page"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
         <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
@@ -135,8 +83,13 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where, orderBy, onSnapshot, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, query, where, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        import { diaPasado } from "../assets/monitor.js?v=20261225a";
+        import { crearPartitura } from "../assets/partitura.js?v=20261225a";
+        import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261225a";
+        import { durHtml } from "../assets/ahora.js?v=20261225a";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -154,7 +107,6 @@
         const $ = (id) => document.getElementById(id);
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const getFechaISO = (date) => new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-        const iniciales = (txt) => (txt || '').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
         const formatearTiempo = (seg) => {
             if (!seg || seg <= 0) return "0 min";
             if (seg < 60) return Math.round(seg) + " s";
@@ -164,36 +116,20 @@
         const formatearHora = (ms) => ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 
         const CAT_LABEL = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
-        const CAT_CLASS = { bath: 'bath', food: 'food', quality: 'quality' };
         const ESTADO_NORM = { bath: 'bath', 'Baño': 'bath', food: 'food', 'Comida': 'food', quality: 'quality', 'Calidad': 'quality' };
-
-        const badges = {
-            'LOGIN':              '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Primera conexión</span>',
-            'LOGOUT_MANUAL':      '<span class="chip chip-neutral"><i class="ph-bold ph-sign-out"></i> Salida manual</span>',
-            'EXPULSION_SISTEMA':  '<span class="chip chip-danger"><i class="ph-bold ph-warning"></i> Desconectado por tiempo</span>',
-            'FIN_BREAK':          '<span class="chip chip-brand"><i class="ph-bold ph-coffee"></i> Fin de pausa</span>',
-            'REGRESO':            '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Volvió a Touchpoint</span>',
-            'FIN_TRABAJO':        '<span class="chip chip-quality"><i class="ph-bold ph-desktop"></i> Cambio de estado</span>',
-            'PAUSA_NO_PERMITIDA': '<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>'
-        };
-        const evClase = (d) => {
-            if (d.tipo_evento === 'EXPULSION_SISTEMA') return 'ev-danger';
-            if (d.tipo_evento === 'PAUSA_NO_PERMITIDA') return 'ev-warn';
-            if (d.tipo_evento === 'LOGIN') return 'ev-ok';
-            const cat = ESTADO_NORM[d.estado];
-            return cat ? 'ev-' + CAT_CLASS[cat] : 'ev-neutral';
-        };
 
         let OPERADORES = {};
         let datosDia = [];
 
         let LIMITES = { bano: 15, comida: 30, calidad: null };
         let sesionesHoy = [];
+        let pedidos = 0; // si cambias de día rápido, solo se pinta el último que pediste
         async function cargarOperadores() {
             const snap = await getDocs(collection(db, 'operadores'));
             OPERADORES = {};
             snap.forEach(d => OPERADORES[d.id] = { id: d.id, ...d.data() });
             try { const c = await getDoc(doc(db, 'config', 'global')); if (c.exists() && c.data().limites) LIMITES = { ...LIMITES, ...c.data().limites }; } catch (e) {}
+            try { usarRol(JSON.parse((await getDoc(doc(db, 'hoja', 'rol'))).data()?.filas || '[]')); } catch (e) { console.warn('rol', e); }
         }
         const LIM_KEY = { bath: 'bano', food: 'comida', quality: 'calidad' };
         // Límite del día (en segundos) de un asesor para una categoría; null si no tiene
@@ -210,18 +146,17 @@
         }
 
         async function cargarDia(fechaStr) {
-            const timeline = $('timeline'), tbody = $('tabla-totales');
-            timeline.innerHTML = `<div class="py-10 flex justify-center"><span class="spinner spinner-lg"></span></div>`;
-            tbody.innerHTML = `<tr><td colspan="5" class="empty"><span class="spinner"></span></td></tr>`;
+            const pedido = ++pedidos;
+            $('timeline').innerHTML = '<p class="empty"><span class="spinner"></span></p>';
             $('subtitulo-pagina').textContent = 'Cargando…';
 
             const q = query(collection(db, "registros_tiempos"),
                 where("fecha", ">=", new Date(fechaStr + "T00:00:00")),
                 where("fecha", "<=", new Date(fechaStr + "T23:59:59")),
                 orderBy("fecha", "asc"));
-            const snap = await getDocs(q);
+            const snap = await getDocs(q); if (pedido !== pedidos) return;
             const crudos = [];
-            snap.forEach(docu => crudos.push({ id: docu.id, ...docu.data() }));
+            snap.forEach(docu => { const r = docu.data(); crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
 
             // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior, de la extensión 1.7 y anteriores
             datosDia = crudos.filter((d, i) => {
@@ -249,7 +184,7 @@
             const f = new Date(fechaStr + 'T00:00:00');
             const texto = f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
             $('titulo-pagina').textContent = fechaStr === hoyStr ? 'Resumen de hoy' : (fechaStr === ayerStr ? 'Resumen de ayer' : 'Resumen diario');
-            $('subtitulo-pagina').textContent = texto.charAt(0).toUpperCase() + texto.slice(1) + (datosDia.length ? ` · ${datosDia.length} eventos` : '');
+            $('subtitulo-pagina').textContent = texto.charAt(0).toUpperCase() + texto.slice(1) + (datosDia.length ? `, ${datosDia.length} eventos` : '');
             $('btn-sig').disabled = fechaStr >= hoyStr;
         }
 
@@ -317,58 +252,37 @@
             return m.sort((a, b) => a.ms - b.ms);
         }
 
+        // Cada momento en un renglón: hora, rayita de color, quién, qué pasó y el detalle
         function renderMomento(x) {
-            const c = x.cat ? CAT_CLASS[x.cat] : null, L = x.cat ? CAT_LABEL[x.cat] : '';
-            const chipCat = (t) => `<span class="chip chip-${c}">${t}</span>`;
-            let dot = 'ev-neutral', etiqueta = '', linea = '', nota = '';
+            const L = x.cat ? CAT_LABEL[x.cat].toLowerCase() : ''; let k = x.cat || 'v', que = '', det = '', nota = '';
             switch (x.tipo) {
-                case 'login': dot = 'ev-ok'; etiqueta = '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Primera conexión</span>'; break;
-                case 'sale': dot = 'ev-' + c; etiqueta = chipCat(`<i class="ph-bold ph-arrow-up-right"></i> Se puso en No listo · ${L}`); break;
+                case 'login': k = 'x'; que = 'Se conectó'; break;
+                case 'sale': que = x.cat === 'bath' ? 'Salió al baño' : (x.cat === 'food' ? 'Salió a comer' : 'Se puso en calidad'); break;
                 case 'regresa': {
-                    dot = 'ev-' + c; etiqueta = chipCat(`<i class="ph-bold ph-arrow-down-left"></i> Regresó de ${L}`);
-                    linea = `Estuvo <b class="text-1">${minTxt(x.dur)}</b>`;
+                    que = `Regresó de ${L}`; det = `Estuvo <b>${minTxt(x.dur)}</b>`;
                     if (x.lim) {
-                        const pasado = x.acum - x.lim;
-                        linea += ` · lleva ${minTxt(x.acum)} de ${Math.round(x.lim / 60)} min de ${L.toLowerCase()} hoy`;
-                        if (pasado >= 60) linea += ` <span class="chip chip-danger !h-5 !text-[11px]">se pasó ${minTxt(pasado)}</span>`;
+                        const pasado = x.acum - x.lim; det += `, lleva ${minTxt(x.acum)} de ${Math.round(x.lim / 60)} min hoy`;
+                        if (pasado >= 60) det += `. <b class="c-danger">Se pasó ${minTxt(pasado)}</b>`;
                     }
-                    if (x.fuera !== null) nota = x.motivo === 'expulsion'
-                        ? `Touchpoint lo sacó por pasarse de su tiempo y volvió a entrar ${minTxt(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${minTxt(x.dur)}.`
-                        : `Se salió de Touchpoint durante la pausa y volvió a entrar ${minTxt(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${minTxt(x.dur)}.`;
+                    if (x.fuera !== null) nota = `${x.motivo === 'expulsion' ? 'Touchpoint lo sacó por pasarse de su tiempo' : 'Se salió de Touchpoint durante la pausa'} y volvió a entrar ${minTxt(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${minTxt(x.dur)}.`;
                     break;
                 }
-                case 'expulsion': dot = 'ev-danger'; etiqueta = '<span class="chip chip-danger"><i class="ph-bold ph-warning"></i> Touchpoint lo sacó por pasarse de tiempo</span>';
+                case 'expulsion': k = 'mal'; que = 'Touchpoint lo sacó por pasarse de tiempo';
                     if (x.cat) {
-                        const previo = x.acum - x.dur;
-                        linea = previo > 0
-                            ? `Llevaba ${minTxt(x.dur)} en esta pausa + ${minTxt(previo)} de antes = <b class="text-1">${minTxt(x.acum)}</b> de ${L.toLowerCase()} hoy${x.lim ? ` (límite ${Math.round(x.lim / 60)} min)` : ''}`
-                            : `Llevaba <b class="text-1">${minTxt(x.dur)}</b> de ${L.toLowerCase()}${x.lim ? ` (límite ${Math.round(x.lim / 60)} min)` : ''}`;
-                        nota = `Su tiempo de ${L.toLowerCase()} sigue contando hasta que vuelva a entrar a Touchpoint.`;
+                        const previo = x.acum - x.dur, lim = x.lim ? `, su límite es ${Math.round(x.lim / 60)} min` : '';
+                        det = previo > 0 ? `Llevaba ${minTxt(x.dur)} en esta pausa y ${minTxt(previo)} de antes: <b>${minTxt(x.acum)}</b> de ${L}${lim}` : `Llevaba <b>${minTxt(x.dur)}</b> de ${L}${lim}`;
+                        nota = `Su tiempo de ${L} sigue contando hasta que vuelva a entrar a Touchpoint.`;
                     }
                     break;
-                case 'salioTP': dot = 'ev-warn'; etiqueta = '<span class="chip chip-warn"><i class="ph-bold ph-sign-out"></i> Cerró Touchpoint estando en pausa</span>';
-                    linea = `Llevaba ${minTxt(x.dur)} en esta pausa (${minTxt(x.acum)} de ${L.toLowerCase()} en el día)`;
-                    nota = `Su tiempo sigue contando hasta que vuelva a entrar.`; break;
-                case 'logout': etiqueta = '<span class="chip chip-neutral"><i class="ph-bold ph-sign-out"></i> Cerró sesión en Touchpoint</span>'; break;
-                case 'volvio': dot = 'ev-ok'; etiqueta = '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Volvió a entrar a Touchpoint</span>'; linea = `Estuvo <b class="text-1">${minTxt(x.dur)}</b> fuera`; break;
-                case 'sinturno': dot = 'ev-warn'; etiqueta = `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Se puso en ${x.cat ? L : 'pausa'} sin que le tocara turno</span>`; break;
-                case 'sigue': dot = 'ev-' + c; etiqueta = chipCat(`<span class="dot dot-live"></span> Sigue en ${L}`);
-                    linea = `Lleva ${minTxt(x.dur)}${x.fueraTP ? ' · está fuera de Touchpoint' : ''}`; break;
+                case 'salioTP': k = 'mal'; que = 'Cerró Touchpoint estando en pausa'; det = `Llevaba ${minTxt(x.dur)} en esta pausa, ${minTxt(x.acum)} de ${L} en el día`; nota = 'Su tiempo sigue contando hasta que vuelva a entrar.'; break;
+                case 'logout': que = 'Cerró sesión en Touchpoint'; break;
+                case 'volvio': k = 'x'; que = 'Volvió a entrar a Touchpoint'; det = `Estuvo <b>${minTxt(x.dur)}</b> fuera`; break;
+                case 'sinturno': k = 'aviso'; que = `Se puso en ${x.cat ? L : 'pausa'} sin que le tocara turno`; break;
+                case 'sigue': que = `Sigue en ${L}`; det = `Lleva <b>${minTxt(x.dur)}</b>${x.fueraTP ? ', está fuera de Touchpoint' : ''}`; break;
             }
-            return `
-                <div class="ev ${dot}">
-                    <div class="flex items-start gap-3">
-                        <div class="hora-col tnum text-[12.5px] muted pt-0.5">${x.tipo === 'sigue' ? 'ahora' : formatearHora(x.ms)}</div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
-                                <span class="font-medium text-1 text-[13.5px]">${esc(x.nombre)}</span>${etiqueta}
-                            </div>
-                            ${linea ? `<p class="text-[12.5px] muted mt-1">${linea}</p>` : ''}
-                            ${nota ? `<p class="text-[12px] mt-1" style="color:var(--danger)">${nota}</p>` : ''}
-                        </div>
-                    </div>
-                </div>`;
+            return `<div class="ev"><time>${x.tipo === 'sigue' ? 'ahora' : formatearHora(x.ms)}</time><i class="rg-k rg-k-${k}"></i><b>${esc(corto(x))}</b><span>${que}</span><p>${det}${nota ? `<small class="c-danger">${nota}</small>` : ''}</p></div>`;
         }
+        const corto = (x) => OPERADORES[x.id]?.nombreCorto || x.nombre;
 
         let momentos = [];
         function pintarTimeline() {
@@ -376,18 +290,20 @@
             const filtro = $('filtro-agente').value;
             const filas = momentos.filter(x => !filtro || x.id === filtro);
             if (!filas.length) {
-                timeline.innerHTML = `<div class="empty"><i class="ph ph-moon-stars"></i>${momentos.length ? 'Ese asesor no tuvo eventos ese día.' : 'No hubo actividad registrada ese día.'}</div>`;
+                timeline.innerHTML = `<p class="empty">${momentos.length ? 'Ese asesor no tuvo eventos ese día.' : 'No hubo actividad registrada ese día.'}</p>`;
                 return;
             }
             timeline.innerHTML = filas.map(renderMomento).join('');
         }
 
+        // El día de todos en rayitas y lo que usó cada quien
+        const Partitura = crearPartitura($('tabla-totales'), { titulos: ['Baño', 'Comida', 'Calidad', 'Total'].map(t => `<div class="pa-c">${t}</div>`).join(''), alTocar: (id) => { const s = $('filtro-agente'); s.value = s.value === id ? '' : id; pintarTimeline(); marcar(); } });
+        const marcar = () => Partitura.filas.querySelectorAll('.pa-fila').forEach(e => e.classList.toggle('pa-sel', e.dataset.id === $('filtro-agente').value));
         function pintarTotales() {
             momentos = construirMomentos();
-            const tbody = $('tabla-totales');
-            const porAsesor = {}, orden = [];
+            const porAsesor = {}, orden = [], fechaStr = $('fecha').value, fecha = new Date(fechaStr + 'T12:00:00'), hoy = fechaStr === getFechaISO(new Date()), ahora = Date.now();
             const fila = (id, nombre) => {
-                if (!porAsesor[id]) { porAsesor[id] = { nombre: (OPERADORES[id] && OPERADORES[id].nombreCorto) || nombre, bath: 0, food: 0, quality: 0, expulsiones: 0, sinTurno: 0 }; orden.push(id); }
+                if (!porAsesor[id]) { porAsesor[id] = { nombre: (OPERADORES[id] && OPERADORES[id].nombreCorto) || nombre, bath: 0, food: 0, quality: 0, expulsiones: 0, sinTurno: 0, sueltas: [] }; orden.push(id); }
                 return porAsesor[id];
             };
             let tExp = 0, tSin = 0, tNoListo = 0;
@@ -395,40 +311,34 @@
                 const a = fila(x.id, x.nombre);
                 let suma = (x.tipo === 'regresa' || x.tipo === 'sigue');
                 // Pausa que terminó con salida de Touchpoint y nunca regresó (ej. fin de turno): también cuenta
-                if ((x.tipo === 'expulsion' || x.tipo === 'salioTP') && x.cat && !momentos.some(y => (y.tipo === 'regresa' || y.tipo === 'sigue') && y.id === x.id && y.cat === x.cat && Math.abs((y.inicio || y.ms - (y.dur || 0) * 1000) - (x.inicio || 0)) < 90000)) suma = true;
+                if ((x.tipo === 'expulsion' || x.tipo === 'salioTP') && x.cat && !momentos.some(y => (y.tipo === 'regresa' || y.tipo === 'sigue') && y.id === x.id && y.cat === x.cat && Math.abs((y.inicio || y.ms - (y.dur || 0) * 1000) - (x.inicio || 0)) < 90000)) { suma = true; a.sueltas.push({ a: x.inicio || x.ms - (x.dur || 0) * 1000, b: x.ms, k: x.cat }); }
+                if (x.tipo === 'sigue') a.sueltas.push({ a: x.inicio, b: ahora, k: x.cat, viva: true });
                 if (suma && x.cat) { a[x.cat] += x.dur || 0; tNoListo += x.dur || 0; }
                 if (x.tipo === 'expulsion') { a.expulsiones++; tExp++; }
                 if (x.tipo === 'sinturno') { a.sinTurno++; tSin++; }
             });
-            $('td-conectados').textContent = orden.length;
-            $('td-expulsiones').textContent = tExp;
-            $('td-sinturno').textContent = tSin;
-            $('td-nolisto').textContent = formatearTiempo(tNoListo);
+            $('td-conectados').textContent = orden.length; $('td-sinturno').textContent = tSin; $('td-expulsiones').textContent = tExp;
+            $('td-expulsiones').classList.toggle('c-danger', tExp > 0); $('td-nolisto').innerHTML = durHtml(tNoListo / 60);
 
-            if (!orden.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty"><i class="ph ph-tray"></i>Sin datos para este día.</td></tr>`; return; }
             const total = (a) => a.bath + a.food + a.quality;
             orden.sort((x, y) => total(porAsesor[y]) - total(porAsesor[x]));
             const celda = (id, cat, seg) => {
-                if (!seg) return `<td class="!text-right subtle">—</td>`;
-                const lim = limiteSeg(id, cat);
-                const pasado = lim && seg - lim >= 60 ? seg - lim : 0;
-                return `<td class="!text-right tnum whitespace-nowrap"><span class="font-medium ${pasado > 0 ? 'c-danger' : 'text-1'}">${formatearTiempo(seg)}</span>${pasado > 0 ? `<span class="block text-[11px] c-danger">+${formatearTiempo(pasado)}</span>` : ''}</td>`;
+                const lim = limiteSeg(id, cat), pasado = lim && seg - lim >= 60 ? seg - lim : 0;
+                return `<div class="pa-c ${pasado ? 'pa-mal' : ''}">${seg ? minTxt(seg) : '<span class="pa-nada">0</span>'}${pasado ? `<small>+${minTxt(pasado)}</small>` : ''}</div>`;
             };
-            tbody.innerHTML = orden.map(id => {
-                const a = porAsesor[id];
-                const marcas = [a.expulsiones ? (a.expulsiones > 1 ? `${a.expulsiones} expulsiones` : '1 expulsión') : '', a.sinTurno ? `${a.sinTurno} sin turno` : ''].filter(Boolean).join(' · ');
-                return `
-                <tr class="resumen-fila" data-id="${esc(id)}">
-                    <td><div class="flex items-center gap-2.5"><div class="avatar avatar-sm">${esc(iniciales(a.nombre))}</div><div><p class="font-medium leading-tight text-[13px]">${esc(a.nombre)}</p>${marcas ? `<p class="text-[11.5px] c-danger">${marcas}</p>` : ''}</div></div></td>
-                    ${celda(id, 'bath', a.bath)}${celda(id, 'food', a.food)}${celda(id, 'quality', a.quality)}
-                    <td class="!text-right tnum font-semibold text-1 whitespace-nowrap">${formatearTiempo(total(a))}</td>
-                </tr>`;
-            }).join('');
-            tbody.querySelectorAll('.resumen-fila').forEach(tr => tr.addEventListener('click', () => {
-                $('filtro-agente').value = $('filtro-agente').value === tr.dataset.id ? '' : tr.dataset.id;
-                tbody.querySelectorAll('.resumen-fila').forEach(x => x.classList.toggle('sel', x === tr && !!$('filtro-agente').value));
-                pintarTimeline();
-            }));
+            const filas = orden.map(id => {
+                const a = porAsesor[id], d = diaPasado({ nombre: a.nombre, regs: datosDia.filter(r => r.asesor_id === id), ag: OPERADORES[id], fecha }), ses = hoy && sesionesHoy.find(x => x.id === id && esHoyStr(x.fecha));
+                d.tramos = [...d.tramos, ...a.sueltas].sort((x, y) => x.a - y.a); if (d.desde === null && a.sueltas.length) d.desde = a.sueltas[0].a;
+                if (ses && !datosDia.some(r => r.asesor_id === id && r.tipo_evento === 'LOGOUT_MANUAL' && r.fin === d.hasta)) d.hasta = ahora; // hoy: sigue conectado
+                const marcas = [a.expulsiones ? (a.expulsiones > 1 ? `${a.expulsiones} expulsiones` : '1 expulsión') : '', a.sinTurno ? `${a.sinTurno} sin turno` : ''].filter(Boolean).join(', ');
+                return { id: 'tt-' + id, dia: d, html: `<div class="pa-f pa-fila resumen-fila" data-id="${esc(id)}"><div class="pa-izq"><button type="button" class="pa-nom">${esc(a.nombre)}</button><small class="${marcas ? 'c-danger' : ''}">${marcas || (d.desde ? `${formatearHora(d.desde).replace(/^0/, '')} a ${formatearHora(d.hasta).replace(/^0/, '')}` : '')}</small></div><div class="pa-r" data-suyo></div>${celda(id, 'bath', a.bath)}${celda(id, 'food', a.food)}${celda(id, 'quality', a.quality)}<div class="pa-c"><b>${minTxt(total(a))}</b></div></div>` };
+            });
+            const hs = filas.flatMap(f => [f.dia.turno?.[0], f.dia.turno?.[1], f.dia.desde && f.dia.desde + 600000, f.dia.hasta && f.dia.hasta - 600000, ...f.dia.tramos.flatMap(T => [T.a, T.b])].filter(Boolean)), m = 1800000;
+            const A = hs.length ? Math.floor(Math.min(...hs) / m) * m : new Date(fecha).setHours(7, 0, 0, 0), B = hs.length ? Math.max(A + 8 * 3600000, Math.ceil(Math.max(...hs) / m) * m) : new Date(fecha).setHours(22, 0, 0, 0);
+            Partitura.pintar({ a: A, b: B, ahora: hoy && ahora >= A && ahora <= B ? ahora : null, filas, vacio: 'No hubo actividad registrada ese día.' }); marcar();
+            // Quien tenía turno ese día y no dejó ni un registro (solo si el ROL trae la fecha)
+            const faltan = fechasRol().includes(fechaStr) && orden.length ? Object.values(OPERADORES).filter(o => { const t = turnoDe(o, fecha); return t && !t.libre && !porAsesor[o.id] && !(hoy && ahora < new Date(fecha).setHours(0, t.ini + 15, 0, 0)); }).map(o => o.nombreCorto || o.nombre) : [];
+            $('sin-datos').textContent = faltan.length ? `Con turno y sin ningún registro: ${faltan.join(', ')}` : '';
         }
 
         function irA(fechaStr) {
@@ -439,7 +349,7 @@
         $('btn-ant').addEventListener('click', () => { const d = new Date($('fecha').value + 'T12:00:00'); d.setDate(d.getDate() - 1); irA(getFechaISO(d)); });
         $('btn-sig').addEventListener('click', () => { const d = new Date($('fecha').value + 'T12:00:00'); d.setDate(d.getDate() + 1); if (getFechaISO(d) <= getFechaISO(new Date())) irA(getFechaISO(d)); });
         $('btn-hoy').addEventListener('click', () => irA(getFechaISO(new Date())));
-        $('filtro-agente').addEventListener('change', pintarTimeline);
+        $('filtro-agente').addEventListener('change', () => { pintarTimeline(); marcar(); });
 
         // Si la pestaña se quedó abierta de un día para otro, "ayer" y "hoy" se recorren solos
         let diaCarga = getFechaISO(new Date());
