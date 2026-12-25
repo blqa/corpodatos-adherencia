@@ -117,6 +117,8 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
         ultimo = () => pausa(o); if (!cont.clientWidth) return;
         const lim = o.lim || Math.max(600, Math.ceil((o.usado + 60) / 300) * 300), tope = Math.max(lim, Math.ceil((o.usado + 20) / 60) * 60), min = tope / 60;
         const porMin = [12, 10, 6, 5, 4, 3, 2, 1].find(q => min * q * 9 <= cont.clientWidth) || 1, n = medir(Math.max(12, Math.round(min * porMin)), .62), dt = tope / n, x = (s) => s / tope * W, va = Math.floor(o.usado / dt);
+        // Las rayitas crecen solo al entrar a la pausa. Si te pasas, la regla se alarga cada minuto y ahí no deben volver a salir de cero
+        barras.classList.toggle('rg-crece', cont.dataset.z !== 'pausa' && !quieto());
         rayas(n, (i) => {
             const s = i * dt, m = Math.round(s / 60 * porMin) % porMin === 0, cinco = m && Math.round(s / 60) % 5 === 0;
             let k = s >= lim && o.lim ? 'mal' : (s < o.antes ? 'antes ' + o.k : (s < o.usado ? 'va ' + o.k : (o.lim && s >= lim - 120 ? 's fin' : 's')));
