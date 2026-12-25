@@ -1,4 +1,4 @@
-TRACKER AGENTES 1.8 - INSTALACION Y ACTUALIZACION
+TRACKER AGENTES 1.9 - INSTALACION Y ACTUALIZACION
 =================================================
 
 DONDE VIVE
@@ -11,7 +11,7 @@ INSTALAR EN UNA PC (una sola vez)
   2. Abrir Touchpoint. Arriba a la derecha sale una barrita que dice
      "Falta tu ID": se le pica y se escribe el ID del asesor.
 
-PASAR DE LA 1.6 O 1.7 A LA 1.8 (solo esta vez)
+PASAR DE LA 1.6 O 1.7 A LA 1.9 (solo esta vez)
   0. Antes, guardar en otro lado una copia de la carpeta vieja.
   1. Reemplazar los archivos de la carpeta tracker-agentes\ de la red
      por los nuevos (sin cambiar el nombre ni la ruta de la carpeta).
@@ -21,14 +21,14 @@ PASAR DE LA 1.6 O 1.7 A LA 1.8 (solo esta vez)
      y entren a Touchpoint.
   3. Se sabe que ya quedo porque aparece la barrita en Touchpoint.
 
-DE LA 1.8 EN ADELANTE
+DE LA 1.9 EN ADELANTE
   Solo se reemplazan los archivos de la red. Cada PC revisa la carpeta
   cada 10 minutos y se actualiza sola cuando el asesor no esta en una
   pausa. Si la copia va a la mitad, espera a que termine.
 
 COMO SABER QUE VERSION TIENE CADA QUIEN
   En el monitor del supervisor, la tarjeta de cada asesor dice
-  "Extension v1.8". Si trae una anterior dice "Actualizar ext.".
+  "Extension v1.9". Si trae una anterior dice "Actualizar ext.".
 
 PROBAR UNA VERSION EN UNA SOLA PC, SIN TOCAR LA RED
   1. Copiar la carpeta tracker-agentes a esa PC, por ejemplo en

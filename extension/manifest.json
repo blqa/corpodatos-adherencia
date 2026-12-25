@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tracker Agentes",
-  "version": "1.8",
+  "version": "1.9",
   "description": "Registra las pausas de Touchpoint, avisa a tiempo y muestra tus 8 horas",
   "icons": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png", "128": "iconos/128.png" },
   "permissions": ["alarms", "storage", "notifications", "scripting"],

@@ -43,7 +43,7 @@ globalThis.TrackerBarra = (() => {
     [data-c=bath]{--c:var(--bath);--cs:var(--bath-s)} [data-c=food]{--c:var(--food);--cs:var(--food-s)} [data-c=quality]{--c:var(--quality);--cs:var(--quality-s)}
     :focus-visible{outline:2px solid var(--marca);outline-offset:2px}
 
-    .zona{position:fixed;display:flex;gap:10px;max-width:calc(100vw - 16px)} .zona>*{pointer-events:auto}
+    .zona{position:fixed;display:flex;gap:10px;max-width:calc(100vw - 16px)} .zona>*{pointer-events:auto;flex:none}
     .zona.abajo{flex-direction:column} .zona.arriba{flex-direction:column-reverse}
     .zona.izq{align-items:flex-start} .zona.der{align-items:flex-end} .zona.centro{align-items:center;transform:translateX(-50%)}
 
@@ -65,12 +65,12 @@ globalThis.TrackerBarra = (() => {
     .pill.chica{padding:0 4px;gap:7px} .pill.chica .s,.pill.chica .flecha,.pill.chica .tt{display:none} .pill.chica.corre{padding-right:13px} .pill.chica:not(.corre) .txt{display:none}
     .pill.late .aro{animation:late 1.6s ease-in-out infinite} @keyframes late{50%{transform:scale(1.08)}}
 
-    .tarjeta{width:322px;max-width:100%;background:var(--papel);border:1px solid rgba(15,23,42,.1);border-radius:18px;box-shadow:0 24px 60px -16px rgba(15,23,42,.45);padding:14px 16px 12px;transform-origin:50% 100%} .arriba .tarjeta{transform-origin:50% 0}
+    .tarjeta{width:322px;max-width:100%;flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;background:var(--papel);border:1px solid rgba(15,23,42,.1);border-radius:18px;box-shadow:0 24px 60px -16px rgba(15,23,42,.45);padding:14px 16px 12px;transform-origin:50% 100%} .arriba .tarjeta{transform-origin:50% 0}
     .cab{display:flex;align-items:center;gap:4px;margin-bottom:10px} .cab strong{font-size:14px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .bot-i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--tinta3);font-size:14px} .bot-i:hover{background:var(--hueso);color:var(--tinta)}
     .ocho{padding:12px;border-radius:13px;background:var(--hueso);margin-bottom:6px} .fila{display:flex;align-items:center;justify-content:space-between;gap:10px} .num{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap} .num small{font-size:11.5px;font-weight:450;color:var(--tinta3)}
     .barra{height:5px;border-radius:9px;background:#e4e7ec;overflow:hidden;margin-top:7px} .barra i{display:block;height:100%;width:0;border-radius:inherit;background:var(--c);transition:width .7s cubic-bezier(.2,.8,.2,1),background-color .3s}
-    .nota{font-size:11.5px;color:var(--tinta3);margin:6px 0 0} .cab+.nota{margin:0} .tip{display:flex;gap:9px;align-items:center;margin:4px 0 10px;padding:9px 11px;border-radius:11px;background:var(--marca-s);font-size:11.5px;color:var(--tinta2)} .tip .ico{color:var(--marca);font-size:17px} .nota.c{color:var(--c);font-weight:550} .nota.c b{color:inherit;font-weight:700} .nota small{display:block;font-size:11px;font-weight:450;color:var(--tinta3);margin-top:1px}
+    .nota{font-size:11.5px;color:var(--tinta3);margin:6px 0 0} .cab+.nota{margin:0} .tip{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:9px 11px;border-radius:11px;background:var(--marca-s);font-size:11.5px;color:var(--tinta2)} .tip>.ico{color:var(--marca);font-size:17px} .tip>div{flex:1;min-width:0} .tip .fila{font-size:12.5px;min-height:20px} .tip .mini{background:var(--marca);color:#fff;padding:2px 9px} .ya{display:flex;align-items:center;gap:4px;color:var(--ok);font-weight:600;white-space:nowrap} .ya .ico{font-size:14px} .nota.c{color:var(--c);font-weight:550} .nota.c b{color:inherit;font-weight:700} .nota small{display:block;font-size:11px;font-weight:450;color:var(--tinta3);margin-top:1px}
     .liga{font-size:11.5px;color:var(--tinta3);padding:4px 7px;border-radius:7px} .liga:hover{background:var(--hueso);color:var(--tinta)} [data-p=error]+.liga{margin:8px 0 0 -7px}
     .pausa{padding:10px 0;border-bottom:1px solid var(--raya)} .pausa:last-of-type{border-bottom:0} .nom{display:flex;align-items:center;gap:8px;font-weight:600} .nom .ico{color:var(--c);font-size:16px}
     .lugar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:11.5px;color:var(--tinta3)} .lugar .punto{width:7px;height:7px;border-radius:9px;background:var(--ok);display:inline-block;margin-right:6px} .lugar.lleno .punto{background:#f59e0b}
@@ -84,7 +84,7 @@ globalThis.TrackerBarra = (() => {
 
     .avisos{display:flex;flex-direction:column;gap:8px;align-items:inherit} .avisos:empty{display:none}
     .aviso{display:flex;gap:11px;align-items:flex-start;width:322px;max-width:100%;padding:12px 10px 12px 12px;border-radius:15px;background:var(--papel);border:1px solid rgba(15,23,42,.1);box-shadow:0 18px 44px -14px rgba(15,23,42,.45)}
-    .aviso .foto{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--cs);color:var(--c);flex:none} .aviso p{margin:0;flex:1;min-width:0;font-size:12.5px;color:var(--tinta2)} .aviso .mini{margin-top:8px} .aviso strong{display:block;font-size:13.5px;font-weight:650;color:var(--tinta);margin-bottom:1px}
+    .aviso .foto{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--cs);color:var(--c);flex:none} .aviso p{margin:0;flex:1;min-width:0;font-size:12.5px;color:var(--tinta2)} .aviso .mini{display:flex;width:max-content;margin-top:8px} .aviso strong{display:block;font-size:13.5px;font-weight:650;color:var(--tinta);margin-bottom:1px}
 
     .fondo{position:fixed;inset:0;pointer-events:auto;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
     .caja{width:min(430px,100%);max-height:100%;overflow:auto;background:var(--papel);border-radius:20px;box-shadow:0 30px 70px rgba(0,0,0,.35);padding:24px 24px 18px} .caja .foto{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:24px;background:var(--cs);color:var(--c);margin-bottom:14px}
@@ -129,7 +129,7 @@ globalThis.TrackerBarra = (() => {
         const s = zona.style, m = (v, tope) => Math.max(2, Math.min(v, Math.max(2, tope)));
         zona.className = `zona ${pos.x} ${pos.y}${abierta ? ' abierta' : ''}`;
         s.left = pos.x === 'izq' ? m(pos.dx, innerWidth - 60) + 'px' : pos.x === 'centro' ? '50%' : ''; s.right = pos.x === 'der' ? m(pos.dx, innerWidth - 60) + 'px' : '';
-        s.bottom = pos.y === 'abajo' ? m(pos.dy, innerHeight - 46) + 'px' : ''; s.top = pos.y === 'arriba' ? m(pos.dy, innerHeight - 46) + 'px' : '';
+        s.bottom = pos.y === 'abajo' ? m(pos.dy, innerHeight - 46) + 'px' : ''; s.top = pos.y === 'arriba' ? m(pos.dy, innerHeight - 46) + 'px' : ''; s.maxHeight = innerHeight - m(pos.dy, innerHeight - 46) - 6 + 'px'; // en pantallas chicas la tarjeta se recorre por dentro
     }
     function arrastre() {
         pill.addEventListener('pointerdown', (e) => {
@@ -148,7 +148,7 @@ globalThis.TrackerBarra = (() => {
     }
     function abrir(si) {
         if (si === abierta || fija) return; abierta = si; otroId = false; pill.setAttribute('aria-expanded', si); oc = null; tOc = 0;
-        if (si) { tarjeta.__p = null; tarjeta.hidden = false; quitarAviso('nueva'); acciones.alAbrir?.(); }
+        if (si) { tarjeta.__p = null; tarjeta.hidden = false; quitarAviso('nueva'); quitarAviso('encuestas'); acciones.alAbrir?.(); } // la tarjeta ya lo dice
         colocar(); pintar();
         if (quieto()) { tarjeta.hidden = !si; return; }
         const de = { opacity: 0, transform: `translateY(${pos.y === 'abajo' ? 10 : -10}px) scale(.97)` }, a = { opacity: 1, transform: 'none' };
@@ -168,7 +168,7 @@ globalThis.TrackerBarra = (() => {
 
     // ---------- Qué dice la barrita ----------
     // { c: color, i: icono, r: reloj, t: título, s: renglón chico, f: renglón en color, a: aro de 0 a 1, corre: en una pausa }
-    function vista({ m, dentro, ahora, dia, llamada }) {
+    function vista({ m, dentro, ahora, dia, llamada, faltaEnc }) {
         const { ses, c, enP, J } = dia, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), nota = r && { s: J.noCabe && !J.cumplio && !J.seFue && ahora < J.cierra ? `Te van a faltar <b>${durTxt(Math.ceil(J.noCabe / 60))}</b>, a las ${hhmm(J.cierra)} es el cierre` : r.t.replace(/(<\/b>),.*$/, '$1'), f: r.tono === 'warn' };
         if (enP) {
             const k = c.activo, fuera = !!ses.desconectadoEn && !dentro, sigue = 'Fuera de Touchpoint, sigue contando';
@@ -179,13 +179,15 @@ globalThis.TrackerBarra = (() => {
         const h = m.turno, salio = !dentro && !ses.tiempoInicioEstado && ses.ultimaDesconexion, extra = J.extra >= 60 ? `${durTxt(Math.floor(J.extra / 60))} de tiempo extra` : '';
         if (salio && J.seFue) return { c: J.cumplio ? 'ok' : 'marca', i: J.cumplio ? 'ok' : 'meta', t: J.cumplio ? '8 horas cumplidas' : 'Terminaste tu turno', s: extra ? `Hiciste ${extra}` : nota?.s || `De ${hhmm(J.desde)} a ${hhmm(J.fin)}`, a: 1 };
         if (salio) return { c: 'danger', i: 'salir', r: largo((ahora - ses.ultimaDesconexion) / 1000), t: 'fuera de Touchpoint', s: 'Se suma a tu hora de salida', a: 1, corre: true };
-        const recuerda = 'Al terminar: abre <b>Encuestas</b> y pícale al <b>botón azul</b>';
-        if (J.cumplio) return { c: 'ok', i: 'ok', t: '8 horas cumplidas', s: llamada ? recuerda : extra ? `Llevas ${extra}` : ahora < J.salida ? `Sales a las ${hhmm(J.salida)}` : nota?.s || 'Desde aquí ya es tiempo extra', a: 1 };
-        // En una llamada recuerda la encuesta; si además debe tiempo, se turnan
-        const debe = nota?.f, enc = llamada && !(debe && Math.floor(ahora / 6000) % 2) && { s: recuerda };
-        const come = m.comida && c.usado.food < 60 && ahora >= m.comida.ini && ahora < m.comida.fin;
+        // Lo que hay que recordarle ahorita. Si son varias cosas, se turnan cada 6 segundos
+        const come = !J.cumplio && m.comida && c.usado.food < 60 && ahora >= m.comida.ini && ahora < m.comida.fin, L = [];
+        if (faltaEnc) L.push(faltaEnc === 'ya' ? { s: 'Abre <b>Encuestas</b> y déjalo abierto todo el turno', f: true } : { s: 'Antes de tu primera llamada, abre <b>Encuestas</b>' });
+        if (llamada) L.push({ s: 'Al terminar: pícale al <b>botón azul</b> de Encuestas' });
+        if (come) L.push({ s: `Ya te toca comer, hasta las ${hhmm(m.comida.fin)}` }); else if (nota?.f && !J.cumplio) L.push(nota);
+        const toca = L[Math.floor(ahora / 6000) % L.length];
+        if (J.cumplio) return { c: 'ok', i: 'ok', t: '8 horas cumplidas', a: 1, ...(toca || { s: extra ? `Llevas ${extra}` : ahora < J.salida ? `Sales a las ${hhmm(J.salida)}` : nota?.s || 'Desde aquí ya es tiempo extra' }) };
         return { c: come ? 'food' : 'marca', i: come ? 'food' : 'reloj', t: `${durTxt(Math.floor((28800 - J.falta) / 60))} de 8 h`, a: 1 - J.falta / 28800,
-            ...enc || (come ? { s: `Ya te toca comer, hasta las ${hhmm(m.comida.fin)}` } : nota || { s: `Sales a las ${hhmm(J.sale)}${h && !h.descanso && m.comida && c.usado.food < 60 && ahora < m.comida.ini ? ` · Comes a las ${hhmm(m.comida.ini)}` : ''}` }) };
+            ...(toca || nota || { s: `Sales a las ${hhmm(J.sale)}${h && !h.descanso && m.comida && c.usado.food < 60 && ahora < m.comida.ini ? ` · Comes a las ${hhmm(m.comida.ini)}` : ''}` }) };
     }
 
     function pintar() {
@@ -210,7 +212,7 @@ globalThis.TrackerBarra = (() => {
         dia: () => `<div class="cab del-dia"><strong data-p="nombre"></strong><button class="liga" data-a="otro-id" title="¿No eres tú? Cambia el ID">Cambiar ID</button><button class="bot-i" data-a="chica" data-p="chica"></button><button class="bot-i" data-a="cerrar" aria-label="Cerrar">${ico('x')}</button></div>
             <div class="ocho" data-p="ocho"><div class="fila"><span class="nom">Tus 8 horas</span><span class="num" data-p="llevas"></span></div><div class="barra"><i></i></div><div data-p="paga"></div></div>
             ${['bath', 'food', 'quality'].map(k => `<div class="pausa" data-k="${k}" data-c="${k}"><div class="fila"><span class="nom">${ico(k)}${{ bath: 'Baño', food: 'Comida', quality: 'Calidad' }[k]}</span><span class="num" data-p="t"></span></div>${k === 'quality' ? '' : '<div class="barra"><i></i></div><div data-p="n"></div><div data-p="l"></div>'}</div>`).join('')}
-            <div class="tip">${ico('encuesta')}<span>Al terminar cada llamada: abre el gadget de <b>encuestas</b> y pícale al <b>botón azul</b>.</span></div>
+            <div class="tip">${ico('encuesta')}<div><div class="fila"><b>Encuestas</b><span data-p="enc"></span></div>Abre el gadget al iniciar tu turno y no lo cierres. Al terminar cada llamada, pícale al <b>botón azul</b>.</div></div>
             <div class="pie"><span data-p="red"></span><span data-p="ver"></span></div>`
     };
     function pintarTarjeta() {
@@ -231,6 +233,7 @@ globalThis.TrackerBarra = (() => {
             texto(q('l', e), lugar(k, c.activo === k || mal, ahora));
         });
         texto(q('red'), m.pend ? `<span data-c="warn"><i class="punto"></i>Sin internet, ${m.pend === 1 ? '1 cambio guardado' : `${m.pend} cambios guardados`} aquí</span>` : `<span data-c="${d.red ? 'ok' : 'warn'}"><i class="punto"></i>${d.red ? 'Todo guardado' : 'Sin conexión'}</span>`);
+        texto(q('enc'), d.faltaEnc ? `<button class="mini" data-a="abrir-enc">${acciones.hayEnc() ? 'Abrir' : 'Ya está'}</button>` : d.enc ? `<span class="ya">${ico('ok')}Abierto</span>` : '');
         const u = d.act || {}; texto(q('ver'), u.estado === 'en_pausa' ? `La ${esc(u.version)} se pone al volver` : u.estado === 'copiando' ? `Llegando la ${esc(u.version)}…` : `Versión ${esc(d.version)}`);
         if (Date.now() - tOc > 30000) { tOc = Date.now(); acciones.ocupacion?.().then(x => { oc = x; if (abierta) pintarTarjeta(); }, () => {}); }
     }
@@ -244,6 +247,7 @@ globalThis.TrackerBarra = (() => {
         if (a === 'cerrar') abrir(false);
         if (a === 'otro-id' || a === 'mismo-id') { otroId = a === 'otro-id'; pintarTarjeta(); }
         if (a === 'sin-id') { abrir(false); acciones.sinId?.(); }
+        if (a === 'abrir-enc') { abrir(false); acciones.abrirEnc?.(); }
         if (a === 'chica') { chica = !chica; guardar(); if (chica) abrir(false); pintar(); }
         if (a === 'avisame') acciones.avisame?.(d.espera?.cat === b.dataset.cat ? null : b.dataset.cat);
         if (a === 'guardar-id') {

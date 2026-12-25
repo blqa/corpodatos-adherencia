@@ -1,5 +1,5 @@
 // =====================================================================
-// background.js v1.8 (Manifest V3)
+// background.js (Manifest V3)
 // - Cada cambio de estado se guarda primero en esta PC, con su hora real, y luego se manda en orden.
 //   Sin internet no se pierde nada: se queda en la cola y sale solo cuando vuelve.
 // - Guarda la hora a la que regresa quien cerró Touchpoint (también si cerró Chrome o apagó la PC).
@@ -13,7 +13,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '1.8';
+const VERSION = '1.9';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };

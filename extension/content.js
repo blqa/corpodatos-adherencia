@@ -188,20 +188,55 @@ async function revisarDespues(cat) {
 }
 
 // =====================================================================
-// LLAMADAS: al terminar, siempre hay que abrir el gadget de encuestas y picarle al botón azul
-// La pestaña "Interactions (1)" de Touchpoint dice cuántas hay. Si no existe (otra versión de Touchpoint), no se recuerda nada.
+// ENCUESTAS: el gadget se abre una sola vez, al iniciar turno y antes de la primera llamada, y se queda abierto todo el turno.
+// Al terminar cada llamada solo hay que picarle a su botón azul.
+//  - La pestaña "Interactions (1)" de Touchpoint dice si hay una llamada.
+//  - El gadget se busca por su nombre ("Encuestas" o "Survey") en los iconos y en las pestañas. Solo se le dice que está cerrado si en esta PC
+//    ya se le ha visto abierto; si no, no hay forma de saberlo y nomás se le recuerda al iniciar turno.
 // =====================================================================
 const cuantas = () => { const n = /\((\d+)\)/.exec(document.querySelector('.tab-title.interaction .tab-title-text')?.textContent || ''); return n ? +n[1] : null; };
-const ENCUESTAS = '.gadget[tooltip*="ncuesta" i], .gadget[tooltip*="urvey" i]';
-let llamada = 0; // desde cuándo está en una llamada (0: no está)
+const ES_ENC = /encuest|survey/i, seLlama = (e) => ES_ENC.test(['tooltip', 'uib-tooltip', 'title', 'aria-label', 'class'].map(a => e.getAttribute(a)).join(' '));
+const iconoEnc = () => [...document.querySelectorAll('.gadget, .ui-next-gadget')].find(seLlama), pestanaEnc = () => [...document.querySelectorAll('li.tab .tab-title-text')].find(e => ES_ENC.test(e.textContent));
+let llamada = 0, huboLlamada = false; // llamada: desde cuándo está en una (0: no está)
+let enc = null, encDesde = 0;         // el gadget: true abierto, false cerrado, null no se sabe
+let encFue = false, encYa = 0, encDicho = false; // encFue: se vio abierto en esta sesión · encYa: cuándo le picó a su icono o dijo que ya está · encDicho: ya se le avisó que está cerrado
+let encSirve = false, avisoEnc = '';  // encSirve: en esta PC sí se reconoce cuando está abierto · avisoEnc: día en que ya se le recordó al iniciar
+
+function abrirEnc() {
+    const g = iconoEnc(); encYa = Date.now(); B.quitarAviso('encuestas');
+    if (g) (g.querySelector('.ui-next-gadget') || g).click(); else noSirve(); // sin icono, el botón dice "Ya está abierto"
+}
+const noSirve = () => { enc = null; if (encSirve) L.set({ encSirve: encSirve = false }); };
+const recienEntro = () => !!mia?.ses?.primeraConexion && Date.now() - mia.ses.primeraConexion < 600000;
+/** Lo que hay que decirle: 'inicio' (antes de su primera llamada), 'ya' (está cerrado y ya debería estar abierto) o nada */
+function faltaEnc() {
+    if (enc || encYa || (enc === false && Date.now() - encDesde < 6000)) return ''; // unos segundos de gracia: Touchpoint tarda en dibujarse
+    return !encFue && !huboLlamada && recienEntro() ? 'inicio' : enc === false ? 'ya' : '';
+}
+function vigilarEncuestas() {
+    if (!estadoTP() || saliendo) { enc = null; encFue = encDicho = false; encYa = 0; return; }
+    const ahora = Date.now(), a = pestanaEnc() ? true : encSirve ? false : null;
+    if (a !== enc) { enc = a; encDesde = ahora; encDicho = false; if (a) B.quitarAviso('encuestas'); }
+    if (a) { encFue = true; encYa = 0; if (!encSirve && !llamada && ahora - encDesde > 20000) L.set({ encSirve: encSirve = true }); }
+    else if (a === false && encYa && ahora - encYa > 15000) noSirve(); // lo abrió y no se reconoce: no se le insiste
+    const falta = ultimo === null && miId ? faltaEnc() : ''; if (!falta || (falta === 'ya' ? encDicho : avisoEnc === mia.dia)) return; // en una pausa no hace falta
+    if (falta === 'ya') encDicho = true; else L.set({ avisoEnc: avisoEnc = mia.dia });
+    B.aviso({ clave: 'encuestas', icono: 'encuesta', tono: falta === 'ya' ? 'warn' : 'marca', dura: 40, boton: { t: iconoEnc() ? 'Abrir encuestas' : 'Ya está abierto', alPicar: abrirEnc }, titulo: encFue ? 'Se cerró encuestas' : 'Abre el gadget de encuestas',
+        texto: encFue ? 'Ábrelo otra vez y déjalo abierto todo el turno.' : `${falta === 'inicio' ? 'Antes de tu primera llamada. ' : ''}Se queda abierto todo el turno, no lo cierres.` });
+}
 function vigilarLlamada() {
     const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; }
-    if (hay && !llamada) { llamada = Date.now(); B.quitarAviso('encuesta'); }
+    if (hay && !llamada) { llamada = Date.now(); huboLlamada = true; B.quitarAviso('llamada'); }
     if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; if (duro < 5000) return; // timbró y no entró
-    const g = document.querySelector(ENCUESTAS);
-    B.aviso({ clave: 'encuesta', icono: 'encuesta', titulo: 'Terminó la llamada', texto: 'Abre el gadget de encuestas y pícale al botón azul.', dura: 15, ...(g ? { boton: { t: 'Abrir encuestas', alPicar: () => g.click() } } : {}) });
+    const p = pestanaEnc(), falta = faltaEnc() === 'ya';
+    B.aviso({ clave: 'llamada', icono: 'encuesta', titulo: 'Terminó la llamada', dura: 15, texto: falta ? 'Abre el gadget de encuestas y pícale al botón azul.' : 'Pícale al botón azul de encuestas.',
+        boton: falta ? iconoEnc() && { t: 'Abrir encuestas', alPicar: abrirEnc } : p && !p.closest('li').classList.contains('active') && { t: 'Ir a encuestas', alPicar: () => pestanaEnc()?.click() } });
 }
-document.addEventListener('click', (e) => { if (vivo() && e.target.closest?.(ENCUESTAS)) B.quitarAviso('encuesta'); }, true);
+document.addEventListener('click', (e) => {
+    if (!vivo()) return; const g = e.target.closest?.('.gadget'), t = e.target.closest?.('li.tab');
+    if (g && (seLlama(g) || [...g.querySelectorAll('.ui-next-gadget')].some(seLlama))) { encYa = Date.now(); B.quitarAviso('encuestas'); }
+    if (t && ES_ENC.test(t.textContent)) B.quitarAviso('llamada');
+}, true);
 
 // =====================================================================
 // BARRITA
@@ -209,7 +244,7 @@ document.addEventListener('click', (e) => { if (vivo() && e.target.closest?.(ENC
 function datos() {
     const ahora = Date.now(), hay = !!estadoTP(); if (!miId) return hay && listo && !sinId ? { sinId: true } : null;
     if (!mia || mia.id !== miId || mia.dia !== OMT.isoDe(new Date()) || !mia.ses?.primeraConexion) return null;
-    const dentro = hay && !saliendo; return { m: mia, dentro, ahora, dia: OMT.miDia(mia, dentro, ahora), llamada: dentro && !!llamada, espera, red, act, version: VERSION };
+    const dentro = hay && !saliendo; return { m: mia, dentro, ahora, dia: OMT.miDia(mia, dentro, ahora), llamada: dentro && !!llamada, enc, faltaEnc: dentro && faltaEnc(), espera, red, act, version: VERSION };
 }
 const pintar = () => { try { B.poner(datos()); } catch (e) { if (!pintar.e) { pintar.e = 1; console.error('Tracker, barrita:', e); } } };
 B.montar({
@@ -218,7 +253,7 @@ B.montar({
         const r = await enviar({ action: 'VALIDAR', id }); if (r === 'no') return 'Ese ID no está registrado. Revísalo con tu supervisor.';
         await L.set({ agenteId: id }); return ''; // sin conexión se guarda igual, para no dejarlo parado
     },
-    sinId: () => L.set({ sinId: true })
+    sinId: () => L.set({ sinId: true }), abrirEnc, hayEnc: () => !!iconoEnc()
 });
 
 const tomar = (r) => {
@@ -243,8 +278,8 @@ async function saludar() {
     }
     anterior = true; return true;
 }
-L.get([...CLAVES, 'estrena']).then(async (r) => {
-    tomar(r); if (!await saludar()) return; listo = true;
+L.get([...CLAVES, 'estrena', 'avisoEnc', 'encSirve']).then(async (r) => {
+    tomar(r); avisoEnc = r.avisoEnc || ''; encSirve = !!r.encSirve; if (!await saludar()) return; listo = true;
     enganchar(); pintar(); setTimeout(pulso, 2500);
     if (r.estrena && Date.now() - r.estrena.ts < 12 * 3600000) {
         L.remove('estrena');
@@ -253,7 +288,7 @@ L.get([...CLAVES, 'estrena']).then(async (r) => {
 });
 const reloj = setInterval(() => {
     if (!vivo()) { [reloj, lector, latido].forEach(clearInterval); observador?.disconnect(); B.quitar(); return; } // se actualizó: deja el lugar al script nuevo
-    vigilarSalida(); vigilarLlamada(); pintar();
+    vigilarSalida(); vigilarEncuestas(); vigilarLlamada(); pintar();
 }, 1000), lector = setInterval(() => { if (vivo()) enganchar(); }, 3000), latido = setInterval(pulso, 30000);
 console.log(`Tracker v${VERSION} listo en Touchpoint.`);
 })();
