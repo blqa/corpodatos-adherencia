@@ -995,7 +995,7 @@
             if (!faltan.length) return;
             try {
                 const snap = await getDocs(query(collection(db, 'registros_tiempos'), where('fecha', '>=', new Date(faltan[0] + 'T00:00:00')), where('fecha', '<=', new Date(faltan[faltan.length - 1] + 'T23:59:59'))));
-                const por = {}; snap.forEach(d => { const r = d.data(); if (r.asesor_id === asesorDatos.id && r.fecha) (por[iso(r.fecha.toDate())] = por[iso(r.fecha.toDate())] || []).push(r); });
+                const por = {}; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.asesor_id === asesorDatos.id && r.fecha) (por[iso(r.fecha.toDate())] = por[iso(r.fecha.toDate())] || []).push(r); });
                 const nuevo = {};
                 dias.forEach(f => { const k = iso(f); if (k < hoy) { if (faltan.includes(k)) semana[k] = resumirDia(por[k] || []); nuevo[k] = { ts: faltan.includes(k) ? Date.now() : g[k].ts, d: semana[k] }; } });
                 try { localStorage.setItem(clave, JSON.stringify(nuevo)); } catch (e) {}

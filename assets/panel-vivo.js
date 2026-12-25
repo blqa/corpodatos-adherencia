@@ -200,8 +200,8 @@ export const crearAvisos = (clave, titulo) => ({
 // regs: sus registros del día. Devuelve [{ ini, fin, seg, tipo, cat, sigue, salida }]
 //   tipo: 'expulsion' (lo sacó el sistema), 'enPausa' (se salió estando en pausa) o 'logout'
 //   fin null = no quedó registrado a qué hora volvió. salida = fue la última del día (se fue a su casa).
-//   La extensión no anota a qué hora vuelve quien cerró Touchpoint: solo se ve en la sesión hasta su siguiente pausa.
-//   Aquí se guarda (en esta computadora, 8 días) para no perderlo cuando empieza otra pausa.
+//   Hasta la versión 1.7, la extensión no anotaba a qué hora vuelve quien cerró Touchpoint: solo se ve en la sesión hasta su
+//   siguiente pausa. Aquí se guarda (en esta computadora, 8 días) para no perderlo cuando empieza otra pausa.
 const Regresos = {
     leer() { if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('regresos')) || {}; } catch (e) { this.m = {}; } } return this.m; },
     ver(id, ini) { return this.leer()[`${id}:${ini}`] || null; },
@@ -214,6 +214,7 @@ const Regresos = {
 const NORM = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
 export const catDe = (r) => NORM[r.estado] || null;
 const finDe = (r) => r.fin || r.fecha.toDate().getTime();
+const sinEcos = (r) => /-\d{13}-/.test(r.id || ''); // los que manda la extensión 1.8 (se llaman ID-hora-…): ya no repite la salida al cerrar la pestaña
 export function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida = null, ahora = Date.now() } = {}) {
     const L = [], orden = [...regs].sort((a, b) => finDe(a) - finDe(b));
     orden.forEach((r, i) => {
@@ -226,10 +227,11 @@ export function desconexiones(regs, { ses = null, dentro = false, hoy = false, s
             L.push(d); return;
         }
         if (cat || (r.tipo_evento !== 'LOGOUT_MANUAL' && r.tipo_evento !== 'EXPULSION_SISTEMA')) return;
-        if (!r.duracion_segundos || r.duracion_segundos < 3) return; // eco: cerró la pestaña después de cerrar sesión
+        if ((!r.duracion_segundos || r.duracion_segundos < 3) && !sinEcos(r)) return; // eco: cerró la pestaña después de cerrar sesión
         const d = { ini, cat: null, tipo: 'logout', fin: null };
-        const sig = orden.slice(i + 1).find(x => finDe(x) > ini + 3000 && (x.duracion_segundos || 0) >= 3);
-        if (sig) { if (!catDe(sig) && sig.inicio > ini) d.fin = sig.inicio; } // si lo siguiente fue una pausa, no se sabe a qué hora volvió
+        const sig = orden.slice(i + 1).find(x => x.tipo_evento === 'REGRESO' || (finDe(x) > ini + 3000 && (x.duracion_segundos || 0) >= 3));
+        if (sig?.tipo_evento === 'REGRESO') d.fin = finDe(sig); // desde la extensión 1.8 queda registrado a qué hora volvió
+        else if (sig) { if (!catDe(sig) && sig.inicio > ini) d.fin = sig.inicio; } // si lo siguiente fue una pausa, no se sabe a qué hora volvió
         else if (!hoy) d.salida = true;
         else if (ses && !enPausa(ses) && ses.tiempoInicioEstado > ini) { d.fin = ses.tiempoInicioEstado; Regresos.poner(r.asesor_id, ini, d.fin); }
         else if (!dentro && !enPausa(ses)) { d.sigue = true; if (salida && ini >= salida - 600000) d.salida = true; }

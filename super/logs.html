@@ -144,6 +144,7 @@
             'LOGOUT_MANUAL':     '<span class="chip chip-neutral"><i class="ph-bold ph-sign-out"></i> Salida manual</span>',
             'EXPULSION_SISTEMA': '<span class="chip chip-danger"><i class="ph-bold ph-warning"></i> Touchpoint lo sacó por tiempo</span>',
             'FIN_BREAK':         '<span class="chip chip-brand"><i class="ph-bold ph-coffee"></i> Regresó de pausa</span>',
+            'REGRESO':           '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Volvió a Touchpoint</span>',
             'FIN_TRABAJO':       '<span class="chip chip-quality"><i class="ph-bold ph-desktop"></i> Cambio de estado</span>',
             'PAUSA_NO_PERMITIDA': '<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>'
         };
@@ -202,6 +203,8 @@
                 const esLogin = d.tipo_evento === 'LOGIN';
                 const badge = badges[d.tipo_evento] || '<span class="chip chip-neutral"><i class="ph-bold ph-globe"></i> Registro web</span>';
                 let detalle = esLogin ? '<span class="muted">—</span>' : (ESTADOS[d.estado] || `<span class="muted">${esc(d.estado === 'null' || !d.estado ? 'Trabajando' : d.estado)}</span>`);
+                const volvio = d.tipo_evento === 'REGRESO', desde = volvio ? d.fin - d.duracion_segundos * 1000 : d.inicio; // al volver: de qué hora a qué hora estuvo fuera
+                if (volvio) detalle = '<span class="muted">Estuvo fuera</span>';
                 if (d.pausa_sigue) detalle += `<span class="text-[11.5px] c-danger block mt-0.5">Quedó fuera de Touchpoint a mitad de la pausa; su tiempo sigue contando hasta que vuelva a entrar</span>`;
                 if (d.tras_desconexion) detalle += `<span class="text-[11.5px] c-danger block mt-0.5">Volvió a entrar ${formatearTiempo(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</span>`;
                 const nombre = d.asesor_nombre || 'Sin nombre';
@@ -211,7 +214,7 @@
                     <td><p class="font-medium leading-tight">${esc(nombre)}</p><p class="text-[12px] subtle tnum">ID ${esc(d.asesor_id)}</p></td>
                     <td>${badge}</td>
                     <td class="text-[13px]">${detalle}</td>
-                    <td class="tnum muted text-[13px]">${esLogin ? '—' : formatearHora(d.inicio)}</td>
+                    <td class="tnum muted text-[13px]">${esLogin ? '—' : formatearHora(desde)}</td>
                     <td class="tnum muted text-[13px]">${formatearHora(d.fin || fechaObj.getTime())}</td>
                     <td class="!text-right tnum font-semibold ${!esLogin && d.duracion_segundos > 0 ? 'text-1' : 'subtle'}">${esLogin ? '—' : formatearTiempo(d.duracion_segundos)}</td>
                     <td class="!text-right"><button class="edit-btn btn btn-ghost btn-icon btn-sm" title="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button></td>
@@ -244,9 +247,9 @@
                 const datosCrudos = [];
                 snap.forEach(docu => datosCrudos.push({ id: docu.id, ...docu.data() }));
 
-                // Filtro anti-ecos: una salida de 0-2 s pegada al evento anterior (<15 s) es el rebote automático de la extensión
+                // Filtro anti-ecos: una salida de 0-2 s pegada al evento anterior (<15 s) es el rebote automático de la extensión (hasta la 1.7)
                 datosRango = datosCrudos.filter((d, i) => {
-                    if ((d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
+                    if (!/-\d{13}-/.test(d.id) && (d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
                         const anterior = datosCrudos[i + 1];
                         if (anterior && anterior.asesor_id === d.asesor_id && Math.abs(d.fin - anterior.fin) < 15000) return false;
                     }

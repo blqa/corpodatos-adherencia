@@ -172,6 +172,7 @@
             'LOGOUT_MANUAL':      '<span class="chip chip-neutral"><i class="ph-bold ph-sign-out"></i> Salida manual</span>',
             'EXPULSION_SISTEMA':  '<span class="chip chip-danger"><i class="ph-bold ph-warning"></i> Desconectado por tiempo</span>',
             'FIN_BREAK':          '<span class="chip chip-brand"><i class="ph-bold ph-coffee"></i> Fin de pausa</span>',
+            'REGRESO':            '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Volvió a Touchpoint</span>',
             'FIN_TRABAJO':        '<span class="chip chip-quality"><i class="ph-bold ph-desktop"></i> Cambio de estado</span>',
             'PAUSA_NO_PERMITIDA': '<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Pausa sin turno</span>'
         };
@@ -222,9 +223,9 @@
             const crudos = [];
             snap.forEach(docu => crudos.push({ id: docu.id, ...docu.data() }));
 
-            // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior
+            // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior, de la extensión 1.7 y anteriores
             datosDia = crudos.filter((d, i) => {
-                if ((d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
+                if (!/-\d{13}-/.test(d.id) && (d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
                     const anterior = crudos[i - 1];
                     if (anterior && anterior.asesor_id === d.asesor_id && Math.abs(d.fin - anterior.fin) < 15000) return false;
                 }
@@ -285,6 +286,7 @@
                     m.push({ ...base, ms: d.inicio, tipo: 'sale', cat });
                 };
                 if (d.tipo_evento === 'LOGIN') { m.push({ ...base, ms: fin, tipo: 'login' }); return; }
+                if (d.tipo_evento === 'REGRESO') { m.push({ ...base, ms: fin, tipo: 'volvio', dur: d.duracion_segundos }); return; }
                 if (d.tipo_evento === 'PAUSA_NO_PERMITIDA') { m.push({ ...base, ms: fin, tipo: 'sinturno', cat: ESTADO_NORM[d.estado] }); return; }
                 if (d.pausa_sigue) { // lo sacaron (o se salió) de Touchpoint estando en pausa
                     marcarSalida();
@@ -348,6 +350,7 @@
                     linea = `Llevaba ${minTxt(x.dur)} en esta pausa (${minTxt(x.acum)} de ${L.toLowerCase()} en el día)`;
                     nota = `Su tiempo sigue contando hasta que vuelva a entrar.`; break;
                 case 'logout': etiqueta = '<span class="chip chip-neutral"><i class="ph-bold ph-sign-out"></i> Cerró sesión en Touchpoint</span>'; break;
+                case 'volvio': dot = 'ev-ok'; etiqueta = '<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Volvió a entrar a Touchpoint</span>'; linea = `Estuvo <b class="text-1">${minTxt(x.dur)}</b> fuera`; break;
                 case 'sinturno': dot = 'ev-warn'; etiqueta = `<span class="chip chip-warn"><i class="ph-bold ph-prohibit"></i> Se puso en ${x.cat ? L : 'pausa'} sin que le tocara turno</span>`; break;
                 case 'sigue': dot = 'ev-' + c; etiqueta = chipCat(`<span class="dot dot-live"></span> Sigue en ${L}`);
                     linea = `Lleva ${minTxt(x.dur)}${x.fueraTP ? ' · está fuera de Touchpoint' : ''}`; break;
