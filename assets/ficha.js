@@ -4,14 +4,14 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, mmss, morph } from "./panel-vivo.js?v=20261225a";
-import { crearRegla } from "./regla.js?v=20261225a";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261225a";
-import { durTxt } from "./mi-dia.js?v=20261225a";
-import { partes } from "./jornada.js?v=20261225a";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261225a";
-import { turnoDe } from "./horarios.js?v=20261225a";
-import { esc, esCel, hoja } from "./cel.js?v=20261225a";
+import { catDe, mmss, morph } from "./panel-vivo.js?v=20261225b";
+import { crearRegla } from "./regla.js?v=20261225b";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261225b";
+import { durTxt } from "./mi-dia.js?v=20261225b";
+import { partes } from "./jornada.js?v=20261225b";
+import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261225b";
+import { turnoDe } from "./horarios.js?v=20261225b";
+import { esc, esCel, hoja } from "./cel.js?v=20261225b";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 
@@ -32,6 +32,7 @@ function momento(x, t, tol) {
     if (J?.seFue) { const de = `de ${horaC(entro)} a ${horaC(J.fin)}`; return J.extra >= 60 ? { e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', num: `<span class="pc-mas">+</span>${durHtml(J.extra / 60)}`, sub: `extra, ${de}` } : (J.falta > 60 ? { e: 'warn', est: 'Se fue debiendo', icono: 'ph-fill ph-hourglass-medium', num: durHtml(Math.ceil(J.falta / 60)), sub: de } : { e: 'ok', est: 'Terminó su turno', icono: 'ph-fill ph-check-circle', num: letras('Cumplió'), sub: de }); }
     if (!cx.conectado) {
         const f = x.desc.find(d => d.sigue && !d.cat), de = f?.ini || x.visto || entro;
+        if (!f && cx.fresco) return { e: 'danger', est: 'Touchpoint', icono: 'ph-fill ph-sign-out', num: letras('Sin sesión'), sub: 'su extensión sí manda señal' };
         return { e: f ? 'danger' : 'neutro', est: f ? 'Fuera de Touchpoint' : 'Sin señal de su extensión', icono: `ph-fill ${f ? 'ph-sign-out' : 'ph-plugs'}`, num: durHtml((t - de) / MIN), sub: `desde las <b>${horaC(de)}</b>` };
     }
     const est = cx.estadoTP || 'Trabajando';

@@ -6,12 +6,12 @@
 //   Abajo: tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261225a";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20261225a";
-import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261225a";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261225a";
-import { crearRegla } from "./regla.js?v=20261225a";
-import { esCel, esc, iniciales, mq } from "./cel.js?v=20261225a";
+import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261225b";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20261225b";
+import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261225b";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261225b";
+import { crearRegla } from "./regla.js?v=20261225b";
+import { esCel, esc, iniciales, mq } from "./cel.js?v=20261225b";
 
 const MIN = 60000;
 const corta = (m) => deMin(m).replace(/^0/, '');

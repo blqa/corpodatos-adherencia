@@ -3,13 +3,13 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { mmss, morph } from "./panel-vivo.js?v=20261225a";
-import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261225a";
-import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261225a";
-import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261225a";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225a";
-import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261225a";
-import { clasesDia } from "./regla.js?v=20261225a";
+import { mmss, morph } from "./panel-vivo.js?v=20261225b";
+import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261225b";
+import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261225b";
+import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261225b";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225b";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261225b";
+import { clasesDia } from "./regla.js?v=20261225b";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');

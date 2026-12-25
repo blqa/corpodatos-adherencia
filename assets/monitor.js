@@ -7,12 +7,12 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, desconexiones } from "./panel-vivo.js?v=20261225a";
-import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261225a";
-import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261225a";
-import { durTxt } from "./mi-dia.js?v=20261225a";
-import { extraTxt } from "./jornada.js?v=20261225a";
-import { esc } from "./cel.js?v=20261225a";
+import { catDe, desconexiones } from "./panel-vivo.js?v=20261225b";
+import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261225b";
+import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261225b";
+import { durTxt } from "./mi-dia.js?v=20261225b";
+import { extraTxt } from "./jornada.js?v=20261225b";
+import { esc } from "./cel.js?v=20261225b";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
 const cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, num = (n) => `<num-vivo n="${n}"></num-vivo>`;
@@ -31,7 +31,7 @@ export const tonoDe = (x) => !x.cx.enPausa ? '' : (prisa(x.c) === 'mal' || x.est
 export function urgente(L, alertas, ahora = Date.now()) {
     const enP = L.filter(x => x.c.activo), P = enP.filter(x => x.c.resta !== null).sort((a, b) => a.c.resta - b.c.resta), f = P[0], k = f?.c.activo, con = L.filter(x => x.cx.conectado).length;
     const de = (x, o) => ({ id: x.ag.id, icono: `ph-fill ${ICO[x.c.activo] || 'ph-user'}`, ...o });
-    if (f && f.c.resta <= 0) return de(f, { e: 'danger', est: `${f.nombre} se pasó de ${NOM[k].toLowerCase()}`, num: `<span class="pc-mas">+</span>${cron(-f.c.resta)}`, sub: `debía volver a las <b>${horaC(f.c.vuelve)}</b>` });
+    if (f && f.c.resta <= 0) return de(f, { e: 'danger', est: `${f.nombre} se pasó de ${NOM[k].toLowerCase()}`, num: `<span class="pc-mas">+</span>${-f.c.resta >= 6000 ? durHtml(-f.c.resta / 60) : cron(-f.c.resta)}`, sub: `debía volver a las <b>${horaC(f.c.vuelve)}</b>` });
     if (f && f.c.resta <= 120) return de(f, { e: 'warn', est: `A ${f.nombre} se le acaba ${EL[k]}`, num: cron(f.c.resta), sub: `vuelve antes de las <b>${horaC(f.c.vuelve)}</b>` });
     // Quien no llega le pone color a la pantalla solo la primera media hora; después se queda en la lista
     const falta = L.filter(x => alertas.some(a => a.k === 'falta' && a.ag === x.ag.id) && ahora - x.h.entrada < 30 * MIN).sort((a, b) => a.h.entrada - b.h.entrada)[0];
@@ -60,7 +60,7 @@ export function htmlLugar(k, gente, cfg, ahora = Date.now()) {
     else if (lleno) nota = 'Sin lugar por ahora';
     else if (max && ocupan.length < gente.length) nota = 'Ya puede salir el siguiente';
     return `<section class="lu" style="--k:var(--serie-${k})"><h2><i class="ph-fill ${ICO[k]}"></i>${NOM[k]}<span class="${lleno ? 'lu-lleno' : ''}">${max ? `${ocupan.length} de ${max}` : (gente.length ? gente.length : '')}</span></h2>
-        <ul>${gente.map(uno).join('')}${max ? '<li class="lu-libre">Lugar libre</li>'.repeat(Math.min(libres, 3)) : (gente.length ? '' : '<li class="lu-libre">Nadie</li>')}</ul>${nota ? `<p>${nota}</p>` : ''}</section>`;
+        <ul>${gente.map(uno).join('')}${max ? (libres > 2 ? `<li class="lu-libre">${libres} lugares libres</li>` : '<li class="lu-libre">Lugar libre</li>'.repeat(libres)) : (gente.length ? '' : '<li class="lu-libre">Nadie</li>')}</ul>${nota ? `<p>${nota}</p>` : ''}</section>`;
 }
 
 // ---------- Lo demás que pide que hagas algo ----------
@@ -102,6 +102,7 @@ export function haciendo(x, ahora = Date.now()) {
     if (J?.seFue) return { t: `Salió a las ${horaC(J.fin)}`, s: '', c: '' };
     if (!ses?.primeraConexion) return !h ? { t: 'No trabaja hoy', s: '', c: '' } : (ahora < h.entrada + 5 * MIN ? { t: `Entra a las ${horaC(h.entrada)}`, s: '', c: '' } : (ahora < h.salida ? { t: 'No ha entrado', s: '', c: 'c-danger' } : { t: 'No vino', s: '', c: 'c-danger' }));
     const f = x.desc.find(d => d.sigue && !d.cat); if (f) return { t: 'Fuera de Touchpoint', s: `desde las ${horaC(f.ini)}`, c: 'c-danger' };
+    if (cx.fresco) return { t: 'Sin sesión', s: 'en Touchpoint', c: 'c-danger' }; // su extensión sí manda señal
     return { t: 'Sin señal', s: x.visto ? `desde las ${horaC(x.visto)}` : '', c: '' };
 }
 export function htmlFila(x, ahora = Date.now()) {
@@ -115,7 +116,7 @@ export function htmlFila(x, ahora = Date.now()) {
     return `<div class="pa-f pa-fila ${cx.conectado ? '' : 'pa-off'}" ${tono ? `data-e="${tono}"` : ''} data-id="${id}">
         <div class="pa-izq"><button type="button" class="pa-nom" data-ver="${id}">${esc(nombre)}</button>${cx.conectado && ext.nivel === 'warn' ? `<i class="ph-fill ph-warning pa-ext" title="${esc(ext.txt)}. ${esc(ext.det)}"></i>` : ''}<small class="${tarde ? 'c-danger' : ''}">${entro ? `entró ${horaC(entro)}${tarde ? `, ${tarde}` : ''}` : (h ? `de ${horaC(h.entrada)} a ${horaC(h.salida)}` : 'descansa')}</small></div>
         <div class="pa-r" data-suyo></div>${usado('bath')}${usado('food')}<div class="pa-c pa-c-sale" title="${esc(titSale)}">${sale}</div>
-        <div class="pa-c pa-c-ahora"><div class="pa-hoy">${cx.enPausa ? `<b class="pa-cron ${p ? 'pa-' + p : ''}">${p === 'mal' ? '+' : ''}${cron(c.resta === null ? c.corre : Math.abs(c.resta))}</b>` : ''}<span class="${q.c}">${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span></div><div class="pa-antes" data-suyo></div></div>
+        <div class="pa-c pa-c-ahora"><div class="pa-hoy">${cx.enPausa ? `<b class="pa-cron ${p ? 'pa-' + p : ''} ${Math.abs(c.resta === null ? c.corre : c.resta) >= 6000 ? 'pa-larga' : ''}">${p === 'mal' ? '+' : ''}${cron(c.resta === null ? c.corre : Math.abs(c.resta))}</b>` : ''}<span class="${q.c}">${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span></div><div class="pa-antes" data-suyo></div></div>
         <button type="button" class="pa-lapiz" data-no title="Editar su día" aria-label="Editar el día de ${esc(nombre)}" onclick="App.Editor.sesion('${id}')"><i class="ph-bold ph-pencil-simple"></i></button></div>`;
 }
 

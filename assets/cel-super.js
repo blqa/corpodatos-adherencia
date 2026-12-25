@@ -3,10 +3,10 @@
 // Es la misma página de computadora, partida en cuatro: aquí van las pestañas, el color de la pantalla y mover comidas con el dedo.
 // En computadora no se crea nada: monitor() y plan() se salen de inmediato.
 // =====================================================================
-import { morph } from "./panel-vivo.js?v=20261225a";
-import { deMin } from "./horarios.js?v=20261225a";
-import { colorBarra, deslizar, esCel, guiaInstalar, hoja, instalada, mq, quieto, vibrar } from "./cel.js?v=20261225a";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225a";
+import { morph } from "./panel-vivo.js?v=20261225b";
+import { deMin } from "./horarios.js?v=20261225b";
+import { colorBarra, deslizar, esCel, guiaInstalar, hoja, instalada, mq, quieto, vibrar } from "./cel.js?v=20261225b";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261225b";
 
 const TABS = [['ahora', 'Ahora', 'ph-broadcast'], ['equipo', 'Equipo', 'ph-users-three'], ['horarios', 'Horarios', 'ph-calendar-dots'], ['bitacora', 'Bitácora', 'ph-clock-counter-clockwise']];
 const corta = (m) => deMin(m).replace(/^0/, '');

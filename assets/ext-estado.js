@@ -6,10 +6,12 @@
 //  2) Relojes de las PCs desfasados: al llegar una señal nueva se cuenta desde
 //     el reloj de ESTA computadora.
 //  3) Chrome frena las pestañas en segundo plano: el margen es de 5 min, no 3.
+//  4) Recién abierto el panel no se sabe qué señal había antes: si ya entró hoy y no ha
+//     cerrado sesión, se espera lo mismo antes de decir que está fuera (ver con ses).
 // Cerrar sesión o cerrar Touchpoint se sigue mostrando de inmediato.
 // =====================================================================
 (function () {
-    var LIMITE = 300000, GRACIA = 150000, mem = {};
+    var LIMITE = 300000, GRACIA = 150000, mem = {}, abri = Date.now();
     window.ExtEstado = {
         LIMITE: LIMITE,
         registrar: function (id, d) {
@@ -24,10 +26,12 @@
             if (d.touchpoint) m.boton = !!d.botonSalida;
             m.d = d;
         },
-        ver: function (id) {
+        ver: function (id, ses) {
             var m = mem[id]; if (!m) return null;
-            var r = Object.assign({}, m.d, { ultimoPulso: m.visto });
-            if (!r.touchpoint && m.conTP && Date.now() - m.conTP < GRACIA) { r.touchpoint = true; r.botonSalida = m.boton !== false; }
+            var r = Object.assign({}, m.d, { ultimoPulso: m.visto }), ahora = Date.now();
+            var recien = ses && ahora - abri < GRACIA && ahora - m.visto < LIMITE && ses.primeraConexion && !ses.desconectadoEn &&
+                !(ses.ultimaDesconexion > ses.primeraConexion) && !/^Cerró/.test(m.d.estadoTP || '');
+            if (!r.touchpoint && (recien || (m.conTP && ahora - m.conTP < GRACIA))) { r.touchpoint = true; r.botonSalida = m.boton !== false; }
             return r;
         },
         // Marcado como "salió de Touchpoint", pero la extensión lo sigue viendo adentro

@@ -3,12 +3,12 @@
 // Lo usan la página en computadora (pc-asesor.js) y en teléfono (cel-asesor.js), para que las dos digan lo mismo.
 // `d` son los datos que arma index.html.
 // =====================================================================
-import { hhmm, mmss } from "./panel-vivo.js?v=20261225a";
-import { durTxt } from "./mi-dia.js?v=20261225a";
-import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261225a";
-import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20261225a";
-import { deMin } from "./horarios.js?v=20261225a";
-import { esc } from "./cel.js?v=20261225a";
+import { hhmm, mmss } from "./panel-vivo.js?v=20261225b";
+import { durTxt } from "./mi-dia.js?v=20261225b";
+import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261225b";
+import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20261225b";
+import { deMin } from "./horarios.js?v=20261225b";
+import { esc } from "./cel.js?v=20261225b";
 
 const MIN = 60000;
 export const NOM = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };

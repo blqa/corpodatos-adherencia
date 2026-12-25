@@ -9,14 +9,14 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261225a"></script>
+    <script src="../assets/theme.js?v=20261225b"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261225a">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261225a">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261225a" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261225a">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261225a">
-    <script src="../assets/fx.js?v=20261225a" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225b">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225b">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225b" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225b">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225b">
+    <script src="../assets/fx.js?v=20261225b" defer></script>
 </head>
 <body class="auth-pending">
 
@@ -31,15 +31,15 @@
         <aside class="sidebar">
             <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
             <nav class="pn-nav" aria-label="Panel">
-                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i>Monitor</a>
-                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i>Resumen diario</a>
-                <a href="agentes.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-users"></i>Personal<span class="nav-marca"></span></a>
-                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i>Auditoría</a>
-                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
+                <a href="agentes.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span><span class="nav-marca"></span></a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
             </nav>
             <div class="pn-nav-pie">
-                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span data-theme-txt>Tema oscuro</span></button>
-                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button>
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
             </div>
         </aside>
 
