@@ -8,16 +8,16 @@
 
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261225c"></script>
+    <script src="../assets/theme.js?v=20261225d"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261225c">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261225c">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261225c" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261225c">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261225c">
-    <script src="../assets/ext-estado.js?v=20261225c"></script>
-    <script src="../assets/vendor/fx-libs.js?v=20261225c" defer></script>
-    <script src="../assets/fx.js?v=20261225c" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261225d">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261225d">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261225d" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261225d">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261225d">
+    <script src="../assets/ext-estado.js?v=20261225d"></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261225d" defer></script>
+    <script src="../assets/fx.js?v=20261225d" defer></script>
 </head>
 <body class="espera">
     <!-- Vista de solo lectura: quién está conectado, quién está en pausa y cuánto lleva cada quien -->
@@ -49,8 +49,8 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20261225c";
-        import { cuentaDe, marcarSoloTiempos } from "../assets/cuentas.js?v=20261225c";
+        import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20261225d";
+        import { cuentaDe, marcarSoloTiempos } from "../assets/cuentas.js?v=20261225d";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7" });
         const db = getFirestore(app), auth = getAuth(app);
