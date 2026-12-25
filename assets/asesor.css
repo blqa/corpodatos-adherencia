@@ -245,7 +245,7 @@ html.ag .driver-popover.tour-omt { border: 0; border-radius: 14px; } html.ag .to
 html.ag[data-cel="ok"] { --bg: var(--c-ok); } html.ag[data-cel="bath"] { --bg: var(--c-bath); } html.ag[data-cel="food"] { --bg: var(--c-food); } html.ag[data-cel="quality"] { --bg: var(--c-quality); } html.ag[data-cel="warn"] { --bg: var(--c-warn); } html.ag[data-cel="danger"] { --bg: var(--c-danger); } html.ag[data-cel="neutro"] { --bg: var(--c-neutro); }
 html.ag.cel-listo:not(.fx-vt-tema) body { transition: background-color .5s; }
 .cel-fondo { position: fixed; inset: 0; height: auto; background: none; } #cel:not([data-p="ahora"]) .cel-fondo { opacity: 1; } .cel-fondo i { position: absolute; inset: 0; } .cel-fondo i:last-child { background: var(--bg); }
-#cel { padding-inline: 18px; font-size: 15px; } .cel-pila { gap: 16px; }
+#cel { padding-inline: 18px; font-size: 15px; overflow-x: clip; /* al deslizar de una sección a otra, la página no se ensancha */ } .cel-pila { gap: 16px; }
 
 /* Barra de abajo */
 .cel-barra { background: #000; border: 0; border-radius: 19px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } html.dark .cel-barra { box-shadow: 0 0 0 1.5px rgb(255 255 255 / .2); }
