@@ -1,351 +1,259 @@
-const VERSION = chrome.runtime.getManifest().version;
-console.log("🛡️ Tracker v" + VERSION + " inyectado en TouchPoint.");
+// =====================================================================
+// content.js: vive dentro de Touchpoint
+//  - lee en qué estado está el asesor y le avisa a background.js
+//  - pregunta antes de una pausa sin lugar o de cerrar sesión debiendo tiempo
+//  - le pasa los datos a la barrita (barra.js)
+// =====================================================================
+(() => {
+if (globalThis.__trackerVivo) return; globalThis.__trackerVivo = true;
+const VERSION = chrome.runtime.getManifest().version, L = chrome.storage.local, B = TrackerBarra;
+const vivo = () => !!chrome.runtime?.id; // false: la extensión se actualizó y este script ya no sirve (ya entró el nuevo)
+const enviar = async (m) => { try { return await chrome.runtime.sendMessage(m); } catch (e) { return null; } };
+const { hhmm, durTxt } = OMT;
 
-// undefined (y no null): así el primer estado, aunque sea "Disponible", SÍ se envía
-// y queda registrada la primera conexión del día.
-let lastSentState;
-let isLoggingOut = false;
-let logoutForzado = false; // la extensión lo está sacando: no registrar como salida manual
-let observerReference = null;
-let observedElement = null;
+// undefined (y no null): así el primer estado, aunque sea "Disponible", SÍ se envía y queda registrada la primera conexión del día
+let ultimo, miId = null, mia = null, espera = null, red = true, act = null, turnosActivo = true, sinId = false; // sinId: en esta PC no hace falta (la de un supervisor, por ejemplo)
+let listo = false, anterior = false; // listo: ya se sabe con qué versión de background.js se habla · anterior: es una vieja y no se dejó cambiar
+let saliendo = false, forzado = false; // saliendo: ya le dio a cerrar sesión · forzado: lo está sacando la extensión
+let observador = null, observado = null;
 
-// Selector del botón "Cerrar sesión" (TouchPoint nuevo: <li ng-click="Logout()"> dentro del menú de Configuración)
-const LOGOUT_SELECTOR = 'li[ng-click*="Logout"], .gadget.logout';
+// Botón "Cerrar sesión" (Touchpoint nuevo: <li ng-click="Logout()"> dentro del menú de Configuración)
+const LOGOUT = 'li[ng-click*="Logout"], .gadget.logout', botonSalir = () => document.querySelector(LOGOUT), estadoTP = () => document.querySelector('.gadget.status');
+const PREGUNTA_TP = 'button[ng-click*="buttons.ok"], .modal-footer .btn-primary, .modal .btn-primary'; // el "¿Seguro que quieres salir?" de Touchpoint
 
-function findLogoutButton() {
-    return document.querySelector(LOGOUT_SELECTOR);
-}
-
-// --- ESCUCHAR ÓRDENES DEL CEREBRO (EXPULSIÓN POR TIEMPO) ---
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === 'FORZAR_LOGOUT') {
-        console.warn("⏱️ ¡Tiempo excedido! Forzando desconexión...");
-        performRemoteLogout();
-    }
-});
-
-// --- CONFIRMAR EL MODAL DE "¿SEGURO QUE QUIERES SALIR?" (si aparece) ---
-function confirmarModal() {
-    let intentos = 0;
-    const timer = setInterval(() => {
-        intentos++;
-        const okButton =
-            document.querySelector('button[ng-click*="buttons.ok"]') ||
-            document.querySelector('.modal-footer .btn-primary') ||
-            document.querySelector('.modal .btn-primary') ||
-            document.querySelector('.btn.btn-primary');
-        if (okButton) {
-            console.log("✅ Confirmando cierre de sesión:", okButton);
-            okButton.click();
-            clearInterval(timer);
-        } else if (intentos >= 10) {
-            // 5 segundos sin modal: probablemente TouchPoint cerró sin pedir confirmación
-            clearInterval(timer);
-        }
+// ---------- Sacarlo por tiempo ----------
+// Confirma el "¿Seguro que quieres salir?" de Touchpoint, si aparece
+function confirmarSalida() {
+    let n = 0; const t = setInterval(() => {
+        const ok = document.querySelector('button[ng-click*="buttons.ok"]') || document.querySelector('.modal-footer .btn-primary') || document.querySelector('.modal .btn-primary') || document.querySelector('.btn.btn-primary');
+        if (ok) { ok.click(); clearInterval(t); } else if (++n >= 10) clearInterval(t); // 5 segundos sin pregunta: cerró directo
     }, 500);
 }
-
-// --- FUNCIÓN DE LOGOUT FORZADO ---
-function performRemoteLogout() {
-    isLoggingOut = true;
-    logoutForzado = true;
-    let logoutBtn = findLogoutButton();
-
-    if (!logoutBtn) {
-        // Plan B: abrir el menú de Configuración para que se dibuje la opción y reintentar
-        const settings = document.querySelector('.gadget.Settings .ui-next-gadget.settings, .ui-next-gadget.settings');
-        if (settings) {
-            console.warn("Logout no estaba en el DOM, abriendo menú de Configuración...");
-            settings.click();
-            setTimeout(() => {
-                const btn = findLogoutButton();
-                if (btn) { btn.click(); confirmarModal(); }
-                else console.error("No se encontró 'Cerrar sesión' en TouchPoint (ni abriendo el menú).");
-            }, 500);
-        } else {
-            console.error("No se encontró el botón de logout ni el menú de Configuración en TouchPoint.");
-        }
-        return;
-    }
-
-    logoutBtn.click();
-    confirmarModal();
+function sacar() {
+    saliendo = forzado = true; tSalida = Date.now(); let b = botonSalir();
+    if (b) { b.click(); confirmarSalida(); return; }
+    // Plan B: abrir el menú de Configuración para que se dibuje la opción y reintentar
+    const menu = document.querySelector('.gadget.Settings .ui-next-gadget.settings, .ui-next-gadget.settings');
+    if (!menu) { console.error('Tracker: no encuentro "Cerrar sesión" ni el menú de Configuración.'); return; }
+    menu.click(); setTimeout(() => { b = botonSalir(); if (b) { b.click(); confirmarSalida(); } else console.error('Tracker: no encuentro "Cerrar sesión" ni abriendo el menú.'); }, 500);
 }
+chrome.runtime.onMessage.addListener((q) => {
+    if (q.action === 'FORZAR_LOGOUT') { console.warn('Tracker: se acabó el tiempo, cerrando sesión…'); sacar(); }
+    if (q.action === 'AVISO') B.aviso({ ...q, dura: q.clave === 'limite' ? 0 : 25 });
+});
 
-// --- COMUNICACIÓN CON EL CEREBRO DE LA EXTENSIÓN ---
-function updateStatus(nuevoEstado) {
-    if (isLoggingOut && nuevoEstado !== 'SALIR') return;
-    if (nuevoEstado === lastSentState) return;
-
-    chrome.storage.local.get(['agenteId'], function(result) {
-        const agenteIdentificador = result.agenteId;
-
-        if (agenteIdentificador && agenteIdentificador !== "") {
-            try {
-                if (nuevoEstado === 'SALIR') {
-                    chrome.runtime.sendMessage({ action: 'SALIR', agenteId: agenteIdentificador });
-                } else {
-                    console.log("📡 Estado detectado:", nuevoEstado);
-                    chrome.runtime.sendMessage({ action: 'CAMBIAR', agenteId: agenteIdentificador, estado: nuevoEstado });
-                }
-                const habiaEstado = lastSentState !== undefined;
-                lastSentState = nuevoEstado;
-                if (habiaEstado) revisarDespues(nuevoEstado);
-                setTimeout(enviarPulso, 500);
-            } catch (e) {
-                console.error("Error enviando estado al background:", e);
-            }
-        } else {
-            console.warn("⚠️ Tracker: No se ha configurado un ID en el Popup de la extensión.");
-        }
-    });
+// ---------- Leer el estado de Touchpoint ----------
+function cambio(nuevo) {
+    if (!listo || saliendo || nuevo === ultimo || !miId) return;
+    const habia = ultimo !== undefined; ultimo = nuevo;
+    enviar({ action: 'CAMBIAR', agenteId: miId, estado: nuevo, ts: Date.now() }).then(r => { if (r !== true && !anterior && ultimo === nuevo) ultimo = undefined; }); // no llegó: se reintenta en 3 s
+    ['dosmin', 'limite', 'comer', 'lugar'].forEach(B.quitarAviso); if (habia) revisarDespues(nuevo);
+    setTimeout(pulso, 500);
 }
-
-// --- OBSERVER DEL ESTADO (se vuelve a enganchar si TouchPoint redibuja el elemento) ---
-function attachObserver() {
-    const statusGadget = document.querySelector('.gadget.status');
-    if (!statusGadget || statusGadget === observedElement) return;
-
-    if (observerReference) observerReference.disconnect();
-    observedElement = statusGadget;
-
-    analyzeState(statusGadget);
-    observerReference = new MutationObserver(() => {
-        if (isLoggingOut) return;
-        analyzeState(statusGadget);
-    });
-    observerReference.observe(statusGadget, { attributes: true, attributeFilter: ['tooltip', 'class'] });
-    console.log("👀 Observando el estado de TouchPoint.");
-}
-
-const initObserver = setInterval(() => {
-    if (!chrome.runtime?.id) { clearInterval(initObserver); return; }
-    attachObserver();
-    // Red de seguridad: relee el estado aunque el observer no haya disparado
-    if (observedElement && !isLoggingOut) analyzeState(observedElement);
-}, 3000);
-
-// --- ANALIZADOR DE ESTADOS ---
-function analyzeState(element) {
-    if (isLoggingOut) return;
-    if (!chrome.runtime?.id) return;
-
-    const tooltip = (element.getAttribute('tooltip') || "").toUpperCase();
-    const classes = (element.className || "").toLowerCase();
-
+function leerEstado(e) {
+    if (saliendo || !vivo()) return;
+    const t = (e.getAttribute('tooltip') || '').toUpperCase(), c = (e.className || '').toLowerCase(), tiene = (...p) => p.some(x => t.includes(x));
     // Primero los estados específicos (el tooltip trae el nombre del estado + el tiempo)
-    if (tooltip.includes('COMIDA') || tooltip.includes('LUNCH')) { updateStatus('food'); return; }
-    if (tooltip.includes('REPOSO') || tooltip.includes('BAÑO') || tooltip.includes('SANITARIO') || tooltip.includes('PERSONAL')) { updateStatus('bath'); return; }
-    if (tooltip.includes('CALIDAD') || tooltip.includes('QUALITY') || tooltip.includes('FEEDBACK') || tooltip.includes('COACHING')) { updateStatus('quality'); return; }
-
-    if (classes.includes('available') || tooltip.includes('AVAILABLE') ||
-        (tooltip.includes('DISPONIBLE') && !tooltip.includes('NO DISPONIBLE'))) { updateStatus(null); return; }
-    if (!classes.includes('pending') && (tooltip.includes('RELEASED') || tooltip.includes('NO LISTO'))) { updateStatus(null); }
+    if (tiene('COMIDA', 'LUNCH')) return cambio('food');
+    if (tiene('REPOSO', 'BAÑO', 'SANITARIO', 'PERSONAL')) return cambio('bath');
+    if (tiene('CALIDAD', 'QUALITY', 'FEEDBACK', 'COACHING')) return cambio('quality');
+    if (c.includes('available') || tiene('AVAILABLE') || (tiene('DISPONIBLE') && !tiene('NO DISPONIBLE'))) return cambio(null);
+    if (!c.includes('pending') && tiene('RELEASED', 'NO LISTO')) cambio(null);
+}
+/** Se vuelve a enganchar si Touchpoint redibuja el elemento, y cada 3 s relee por si el observador no disparó */
+function enganchar() {
+    const e = estadoTP(); if (!e) return;
+    if (e !== observado) { observador?.disconnect(); observado = e; observador = new MutationObserver(() => leerEstado(e)); observador.observe(e, { attributes: true, attributeFilter: ['tooltip', 'class'] }); }
+    leerEstado(e);
 }
 
-// --- DETECTOR DE LOGOUT MANUAL (el agente se sale por su cuenta) ---
-document.addEventListener('click', (e) => {
-    if (e.target.closest(LOGOUT_SELECTOR)) {
-        if (logoutForzado) return;
-        isLoggingOut = true;
-        lastSentState = null;
-        updateStatus('SALIR');
-    }
-}, true);
-
-// --- DIAGNÓSTICO Y PULSO ---
-// Cada 30 s revisa que todo esté bien y avisa al background, que lo guarda en Firebase
-// (como máximo 1 vez por minuto si nada cambia). El popup y la web lo muestran.
-function diagnostico() {
-    const status = document.querySelector('.gadget.status');
-    const tooltip = (status?.getAttribute('tooltip') || '').trim();
-    let estado = lastSentState === undefined ? null : lastSentState;
-    if (estado === 'SALIR' || !status) estado = 'sin_sesion';
-    return {
-        touchpoint: !!status,
-        botonSalida: !!(document.querySelector(LOGOUT_SELECTOR) || document.querySelector('.ui-next-gadget.settings')),
-        estadoTP: tooltip.split(' - ')[0].trim(),
-        estado: estado || 'trabajando',
-        host: location.host,
-        version: VERSION,
-        ts: Date.now()
-    };
+// ---------- Cerrar sesión ----------
+document.addEventListener('click', (e) => { if (vivo() && !forzado && e.target.closest?.(LOGOUT)) seSalio(); }, true);
+let tSalida = 0, sinTP = 0, seArrepintio = 0;
+function seSalio() {
+    saliendo = true; ultimo = undefined; tSalida = Date.now();
+    if (miId && listo) enviar({ action: 'SALIR', agenteId: miId, ts: tSalida });
+    setTimeout(pulso, 500);
 }
-
-function enviarPulso() {
-    if (!chrome.runtime?.id) return; // la extensión se recargó: este script ya no sirve
-    const diag = diagnostico();
-    chrome.storage.local.get(['agenteId'], (r) => {
-        diag.agenteId = r.agenteId || null;
-        chrome.storage.local.set({ diag });
-        if (r.agenteId) {
-            try { chrome.runtime.sendMessage({ action: 'PULSO', agenteId: r.agenteId, diag }).catch(() => {}); } catch (e) {}
-        }
-    });
+/** Cada segundo: ¿de verdad se salió? Si canceló la pregunta de Touchpoint, si volvió a entrar sin recargar la página o si no se le pudo
+ *  sacar y ya está Disponible, se sigue registrando. */
+function vigilarSalida() {
+    const hay = !!estadoTP();
+    if (!hay) { sinTP++; if (seArrepintio && Date.now() - seArrepintio < 120000 && !saliendo) { seArrepintio = 0; seSalio(); } return; }
+    if (saliendo && sinTP >= 3) { saliendo = forzado = false; ultimo = undefined; observado = null; }     // volvió a entrar
+    else if (saliendo && Date.now() - tSalida > 10000 && !document.querySelector(PREGUNTA_TP) && (!forzado || /available/i.test(estadoTP().className))) { if (!forzado) seArrepintio = Date.now(); saliendo = forzado = false; ultimo = undefined; enganchar(); }
+    sinTP = 0;
 }
-setTimeout(enviarPulso, 2500);
-setInterval(enviarPulso, 30000);
+addEventListener('pagehide', () => { if (vivo() && miId && ultimo !== undefined) try { L.set({ cerro: Date.now() }); } catch (e) {} });
+
+// ---------- Pulso: "estoy viva y veo Touchpoint" (cada 30 s; background.js lo sube cada minuto) ----------
+const YO = Math.random().toString(36).slice(2); // esta pestaña
+async function pulso() {
+    if (!vivo() || !listo) return; const e = estadoTP(), hay = !!e;
+    const diag = { touchpoint: hay && !(saliendo && !forzado), botonSalida: !!(botonSalir() || document.querySelector('.ui-next-gadget.settings')), estadoTP: (e?.getAttribute('tooltip') || '').trim().split(' - ')[0].trim(),
+        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
+    if (miId) enviar({ action: 'PULSO', agenteId: miId, diag });
+    const { diag: g } = await L.get('diag'); // con dos pestañas abiertas, la que no tiene sesión no pisa a la que sí
+    if (hay || !g?.touchpoint || g.pestana === YO || Date.now() - g.ts > 90000) L.set({ diag });
+}
 
 // =====================================================================
 // TURNOS DE COMIDA Y BAÑO
-// - Comida: solo 1 a la vez. Puedes salir si el que está comiendo ya
-//   regresó o le quedan 5 minutos o menos.
-// - Baño: máximo 2 a la vez. Si ya hay 1, se pregunta "¿aún así deseas ir?".
-// Se intercepta el clic en el motivo de "No listo" de Touchpoint antes de
-// que Touchpoint lo reciba; se consulta quién está fuera y, si se puede,
-// se deja pasar el clic.
+// Se intercepta el clic en el motivo de "No listo" antes de que Touchpoint lo reciba, se consulta quién está
+// fuera y, si se puede, se deja pasar el clic. Lo mismo al cerrar sesión debiendo tiempo.
 // =====================================================================
-const PALABRAS = {
-    food: ['COMIDA', 'LUNCH'],
-    bath: ['REPOSO', 'BAÑO', 'BANO', 'SANITARIO', 'PERSONAL'],
-    quality: ['CALIDAD', 'QUALITY', 'FEEDBACK', 'COACHING']
-};
-let permitidoHasta = 0;       // durante este tiempo los clics pasan sin revisar (es el clic que ya autorizamos)
-let ultimoPermiso = { cat: null, ts: 0 };
-let turnosActivo = true;      // el supervisor lo puede apagar en Ajustes
-chrome.storage.local.get(['turnosActivo'], (r) => { if (r.turnosActivo === false) turnosActivo = false; });
+const PALABRAS = { food: ['COMIDA', 'LUNCH'], bath: ['REPOSO', 'BAÑO', 'BANO', 'SANITARIO', 'PERSONAL'], quality: ['CALIDAD', 'QUALITY', 'FEEDBACK', 'COACHING'] };
+let pasa = { que: null, hasta: 0 }, permiso = { cat: null, ts: 0 }, revisando = false, tBajo = 0; // pasa: el clic que ya autorizamos no se vuelve a revisar
 
-function categoriaDeTexto(txt) {
-    const t = (txt || '').toUpperCase().trim();
-    // Solo una opción suelta: sin saltos de línea, corta y sin cronómetro
-    if (!t || t.includes('\n') || t.length > 30 || /\d:\d\d/.test(t)) return null;
-    const cats = Object.keys(PALABRAS).filter(cat => PALABRAS[cat].some(p => t.includes(p)));
-    return cats.length === 1 ? cats[0] : null;
+function categoriaDe(txt) {
+    const t = (txt || '').toUpperCase().trim(); if (!t || t.includes('\n') || t.length > 30 || /\d:\d\d/.test(t)) return null; // solo una opción suelta: corta, sin saltos de línea y sin cronómetro
+    const cats = Object.keys(PALABRAS).filter(c => PALABRAS[c].some(p => t.includes(p))); return cats.length === 1 ? cats[0] : null;
 }
-
-function opcionClicada(target) {
-    let el = target;
-    for (let i = 0; el && el !== document.body && i < 4; i++, el = el.parentElement) {
-        if (el.id === 'tracker-turnos') return null;
-        const txt = el.innerText || el.textContent || '';
+function opcionTocada(e) {
+    for (let i = 0; e && e !== document.body && i < 4; i++, e = e.parentElement) {
+        if (e.id === 'tracker-omt') return null; const txt = e.innerText || e.textContent || '';
         if (txt.trim().includes('\n')) return null; // ya es un contenedor con varias opciones
-        const cat = categoriaDeTexto(txt);
-        if (cat) return { el, cat };
+        const cat = categoriaDe(txt); if (cat) return cat;
     }
     return null;
 }
-
-function horaCorta(ms) { return new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); }
-function minutos(seg) { const m = Math.max(0, Math.ceil(seg / 60)); return m === 1 ? '1 minuto' : m + ' minutos'; }
-function lista(nombres) { return nombres.length <= 1 ? (nombres[0] || '') : nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1]; }
-
-function pedirOcupacion() {
-    return new Promise((resolve) => {
-        chrome.storage.local.get(['agenteId'], (r) => {
-            try {
-                chrome.runtime.sendMessage({ action: 'OCUPACION', agenteId: r.agenteId || null }, (resp) => {
-                    if (chrome.runtime.lastError || !resp) return resolve(null);
-                    turnosActivo = resp.activo !== false;
-                    chrome.storage.local.set({ turnosActivo });
-                    resolve(resp);
-                });
-            } catch (e) { resolve(null); }
-            setTimeout(() => resolve(null), 6000); // sin respuesta: no bloquear
-        });
-    });
+const minutos = (seg) => { const m = Math.max(0, Math.ceil(seg / 60)); return m === 1 ? '1 minuto' : m + ' minutos'; };
+async function pedirOcupacion() {
+    const r = await Promise.race([enviar({ action: 'OCUPACION', agenteId: miId }), new Promise(x => setTimeout(x, 6000, null))]); // sin respuesta: no bloquear
+    if (r && turnosActivo !== (r.activo !== false)) L.set({ turnosActivo: turnosActivo = r.activo !== false });
+    return r || null;
 }
-
-// Decide qué hacer: { permitir } | { bloquear, titulo, texto } | { preguntar, titulo, texto }
 const TXT = {
-    food: { icono: '🍽️', lugar: 'comiendo', ir: 'Sí, ir a comer', lleno: 'Todavía no puedes salir a comer' },
-    bath: { icono: '🚻', lugar: 'en el baño', ir: 'Sí, ir al baño', lleno: 'El baño está lleno' },
-    quality: { icono: '🎧', lugar: 'en calidad', ir: 'Sí, continuar', lleno: 'Calidad está llena' }
+    food: { lugar: 'comiendo', ir: 'Sí, ir a comer', lleno: 'Todavía no puedes salir a comer' },
+    bath: { lugar: 'en el baño', ir: 'Sí, ir al baño', lleno: 'El baño está lleno' },
+    quality: { lugar: 'en calidad', ir: 'Sí, continuar', lleno: 'Calidad está llena' }
 };
+/** null: puede salir. Si no, la pregunta que hay que hacerle ({ lleno: true } si de plano no hay lugar) */
 function evaluar(cat, oc) {
-    if (!oc || !oc.max || !oc.fuera) return { permitir: true };
-    const max = oc.max[cat] || 0, fuera = oc.fuera[cat] || [], x = TXT[cat];
-    if (!max || !fuera.length) return { permitir: true };
-    const detalle = (p) => cat === 'food'
-        ? `<b>${p.nombre}</b> salió a comer a las <b>${horaCorta(p.inicio)}</b> y le faltan <b>${minutos(p.restanSeg)}</b> para regresar`
-        : `<b>${p.nombre}</b> está ${x.lugar} desde las ${horaCorta(p.inicio)}`;
-    if (fuera.length >= max) {
-        let texto = fuera.length === 1 ? detalle(fuera[0]) + '.' : `Ya hay ${fuera.length} personas ${x.lugar}:<br>• ` + fuera.map(detalle).join('<br>• ');
-        texto += `<br><br>Solo se permite${max === 1 ? '' : 'n'} ${max} a la vez. `;
-        texto += cat === 'food' ? `Puedes irte a comer cuando regrese ${max === 1 ? '' : 'alguno '}o le queden ${oc.margenComidaMin} minutos o menos de comida.` : 'Espera a que regrese alguno.';
-        return { bloquear: true, icono: x.icono, titulo: x.lleno, texto };
-    }
-    return { preguntar: true, icono: x.icono, titulo: '¿Aún así deseas ir?', ir: x.ir,
-        texto: 'Toma en cuenta que ' + fuera.map(detalle).join(' y ') + '.' };
+    const max = oc?.max?.[cat] || 0, fuera = oc?.fuera?.[cat] || [], x = TXT[cat]; if (oc?.activo === false || !max || !fuera.length) return null;
+    const uno = (p) => cat === 'food' ? `<b>${B.esc(p.nombre)}</b> salió a comer a las <b>${hhmm(p.inicio)}</b> y le faltan <b>${minutos(p.restanSeg)}</b> para regresar` : `<b>${B.esc(p.nombre)}</b> está ${x.lugar} desde las ${hhmm(p.inicio)}`;
+    if (fuera.length < max) return { icono: cat, tono: cat, titulo: '¿Aún así deseas ir?', texto: `Toma en cuenta que ${fuera.map(uno).join(' y ')}.`, botones: [{ v: 'no', t: 'Cancelar' }, { v: 'si', t: x.ir, pri: true }] };
+    return { lleno: true, icono: cat, tono: cat, titulo: x.lleno, texto: `${fuera.length === 1 ? uno(fuera[0]) + '.' : `Ya hay ${fuera.length} personas ${x.lugar}:<br>• ${fuera.map(uno).join('<br>• ')}`}<br><br>Solo se permite${max === 1 ? '' : 'n'} ${max} a la vez. ${cat === 'food' ? `Puedes irte a comer cuando regrese ${max === 1 ? '' : 'alguno '}o le queden ${oc.margenComidaMin} minutos o menos de comida.` : 'Espera a que regrese alguno.'}`,
+        botones: [...(cat === 'quality' ? [] : [{ v: 'avisar', t: 'Avísame cuando haya lugar' }]), { v: 'no', t: 'Entendido', pri: true }] };
+}
+async function avisame(cat) {
+    espera = cat ? { cat, ts: Date.now() } : null; await enviar({ action: 'ESPERAR', cat }); pintar();
+    if (cat) B.aviso({ clave: 'espera', tono: 'ok', titulo: 'Te aviso en cuanto haya lugar', texto: 'Sigue trabajando, yo estoy al pendiente.', dura: 5 });
+}
+/** ¿Debe tiempo? La pregunta antes de cerrar sesión, o null si ya puede irse */
+function preguntaSalida() {
+    const d = datos(); if (!d || d.sinId || !d.dentro) return null; const { m, ahora, dia: { enP, c, J } } = d;
+    const botones = [{ v: 'si', t: 'Salir de todos modos' }, { v: 'no', t: 'Quedarme', pri: true }];
+    if (enP) return { icono: 'salir', tono: 'danger', titulo: `Estás en ${{ bath: 'baño', food: 'comida', quality: 'calidad' }[c.activo]}`, texto: 'Si cierras sesión, el tiempo de tu pausa sigue contando hasta que vuelvas a entrar.', botones };
+    if (!J || J.cumplio || J.falta <= 60 || ahora >= J.cierra) return null;
+    const r = OMT.renglonJornada(J, { ahora }), det = r?.det.length ? `<br><br>${r.det.join(' · ')}` : '', falta = durTxt(Math.ceil(J.falta / 60));
+    return { icono: 'arena', tono: 'warn', titulo: `Te faltan ${falta} para tus 8 horas`, botones,
+        texto: ahora < J.salida && m.turno?.salida ? `Tu turno termina a las <b>${hhmm(J.salida)}</b>. El tiempo que estés fuera de Touchpoint se suma a tu hora de salida.${r ? `<br><br>${r.t}.` : ''}` : `${r ? r.t + '.' : `Las completas a las <b>${hhmm(J.sale)}</b>.`} ¿Seguro que quieres salir?${det}` };
 }
 
-function mostrarAviso({ icono, titulo, texto, preguntar, ir }) {
-    return new Promise((resolve) => {
-        document.getElementById('tracker-turnos')?.remove();
-        const host = document.createElement('div');
-        host.id = 'tracker-turnos';
-        host.style.cssText = 'position:fixed;inset:0;z-index:2147483647';
-        const sh = host.attachShadow({ mode: 'open' });
-        sh.innerHTML = `
-            <style>
-                .fondo{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:grid;place-items:center;font-family:Inter,Segoe UI,Arial,sans-serif;animation:f .15s ease}
-                .caja{width:min(440px,calc(100vw - 32px));background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:26px 26px 20px;color:#0f172a;animation:s .18s ease}
-                .ico{font-size:34px;line-height:1;margin-bottom:12px}
-                h2{margin:0 0 10px;font-size:19px;font-weight:700}
-                p{margin:0;font-size:14.5px;line-height:1.55;color:#334155}
-                b{color:#0f172a}
-                .bot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
-                button{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 18px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#0f172a}
-                button.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
-                button:hover{filter:brightness(.95)}
-                @keyframes f{from{opacity:0}} @keyframes s{from{transform:translateY(8px) scale(.98);opacity:0}}
-            </style>
-            <div class="fondo"><div class="caja" role="dialog" aria-modal="true">
-                <div class="ico">${icono || '⚠️'}</div><h2>${titulo}</h2><p>${texto}</p>
-                <div class="bot">${preguntar ? `<button data-r="no">Cancelar</button><button class="pri" data-r="si">${ir || 'Sí, continuar'}</button>` : '<button class="pri" data-r="no">Entendido</button>'}</div>
-            </div></div>`;
-        sh.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { host.remove(); resolve(b.dataset.r === 'si'); }));
-        document.documentElement.appendChild(host);
-        sh.querySelector('button.pri').focus();
-    });
+// Repite el clic completo, como si fuera del mouse, sobre lo que tocó
+function repetirClic(que, e, x, y) {
+    pasa = { que, hasta: Date.now() + 1500 }; const o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0 };
+    for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) e.dispatchEvent(t.startsWith('p') ? new PointerEvent(t, { ...o, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(t, o));
 }
-
-// Repite el clic completo (como si fuera del mouse) sobre lo que el asesor tocó
-function repetirClic(target, x, y) {
-    permitidoHasta = Date.now() + 1500;
-    const o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0 };
-    try { target.dispatchEvent(new PointerEvent('pointerdown', { ...o, pointerType: 'mouse', isPrimary: true })); } catch (e) {}
-    target.dispatchEvent(new MouseEvent('mousedown', o));
-    try { target.dispatchEvent(new PointerEvent('pointerup', { ...o, pointerType: 'mouse', isPrimary: true })); } catch (e) {}
-    target.dispatchEvent(new MouseEvent('mouseup', o));
-    target.dispatchEvent(new MouseEvent('click', o));
-}
-
-let revisando = false;
 function interceptar(e) {
-    if (!turnosActivo || !chrome.runtime?.id || isLoggingOut) return;
-    if (Date.now() < permitidoHasta) return;               // es el clic que ya autorizamos
-    const op = opcionClicada(e.target);
-    if (!op || op.cat === lastSentState) return;            // no es comida/baño/calidad, o ya está en esa pausa
+    if (!vivo() || saliendo || e.target.id === 'tracker-omt') return;
+    const salir = e.target.closest?.(LOGOUT), cat = salir || !turnosActivo ? null : opcionTocada(e.target), pregunta = salir && preguntaSalida();
+    if (Date.now() < pasa.hasta && pasa.que === (salir ? 'salir' : cat)) return;
+    if (salir ? !pregunta && !revisando : !cat || cat === ultimo) return; // no es de lo nuestro, o ya está en esa pausa
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    if (e.type !== 'pointerdown') return;                   // el resto del clic solo se frena
-    if (revisando) return;
-    revisando = true;
-    const target = e.target, x = e.clientX, y = e.clientY;
-    console.log('🛑 Tracker: revisando si puede salir a', op.cat, op.el);
-    pedirOcupacion().then(async (oc) => {
-        const d = (oc && oc.activo === false) ? { permitir: true } : evaluar(op.cat, oc);
-        let seguir = !!d.permitir;
-        if (d.bloquear) await mostrarAviso(d);
-        if (d.preguntar) seguir = await mostrarAviso(d);
-        revisando = false;
-        if (!seguir) return;
-        ultimoPermiso = { cat: op.cat, ts: Date.now() };
-        repetirClic(target, x, y);
-    }).catch(() => { revisando = false; repetirClic(target, x, y); });
+    if (e.type === 'pointerdown') tBajo = Date.now();
+    if (revisando || !(e.type === 'pointerdown' || (e.type === 'click' && Date.now() - tBajo > 3000))) return; // el resto del clic solo se frena (un clic solo, sin bajar el botón, es del teclado)
+    revisando = true; const donde = e.target, x = e.clientX, y = e.clientY;
+    (async () => {
+        if (salir) {
+            if (await B.preguntar(pregunta) !== 'si') return;
+            revisando = false; const b = donde.isConnected ? donde : botonSalir(); if (b) return repetirClic('salir', b, x, y); // aunque su menú ya se haya cerrado, el botón sigue ahí
+            document.querySelector('.ui-next-gadget.settings')?.click(); setTimeout(() => { const b = botonSalir(); if (b) repetirClic('salir', b, x, y); }, 400); return;
+        }
+        const p = evaluar(cat, await pedirOcupacion()), r = p && await B.preguntar(p);
+        if (r === 'avisar') avisame(cat); if (p && r !== 'si') return;
+        permiso = { cat, ts: Date.now() }; revisando = false; repetirClic(cat, donde, x, y);
+    })().catch(() => { if (!salir) repetirClic(cat, donde, x, y); }).finally(() => { revisando = false; });
 }
-['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(t => window.addEventListener(t, interceptar, true));
+['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(t => addEventListener(t, interceptar, true));
 
-// Red de seguridad: si Touchpoint cambió a comida/baño sin pasar por la revisión
-// (por ejemplo con otro botón), se revisa y se avisa, y queda registrado para el supervisor.
-function revisarDespues(cat) {
-    if (cat !== 'food' && cat !== 'bath') return;
-    if (ultimoPermiso.cat === cat && Date.now() - ultimoPermiso.ts < 15000) return;
-    pedirOcupacion().then((oc) => {
-        const d = evaluar(cat, oc);
-        if (!d.bloquear || lastSentState !== cat) return;
-        mostrarAviso({ ...d, titulo: d.titulo + ' — regresa a Disponible', texto: d.texto + '<br><br><b>Quedó registrado para tu supervisor.</b>' });
-        chrome.storage.local.get(['agenteId'], (r) => {
-            if (r.agenteId) try { chrome.runtime.sendMessage({ action: 'PAUSA_NO_PERMITIDA', agenteId: r.agenteId, estado: cat }); } catch (e) {}
-        });
-    });
+// Red de seguridad: si Touchpoint cambió a comida o baño sin pasar por la revisión (por ejemplo con otro botón),
+// se revisa, se le avisa y queda registrado para el supervisor.
+async function revisarDespues(cat) {
+    if ((cat !== 'food' && cat !== 'bath') || (permiso.cat === cat && Date.now() - permiso.ts < 15000)) return;
+    const p = evaluar(cat, await pedirOcupacion()); if (!p?.lleno || ultimo !== cat) return;
+    enviar({ action: 'PAUSA_NO_PERMITIDA', agenteId: miId, estado: cat });
+    B.preguntar({ ...p, titulo: `${p.titulo}: regresa a Disponible`, texto: `${p.texto}<br><br><b>Quedó registrado para tu supervisor.</b>`, botones: [{ v: 'no', t: 'Entendido', pri: true }] });
 }
+
+// =====================================================================
+// LLAMADAS: al terminar, siempre hay que abrir el gadget de encuestas y picarle al botón azul
+// La pestaña "Interactions (1)" de Touchpoint dice cuántas hay. Si no existe (otra versión de Touchpoint), no se recuerda nada.
+// =====================================================================
+const cuantas = () => { const n = /\((\d+)\)/.exec(document.querySelector('.tab-title.interaction .tab-title-text')?.textContent || ''); return n ? +n[1] : null; };
+const ENCUESTAS = '.gadget[tooltip*="ncuesta" i], .gadget[tooltip*="urvey" i]';
+let llamada = 0; // desde cuándo está en una llamada (0: no está)
+function vigilarLlamada() {
+    const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; }
+    if (hay && !llamada) { llamada = Date.now(); B.quitarAviso('encuesta'); }
+    if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; if (duro < 5000) return; // timbró y no entró
+    const g = document.querySelector(ENCUESTAS);
+    B.aviso({ clave: 'encuesta', icono: 'encuesta', titulo: 'Terminó la llamada', texto: 'Abre el gadget de encuestas y pícale al botón azul.', dura: 15, ...(g ? { boton: { t: 'Abrir encuestas', alPicar: () => g.click() } } : {}) });
+}
+document.addEventListener('click', (e) => { if (vivo() && e.target.closest?.(ENCUESTAS)) B.quitarAviso('encuesta'); }, true);
+
+// =====================================================================
+// BARRITA
+// =====================================================================
+function datos() {
+    const ahora = Date.now(), hay = !!estadoTP(); if (!miId) return hay && listo && !sinId ? { sinId: true } : null;
+    if (!mia || mia.id !== miId || mia.dia !== OMT.isoDe(new Date()) || !mia.ses?.primeraConexion) return null;
+    const dentro = hay && !saliendo; return { m: mia, dentro, ahora, dia: OMT.miDia(mia, dentro, ahora), llamada: dentro && !!llamada, espera, red, act, version: VERSION };
+}
+const pintar = () => { try { B.poner(datos()); } catch (e) { if (!pintar.e) { pintar.e = 1; console.error('Tracker, barrita:', e); } } };
+B.montar({
+    ocupacion: () => enviar({ action: 'OCUPACION', agenteId: miId }), avisame, alAbrir: () => enviar({ action: 'REFRESCAR' }),
+    async guardarId(id) {
+        const r = await enviar({ action: 'VALIDAR', id }); if (r === 'no') return 'Ese ID no está registrado. Revísalo con tu supervisor.';
+        await L.set({ agenteId: id }); return ''; // sin conexión se guarda igual, para no dejarlo parado
+    },
+    sinId: () => L.set({ sinId: true })
+});
+
+const tomar = (r) => {
+    if ('agenteId' in r && r.agenteId !== miId) { miId = r.agenteId || null; ultimo = undefined; }
+    if ('mia' in r) mia = r.mia; if ('espera' in r) espera = r.espera; if ('sync' in r) red = r.sync?.ok !== false; if ('actualizacion' in r) act = r.actualizacion;
+    if ('turnosActivo' in r) turnosActivo = r.turnosActivo !== false; if (r.mia?.cfg) turnosActivo = r.mia.cfg.turnos.activo !== false; if ('sinId' in r) sinId = !!r.sinId;
+};
+const CLAVES = ['agenteId', 'mia', 'espera', 'sync', 'actualizacion', 'turnosActivo', 'sinId'];
+L.onChanged.addListener((c) => {
+    const r = Object.fromEntries(CLAVES.filter(k => c[k]).map(k => [k, c[k].newValue])); if (!Object.keys(r).length) return;
+    tomar(r); if (c.agenteId) enganchar(); if (c.agenteId || c.mia || c.espera || c.sinId) pintar();
+});
+/** Si Chrome sigue corriendo el background.js de la versión anterior (pasa al abrirlo con archivos nuevos en la carpeta), se recarga
+ *  la extensión desde un marco escondido. Entra otra vez este script y este se apaga. Si no se deja, se trabaja como antes. */
+async function saludar() {
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 2; j++) { if (await enviar({ action: 'HOLA' }) === VERSION) return true; await new Promise(x => setTimeout(x, 700)); }
+        const { recarga: r = {} } = await L.get('recarga'), n = r.v === VERSION && Date.now() - r.ts < 3600000 ? r.n : 0; if (n >= 3) break;
+        await L.set({ recarga: { v: VERSION, n: n + 1, ts: n ? r.ts : Date.now() } }); console.log('Tracker: terminando de actualizar…');
+        const f = document.createElement('iframe'); f.src = chrome.runtime.getURL('recargar.html'); f.style.cssText = 'display:none!important'; document.documentElement.append(f);
+        await new Promise(x => setTimeout(x, 6000)); f.remove(); if (!vivo()) return false;
+    }
+    anterior = true; return true;
+}
+L.get([...CLAVES, 'estrena']).then(async (r) => {
+    tomar(r); if (!await saludar()) return; listo = true;
+    enganchar(); pintar(); setTimeout(pulso, 2500);
+    if (r.estrena && Date.now() - r.estrena.ts < 12 * 3600000) {
+        L.remove('estrena');
+        setTimeout(() => B.aviso(!r.estrena.de ? { clave: 'nueva', titulo: 'Estrenas barrita', texto: 'Aquí ves tu pausa y tus 8 horas. Pícale para ver tu día y arrástrala a donde no te estorbe.', dura: 30 } : { clave: 'nueva', titulo: 'Tracker actualizado', texto: `Ya tienes la versión ${r.estrena.a}.`, dura: 8 }), 1500);
+    }
+});
+const reloj = setInterval(() => {
+    if (!vivo()) { [reloj, lector, latido].forEach(clearInterval); observador?.disconnect(); B.quitar(); return; } // se actualizó: deja el lugar al script nuevo
+    vigilarSalida(); vigilarLlamada(); pintar();
+}, 1000), lector = setInterval(() => { if (vivo()) enganchar(); }, 3000), latido = setInterval(pulso, 30000);
+console.log(`Tracker v${VERSION} listo en Touchpoint.`);
+})();

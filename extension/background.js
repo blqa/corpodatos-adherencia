@@ -1,299 +1,430 @@
 // =====================================================================
-// background.js v1.2 (Manifest V3)
-// - Firestore por REST (sin librerías)
-// - Registra pausas, primera conexión, salidas y expulsiones
-// - Envía un "pulso" para que la web sepa si la extensión está conectada
+// background.js v1.8 (Manifest V3)
+// - Cada cambio de estado se guarda primero en esta PC, con su hora real, y luego se manda en orden.
+//   Sin internet no se pierde nada: se queda en la cola y sale solo cuando vuelve.
+// - Guarda la hora a la que regresa quien cerró Touchpoint (también si cerró Chrome o apagó la PC).
+// - Avisa 2 minutos antes, al acabarse el tiempo, a la hora de comer y cuando se libera un lugar.
+// - Se actualiza sola desde la carpeta de red, sin interrumpir una pausa.
 // =====================================================================
+importScripts('comun.js');
 
-const firebaseConfig = {
-    apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
-    projectId: "tratocom-d38e7"
-};
-const BASE_URL = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
-const ALARMA = "tiempo_agotado_";
-const MAPEO_LIMITES = { 'bath': 'bano', 'food': 'comida', 'quality': 'calidad' };
-const VERSION = chrome.runtime.getManifest().version;
-const PULSO_MIN_MS = 60000; // como máximo una escritura de pulso por minuto si nada cambia
+const FB = { apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" };
+const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
+const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
+// Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
+// Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
+const VERSION = '1.8';
+const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
+const MIN = 60000, PULSO_MIN_MS = MIN;
+const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
+const DE = { bath: 'baño', food: 'comida', quality: 'calidad' };
+const L = chrome.storage.local, S = chrome.storage.session;
+const lee = async (k, def = null, donde = L) => (await donde.get(k))[k] ?? def;
+if (ATRASADO) recargar(); // antes que nada: si la otra versión no tiene los mismos permisos, algo de abajo puede tronar
 
 // =====================================================================
 // 1. FECHAS
 // =====================================================================
-const fechaHoy = () => new Date().toLocaleDateString();
-const fechaISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; };
-// La web del asesor guarda la fecha en formato ISO y la extensión en formato local: ambas cuentan como "hoy"
-const esDeHoy = (f) => f === fechaHoy() || f === fechaISO();
+const fechaLocal = (ts = Date.now()) => new Date(ts).toLocaleDateString();
+const isoLocal = (ts = Date.now()) => OMT.isoDe(new Date(ts));
+const esDe = (f, ts = Date.now()) => f === fechaLocal(ts) || f === isoLocal(ts); // la web guarda la fecha en formato ISO y la extensión en formato local
 
 // =====================================================================
-// 2. HELPERS DE FIRESTORE (REST)
+// 2. FIRESTORE (REST, sin librerías)
 // =====================================================================
 function parseFirestore(doc) {
     if (!doc || !doc.fields) return null;
-    let obj = {};
-    for (let [k, v] of Object.entries(doc.fields)) {
-        if ('stringValue' in v) obj[k] = v.stringValue;
-        else if ('integerValue' in v) obj[k] = parseInt(v.integerValue);
-        else if ('doubleValue' in v) obj[k] = parseFloat(v.doubleValue);
-        else if ('booleanValue' in v) obj[k] = v.booleanValue;
-        else if ('nullValue' in v) obj[k] = null;
-        else if ('timestampValue' in v) obj[k] = new Date(v.timestampValue).getTime();
-        else if ('mapValue' in v) obj[k] = parseFirestore({ fields: v.mapValue.fields || {} }) || {};
-    }
-    return obj;
+    const val = (v) => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? parseInt(v.integerValue) : 'doubleValue' in v ? parseFloat(v.doubleValue)
+        : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : 'timestampValue' in v ? new Date(v.timestampValue).getTime()
+        : 'mapValue' in v ? parseFirestore({ fields: v.mapValue.fields || {} }) || {} : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : undefined;
+    return Object.fromEntries(Object.entries(doc.fields).map(([k, v]) => [k, val(v)]).filter(([, v]) => v !== undefined));
 }
-
-function toFirestore(obj) {
-    if (obj === null || obj === undefined) return { nullValue: null };
-    if (typeof obj === 'string') return { stringValue: obj };
-    if (typeof obj === 'number') return Number.isInteger(obj) ? { integerValue: obj.toString() } : { doubleValue: obj };
-    if (typeof obj === 'boolean') return { booleanValue: obj };
-    if (typeof obj === 'object') {
-        if (obj._isTimestamp) return { timestampValue: obj.value || new Date().toISOString() };
-        let fields = {};
-        for (let [k, v] of Object.entries(obj)) { fields[k] = toFirestore(v); }
-        return { mapValue: { fields } };
-    }
+function toFirestore(o) {
+    if (o === null || o === undefined) return { nullValue: null };
+    if (typeof o === 'string') return { stringValue: o };
+    if (typeof o === 'number') return Number.isInteger(o) ? { integerValue: String(o) } : { doubleValue: o };
+    if (typeof o === 'boolean') return { booleanValue: o };
+    if (o._ts) return { timestampValue: new Date(o._ts).toISOString() };
+    if (Array.isArray(o)) return { arrayValue: { values: o.map(toFirestore) } };
+    return { mapValue: { fields: campos(o) } };
 }
+const campos = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, toFirestore(v)]));
 
-// Guarda en storage si la última comunicación con la base salió bien (lo muestra el popup)
-async function registrarSync(ok, detalle = '') {
-    try { await chrome.storage.local.set({ sync: { ok, ts: Date.now(), detalle } }); } catch (e) {}
-}
+// Guarda si la última comunicación con la base salió bien (lo muestran la barrita y la ventanita)
+async function registrarSync(ok, detalle = '') { try { await L.set({ sync: { ok, ts: Date.now(), detalle } }); } catch (e) {} }
 
-async function api(url, opts) {
+/** choque: alguien más escribió al mismo tiempo (hay que volver a leer) · mal: la base no aceptó lo que se le mandó */
+async function api(ruta, metodo = 'GET', cuerpo) {
+    let res;
     try {
-        const res = await fetch(url, opts);
-        if (res.status === 404) { await registrarSync(true); return { ok: true, status: 404 }; }
-        if (!res.ok) {
-            const detalle = res.status === 403 ? 'Permiso denegado (reglas de Firestore)' : `Error ${res.status}`;
-            await registrarSync(false, detalle);
-            console.error('Firestore', res.status, await res.text());
-            return { ok: false, status: res.status };
+        res = await fetch(`${BASE_URL}${ruta}${ruta.includes('?') ? '&' : '?'}key=${FB.apiKey}`, { method: metodo, signal: AbortSignal.timeout?.(15000),
+            ...(cuerpo ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}) });
+        if (res.ok) { const json = await res.json(); await registrarSync(true); return { ok: true, status: res.status, json }; }
+    } catch (e) { await registrarSync(false, 'Sin conexión a internet'); return { ok: false, status: 0 }; }
+    if (res.status === 404 && metodo === 'GET') { await registrarSync(true); return { ok: true, status: 404 }; }
+    const txt = await res.text().catch(() => ''), choque = res.status === 409 || res.status === 404 || /FAILED_PRECONDITION|ABORTED/.test(txt);
+    if (!choque) { await registrarSync(false, res.status === 403 ? 'Permiso denegado (reglas de Firestore)' : `Error ${res.status}`); console.error('Firestore', res.status, txt.slice(0, 500)); }
+    return { ok: false, status: res.status, choque, mal: !choque && (res.status === 400 || res.status === 403) };
+}
+async function getDoc(col, id) {
+    const r = await api(`/${col}/${encodeURIComponent(id)}`);
+    if (!r.ok) return { exists: false, error: true };
+    return r.status === 404 ? { exists: false } : { exists: true, datos: parseFirestore(r.json) || {}, cuando: r.json.updateTime };
+}
+const setDoc = (col, id, datos) => api(`/${col}/${encodeURIComponent(id)}`, 'PATCH', { fields: campos(datos) });
+async function listar(col) {
+    const r = await api(`/${col}?pageSize=200`);
+    if (!r.ok || r.status === 404) throw new Error('sin datos');
+    return (r.json.documents || []).map(d => ({ id: d.name.split('/').pop(), ...parseFirestore(d) }));
+}
+/** Lee varios documentos en un solo viaje: { 'config/global': datos o null }. null si no se pudo */
+async function leerVarios(rutas) {
+    const r = await api(':batchGet', 'POST', { documents: rutas.map(x => `${RAIZ}/${x}`) });
+    if (!r.ok || !Array.isArray(r.json)) return null;
+    const o = {}; r.json.forEach(x => { const n = x.found ? x.found.name : x.missing; if (n) o[decodeURIComponent(n.split('/documents/')[1])] = x.found ? parseFirestore(x.found) || {} : null; });
+    return o;
+}
+/** Registros entre dos valores de un campo. null si no se pudo */
+async function registrosEntre(campo, a, b) {
+    const f = (op, value) => ({ fieldFilter: { field: { fieldPath: campo }, op, value } });
+    const r = await api(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'registros_tiempos' }], where: { compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', a), f('LESS_THAN', b)] } }, limit: 600 } });
+    return r.ok && Array.isArray(r.json) ? r.json.filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...parseFirestore(x.document) })) : null;
+}
+
+// =====================================================================
+// 3. QUÉ PASA CON LA SESIÓN EN CADA CAMBIO (solo cálculo: no lee ni escribe)
+//    Devuelve null si no hay nada que hacer, o { ses, regs }.
+//    Pausas, salidas y expulsiones quedan igual que en las versiones anteriores. Lo nuevo es el registro REGRESO
+//    (a qué hora volvió quien cerró Touchpoint) y el campo ultimo (para no aplicar dos veces el mismo cambio).
+// =====================================================================
+function aplicar(previa, ev, nombre = 'Desconocido') {
+    const { agenteId, estado, razon, ts } = ev, regs = [];
+    const d = previa && esDe(previa.fecha, ts) ? { ...previa } : { primeraConexion: null, estadoActivo: null, tiempoInicioEstado: null };
+    if (d.ultimo === ev.id) return null;
+    d.fecha = fechaLocal(ts); d.tiemposAcumulados = { bath: 0, food: 0, quality: 0, ...(d.tiemposAcumulados || {}) }; d.ultimo = ev.id;
+    const anterior = OMT.enPausa(d) ? d.estadoActivo : null, sale = razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA';
+    const registro = (x) => regs.push({ asesor_id: agenteId, asesor_nombre: nombre, ...x, fecha: { _ts: x.fin } });
+    const seg = (a, b) => Math.max(0, Math.floor((b - a) / 1000));
+
+    if (sale && d.desconectadoEn) return null;                                                  // ya estaba fuera (la "salida" que llega después de una expulsión)
+    if (sale && !anterior && !d.tiempoInicioEstado) return null;                                // ya había cerrado sesión, o nunca entró
+    if (!sale && (estado || null) === anterior && !d.desconectadoEn && d.tiempoInicioEstado) return null; // sigue igual (recargó la página, por ejemplo)
+
+    if (!sale && !d.primeraConexion) {
+        d.primeraConexion = ts;
+        registro({ tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', duracion_segundos: 0, inicio: ts, fin: ts });
+    }
+    // Sale DURANTE una pausa: la pausa no se cierra, el cronómetro sigue hasta que vuelva a entrar
+    if (sale && anterior) {
+        const ini = d.tiempoInicioEstado || ts;
+        d.desconectadoEn = ts; d.motivoDesconexion = razon === 'EXPULSION_SISTEMA' ? 'expulsion' : 'manual'; d.ultimaDesconexion = ts;
+        registro({ tipo_evento: razon, estado: anterior, duracion_segundos: seg(ini, ts), inicio: ini, fin: ts, pausa_sigue: true });
+        return { ses: d, regs };
+    }
+    // Vuelve después de haber cerrado Touchpoint fuera de una pausa
+    if (!sale && !anterior && !d.tiempoInicioEstado && d.ultimaDesconexion)
+        registro({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', duracion_segundos: seg(d.ultimaDesconexion, ts), inicio: ts, fin: ts });
+    // Vuelve después de haberse salido en plena pausa
+    const venia = !!d.desconectadoEn, segFuera = venia ? seg(d.desconectadoEn, ts) : 0, motivo = d.motivoDesconexion || null;
+    d.desconectadoEn = null; d.motivoDesconexion = null;
+
+    const ini = d.tiempoInicioEstado || ts, s = seg(ini, ts);
+    if (anterior) d.tiemposAcumulados[anterior] = (d.tiemposAcumulados[anterior] || 0) + s;
+    d.estadoActivo = sale ? null : estado || null;
+    d.tiempoInicioEstado = sale ? null : ts;
+    if (sale) d.ultimaDesconexion = ts;
+    if ((anterior && s > 5) || sale) registro({ tipo_evento: sale ? razon : 'FIN_BREAK', estado: anterior || 'Trabajando (Disponible)', duracion_segundos: s, inicio: ini, fin: ts,
+        ...(venia && anterior ? { tras_desconexion: motivo, seg_fuera_touchpoint: segFuera } : {}) });
+    return { ses: d, regs };
+}
+
+// =====================================================================
+// 4. COLA: primero se guarda aquí, luego se manda
+// =====================================================================
+let serie = Promise.resolve(), red = null, otra = false, anotado = 0, guardado = 0; // anotado y guardado: último cambio en esta PC y último que aceptó la base
+const enSerie = (fn) => (serie = serie.then(fn, fn).catch(e => console.error('Tracker:', e)));
+/** ¿Lo que se empezó a leer de la base en el momento t es más nuevo que lo de aquí? No, si mientras tanto hubo un cambio */
+const alDia = async (id, t) => anotado < t && guardado < t && !(await lee('cola', [])).some(x => x.agenteId === id);
+const conId = (ev, regs) => regs.map((x, n) => ({ id: `${ev.id}-${n}`, ...x }));
+
+/** Cambio de estado. ts = hora real en que pasó, aunque se mande después */
+function anotar(agenteId, estado, razon = 'NORMAL', ts = Date.now(), mas = {}) {
+    if (!agenteId) return Promise.resolve();
+    const ev = { id: `${agenteId}-${ts}-${Math.random().toString(36).slice(2, 7)}`, agenteId, estado: estado || null, razon, ts, ...mas };
+    return enSerie(async () => {
+        anotado = Date.now();
+        await L.set({ cola: [...await lee('cola', []), ev].slice(-500) });
+        const m = await espejo(agenteId), r = aplicar(m.ses, ev);
+        if (r) { m.ses = r.ses; m.regs = [...m.regs, ...conId(ev, r.regs)]; if (r.ses.estadoActivo) await L.remove('espera'); }
+        await ponerEspejo(m);
+    }).then(mandar);
+}
+/** Un registro suelto (no cambia la sesión) */
+const anotarRegistro = (agenteId, datos, ts = Date.now()) => enSerie(async () => {
+    await L.set({ cola: [...await lee('cola', []), { id: `${agenteId}-${ts}-${Math.random().toString(36).slice(2, 7)}`, agenteId, ts, registro: datos }].slice(-500) });
+}).then(mandar);
+
+function mandar() {
+    if (red) { otra = true; return red; }
+    otra = false;
+    return red = mandarTodo().catch(e => console.error('Tracker, cola:', e)).finally(() => { red = null; if (otra) mandar(); });
+}
+async function mandarTodo() {
+    for (;;) {
+        const ev = (await lee('cola', []))[0]; if (!ev) break;
+        const r = await mandarUno(ev);
+        if (r === 'luego' || r === 'mal') {
+            // Si la base rechaza este cambio una y otra vez, se salta para no atorar a los que vienen atrás
+            if (r === 'mal' && (ev.fallas = (ev.fallas || 0) + 1) >= 10) { console.error('Tracker: la base no aceptó', ev); await enSerie(async () => L.set({ cola: (await lee('cola', [])).filter(x => x.id !== ev.id) })); continue; }
+            await enSerie(async () => { await L.set({ cola: (await lee('cola', [])).map(x => x.id === ev.id ? ev : x) }); await ponerEspejo(await espejo(ev.agenteId)); });
+            chrome.alarms.create('cola', { delayInMinutes: 1 }); return;
         }
-        await registrarSync(true);
-        return { ok: true, status: res.status, res };
-    } catch (e) {
-        await registrarSync(false, 'Sin conexión a internet');
-        return { ok: false, status: 0 };
+        await enSerie(async () => {
+            const cola = (await lee('cola', [])).filter(x => x.id !== ev.id); await L.set({ cola });
+            if (await lee('agenteId') !== ev.agenteId) return;
+            const m = await espejo(ev.agenteId);
+            // Lo que quedó en la base manda (tu supervisor pudo editar algo) y encima van los cambios que faltan por enviar
+            if (r.ses && isoLocal(ev.ts) === m.dia) {
+                if (r.regs) m.regs = [...m.regs.filter(x => !x.id.startsWith(ev.id)), ...conId(ev, r.regs)];
+                m.ses = r.ses;
+                cola.filter(x => !x.registro && x.agenteId === ev.agenteId).forEach(x => { m.ses = aplicar(m.ses, x)?.ses || m.ses; });
+            }
+            await ponerEspejo(m);
+        });
     }
+    chrome.alarms.clear('cola');
 }
-
-async function getDoc(collection, id) {
-    const r = await api(`${BASE_URL}/${collection}/${id}?key=${firebaseConfig.apiKey}`);
-    if (!r.ok) return { exists: false, error: true, data: () => null };
-    if (r.status === 404) return { exists: false, data: () => null };
-    const json = await r.res.json();
-    return { exists: true, data: () => parseFirestore(json) };
+async function mandarUno(ev) {
+    if (Date.now() - ev.ts > 3 * 86400000) return {}; // tres días sin poder enviarse: ya no sirve
+    const nombre = await nombreDe(ev.agenteId); if (nombre === null) return 'luego';
+    if (ev.registro) { const g = await guardar(null, [{ id: ev.id, datos: { asesor_id: ev.agenteId, asesor_nombre: nombre, ...ev.registro, fecha: { _ts: ev.ts } } }]); return g === 'choque' ? 'luego' : g || {}; }
+    // Se dedujo que cerró Chrome: si ese ID siguió dando señales desde otra PC, no se había ido
+    if (ev.deducido) {
+        const x = await getDoc('extension_estado', ev.agenteId); if (x.error) return 'luego';
+        if (x.exists && x.datos.ultimoPulso > ev.ts + 90000 && x.datos.pc !== await estaPC()) { const s = await getDoc('sesiones_activas', ev.agenteId); return s.error ? 'luego' : { ses: s.datos, regs: [] }; }
+    }
+    for (let i = 0; i < 4; i++) {
+        const snap = await getDoc('sesiones_activas', ev.agenteId); if (snap.error) return 'luego';
+        if (snap.exists && !esDe(snap.datos.fecha, ev.ts) && esDe(snap.datos.fecha)) return {}; // es de otro día y hoy ya empezó: no pisar lo de hoy
+        const r = aplicar(snap.datos, ev, nombre); if (!r) return { ses: snap.datos, regs: snap.datos?.ultimo === ev.id ? null : [] }; // null: ya se había guardado y solo se perdió la respuesta
+        const g = await guardar({ id: ev.agenteId, datos: r.ses, cuando: snap.exists ? snap.cuando : null }, conId(ev, r.regs).map(({ id, ...datos }) => ({ id, datos })));
+        if (g === 'choque') continue; // alguien escribió al mismo tiempo: se lee otra vez
+        if (!g) guardado = Date.now();
+        return g || r;
+    }
+    return 'luego';
 }
+/** Sesión y registros en un solo paso: o se guarda todo o nada. Así un corte a la mitad no deja cosas a medias ni repetidas.
+ *  Devuelve null si quedó guardado, o por qué no: 'luego' (sin conexión), 'choque' o 'mal'. */
+let sueltos = false;
+async function guardar(ses, regs) {
+    if (!sueltos) {
+        const w = []; if (ses) w.push({ update: { name: `${RAIZ}/sesiones_activas/${ses.id}`, fields: campos(ses.datos) }, currentDocument: ses.cuando ? { updateTime: ses.cuando } : { exists: false } });
+        regs.forEach(r => w.push({ update: { name: `${RAIZ}/registros_tiempos/${r.id}`, fields: campos(r.datos) } }));
+        const r = await api(':commit', 'POST', { writes: w });
+        if (r.ok) return null; if (r.choque) return 'choque';
+        if (!r.mal) return 'luego';
+        sueltos = true; // si las reglas no aceptan el envío junto, uno por uno como antes
+    }
+    for (const r of regs) { const x = await api(`/registros_tiempos?documentId=${encodeURIComponent(r.id)}`, 'POST', { fields: campos(r.datos) }); if (!x.ok && !x.choque) return x.mal ? 'mal' : 'luego'; }
+    if (ses) { const x = await setDoc('sesiones_activas', ses.id, ses.datos); if (!x.ok) return x.mal ? 'mal' : 'luego'; }
+    return null;
+}
+async function nombreDe(id) {
+    const c = await lee('cache', {}); if (c.operadorId === id && c.operador?.nombre) return c.operador.nombre;
+    const o = await getDoc('operadores', id); return o.error ? null : (o.exists && o.datos.nombre) || 'Desconocido';
+}
+const estaPC = async () => { let x = await lee('pc'); if (!x) await L.set({ pc: x = Math.random().toString(36).slice(2, 10) }); return x; };
 
-async function setDoc(collection, id, data) {
-    const payload = { fields: {} };
-    for (let [k, v] of Object.entries(data)) payload.fields[k] = toFirestore(v);
-    return api(`${BASE_URL}/${collection}/${id}?key=${firebaseConfig.apiKey}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+// =====================================================================
+// 5. ESPEJO: lo que enseñan la barrita y la ventanita. Vive en esta PC: responde al instante y sin internet.
+// =====================================================================
+async function espejo(agenteId) {
+    const m = await lee('mia'), hoy = isoLocal();
+    return m && m.id === agenteId && m.dia === hoy ? m : { id: agenteId, dia: hoy, ses: null, regs: [], avisado: {} };
+}
+async function ponerEspejo(m) {
+    if (await lee('agenteId') !== m.id) return;
+    const c = await lee('cache', {}), op = c.operadorId === m.id ? c.operador || {} : {}, g = c.global || {}, hoy = new Date();
+    m.ag = { id: m.id, nombre: op.nombreCorto || op.nombre || '', limites: op.limites || null, horarios: op.horarios || null };
+    m.cfg = { limites: { bano: 15, comida: 30, ...(g.limites || {}) }, expulsa: g.autoExpulsion !== false, turnos: { ...TURNOS_DEF, ...(g.turnos || {}) } };
+    m.turno = null; m.comida = null;
+    if (c.rol) {
+        OMT.usarRol(c.rol); const h = OMT.horarioDe(m.ag, hoy); if (h) m.turno = { entrada: h.entrada, salida: h.salida, descanso: !!h.descanso };
+        const { gente } = OMT.datosDia([m.ag], hoy, { limites: m.cfg.limites, nombre: () => '' }), x = OMT.comidasPuestas(gente, c.comidas || {}, m.dia).puestas[m.id];
+        if (x !== undefined) { const b = new Date(hoy).setHours(0, 0, 0, 0); m.comida = { ini: b + x * MIN, fin: b + (x + gente[0].dur) * MIN }; }
+    }
+    m.pend = (await lee('cola', [])).filter(x => x.agenteId === m.id).length; m.ts = Date.now();
+    await L.set({ mia: m }); await ponerAlarmas(m);
+}
+/** Trae de la base lo que pudo cambiar. Para no gastar lecturas: tu sesión cada 5 min (cada minuto si estás en pausa),
+ *  ajustes y comidas cada 5, rol y límites cada 15, y tus registros cada 30. nivel 1: tu sesión ya · nivel 2: todo ya */
+let refrescando = null;
+const refrescar = (nivel = 0) => refrescando = refrescando || (async () => {
+    const id = await lee('agenteId'); if (!id) return;
+    const c = await lee('cache', {}), t = Date.now(), otro = c.operadorId !== id, de = otro ? {} : c.leido || {}, m0 = await espejo(id);
+    const toca = (k, min) => nivel === 2 || otro || t - (de[k] || 0) > min * MIN - 5000;
+    const ses = toca('ses', OMT.enPausa(m0.ses) ? 1 : 5) || (nivel === 1 && t - (de.ses || 0) > 15000), cfg = toca('cfg', 5), rol = toca('rol', 15), regs = toca('regs', 30) || de.dia !== m0.dia;
+    if (!ses && !cfg && !rol && !regs) return;
+    const enCola = (await lee('cola', [])).map(x => x.id), pide = []; if (ses) pide.push(`sesiones_activas/${id}`); if (cfg) pide.push('config/global', 'config/comidas'); if (rol) pide.push('hoja/rol', `operadores/${id}`);
+    const [r, propios, previos] = await Promise.all([pide.length ? leerVarios(pide) : {}, regs ? misRegistros(id, m0.dia) : null, regs && (nivel === 2 || otro || de.dia !== m0.dia) ? registrosViejos(id, m0.dia) : null]);
+    await enSerie(async () => {
+        const n = { ...await lee('cache', {}) }, m = await espejo(id); n.leido = { ...(otro ? {} : n.leido || {}) };
+        if (r) {
+            if (cfg) { n.global = r['config/global']; n.comidas = r['config/comidas']; n.leido.cfg = t; }
+            if (rol) { try { n.rol = JSON.parse(r['hoja/rol']?.filas || 'null') || n.rol || null; } catch (e) {} n.operador = r[`operadores/${id}`]; n.operadorId = id; n.leido.rol = t; }
+            const s = r[`sesiones_activas/${id}`]; if (ses) { n.leido.ses = t; if (await alDia(id, t)) m.ses = s && esDe(s.fecha) ? s : null; }
+        }
+        if (propios && m.dia === m0.dia) {
+            const faltan = [...enCola, ...(await lee('cola', [])).map(x => x.id)], aqui = m.regs.filter(x => x.fin >= t - 5000 || faltan.some(k => x.id.startsWith(k)));
+            if (previos) m.previos = previos;
+            m.regs = [...(m.previos || []), ...propios.filter(x => !aqui.some(y => y.id === x.id)), ...aqui]; n.leido.regs = t; n.leido.dia = m.dia;
+        }
+        await L.set({ cache: n }); await ponerEspejo(m);
     });
+})().catch(e => console.error('Tracker, refrescar:', e)).finally(() => { refrescando = null; });
+const soloMios = (lista, id) => lista && lista.filter(r => r.asesor_id === id).map(({ asesor_nombre, fecha, ...r }) => ({ ...r, fin: r.fin || fecha }));
+/** Los registros de hoy que mandó esta versión: su nombre empieza con el ID y la hora, así que se leen solo los tuyos */
+const misRegistros = (id, dia) => { const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ referenceValue: `${RAIZ}/registros_tiempos/${id}-${ts}` }); return registrosEntre('__name__', v(a), v(a + 86400000)).then(l => soloMios(l, id)); };
+/** Los que mandó una versión anterior ese mismo día. Solo hace falta el día en que se instala o se actualiza. */
+async function registrosViejos(id, dia) {
+    if (await lee('instalada') !== dia) return [];
+    const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ timestampValue: new Date(ts).toISOString() }), l = soloMios(await registrosEntre('fecha', v(a), v(a + 86400000)), id);
+    return l && l.filter(r => !r.id.startsWith(id + '-'));
 }
 
-async function addDoc(collection, data) {
-    const payload = { fields: {} };
-    for (let [k, v] of Object.entries(data)) payload.fields[k] = toFirestore(v);
-    return api(`${BASE_URL}/${collection}?key=${firebaseConfig.apiKey}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    });
-}
-
-// =====================================================================
-// 3. PESTAÑAS
-// =====================================================================
-async function guardarTab(agenteId, tabId) {
-    const { tabsActivas = {} } = await chrome.storage.session.get('tabsActivas');
-    if (tabsActivas[agenteId] === tabId) return;
-    tabsActivas[agenteId] = tabId;
-    await chrome.storage.session.set({ tabsActivas });
-}
-async function obtenerTab(agenteId) {
-    const { tabsActivas = {} } = await chrome.storage.session.get('tabsActivas');
-    return tabsActivas[agenteId];
-}
-async function borrarTab(agenteId) {
-    const { tabsActivas = {} } = await chrome.storage.session.get('tabsActivas');
-    delete tabsActivas[agenteId];
-    await chrome.storage.session.set({ tabsActivas });
-}
-async function buscarAgentePorTab(tabId) {
-    const { tabsActivas = {} } = await chrome.storage.session.get('tabsActivas');
-    return Object.keys(tabsActivas).find(k => tabsActivas[k] === tabId);
+/** Segundos que le quedan de la pausa en curso. null si no está en una pausa con límite */
+function resta(m, ahora = Date.now()) {
+    const s = m?.ses, k = OMT.enPausa(s) ? s.estadoActivo : null, lim = k && +(m.ag.limites?.[LIM[k]] || m.cfg.limites[LIM[k]] || 0) * 60;
+    return lim && s.tiempoInicioEstado ? lim - (s.tiemposAcumulados?.[k] || 0) - (ahora - s.tiempoInicioEstado) / 1000 : null;
 }
 
 // =====================================================================
-// 4. MENSAJES, COLA Y ALARMAS
+// 6. AVISOS Y LÍMITE DE TIEMPO
 // =====================================================================
-const cerrojos = {};
-function procesarEnOrden(agenteId, nuevoEstado, razon = "NORMAL") {
-    if (!cerrojos[agenteId]) cerrojos[agenteId] = Promise.resolve();
-    cerrojos[agenteId] = cerrojos[agenteId]
-        .then(() => actualizarBD(agenteId, nuevoEstado, razon))
-        .catch(e => console.error("Error en fila de guardado:", e));
+const yaAvise = (m, k) => m.avisado?.[k.split('|')[0]] === k;
+const claves = (m) => ({ dosmin: `dosmin|${m.ses?.tiempoInicioEstado}`, limite: `limite|${m.ses?.tiempoInicioEstado}|${Math.round((resta(m, m.ses?.tiempoInicioEstado) || 0))}`, comer: `comer|${m.comida?.ini}` });
+async function ponerAlarmas(m) {
+    const t = Date.now(), r = m.ses?.desconectadoEn ? null : resta(m, t), k = claves(m);
+    const pon = (n, ms) => ms === null ? chrome.alarms.clear(n) : chrome.alarms.create(n, { when: Math.max(t + 300, ms) });
+    await pon('limite', r === null || yaAvise(m, k.limite) ? null : t + Math.max(0, r) * 1000);
+    await pon('dosmin', r === null || r <= 5 || yaAvise(m, k.dosmin) ? null : t + Math.max(0, r - 120) * 1000);
+    await pon('comer', !m.comida || m.comida.fin < t || yaAvise(m, k.comer) || OMT.enPausa(m.ses) || m.ses?.tiemposAcumulados?.food >= 60 ? null : m.comida.ini);
 }
-
-chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
-    if (req.action === 'CAMBIAR') {
-        if (sender.tab) guardarTab(req.agenteId, sender.tab.id);
-        procesarEnOrden(req.agenteId, req.estado, 'NORMAL');
-    } else if (req.action === 'SALIR') {
-        chrome.alarms.clear(ALARMA + req.agenteId);
-        procesarEnOrden(req.agenteId, null, 'LOGOUT_MANUAL');
-        enviarPulso(req.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true);
-    } else if (req.action === 'OCUPACION') {
-        ocupacion(req.agenteId).then(sendResponse).catch(() => sendResponse(null));
-        return true; // respuesta asíncrona
-    } else if (req.action === 'PAUSA_NO_PERMITIDA') {
-        registrarNoPermitida(req.agenteId, req.estado);
-    } else if (req.action === 'PULSO') {
-        recibirPulso(req.agenteId, req.diag || {}, sender.tab?.id);
+const marcar = (id, k) => enSerie(async () => { const m = await espejo(id); m.avisado = { ...(m.avisado || {}), [k.split('|')[0]]: k }; await ponerEspejo(m); });
+chrome.alarms.onAlarm.addListener(async (a) => {
+    if (a.name === 'cola') return mandar();
+    if (a.name === 'actualizar') return revisarActualizacion();
+    if (a.name === 'esperar') return revisarEspera();
+    const id = await lee('agenteId'); if (!id) return;
+    if (a.name === 'limite') return seAcabo(id);
+    const m = await espejo(id), t = Date.now(), k = claves(m)[a.name]; if (!k || yaAvise(m, k)) return;
+    if (a.name === 'dosmin') {
+        const r = resta(m, t); if (r === null || r <= 5 || r > 125 || m.ses.desconectadoEn) return ponerAlarmas(m);
+        await marcar(id, k); avisar('dosmin', `Te quedan ${r > 100 ? '2 minutos' : Math.round(r) + ' segundos'} de ${DE[m.ses.estadoActivo]}`, `Vuelve antes de las ${OMT.hhmm(t + r * 1000)}.`, 'warn', true);
+    }
+    if (a.name === 'comer' && m.comida && t >= m.comida.ini - 1000 && t < m.comida.fin && !OMT.enPausa(m.ses) && !(m.ses?.tiemposAcumulados?.food >= 60) && await enTouchpoint(id)) {
+        await marcar(id, k); avisar('comer', 'Ya te toca comer', `De ${OMT.hhmm(m.comida.ini)} a ${OMT.hhmm(m.comida.fin)}.`, 'food'); // sin sonido: puedes estar en una llamada
     }
 });
-
-chrome.tabs.onRemoved.addListener(async (tabId) => {
-    const agenteId = await buscarAgentePorTab(tabId);
-    if (agenteId) {
-        chrome.alarms.clear(ALARMA + agenteId);
-        procesarEnOrden(agenteId, null, 'LOGOUT_MANUAL');
-        enviarPulso(agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró Touchpoint' }, true);
-        await borrarTab(agenteId);
-    }
-});
-
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name.startsWith(ALARMA)) {
-        const id = alarm.name.replace(ALARMA, "");
-        const configSnap = await getDoc("config", "global");
-        if (configSnap.exists && configSnap.data().autoExpulsion === false) return;
-        // Si el supervisor ya terminó la pausa (o ya está fuera), no expulsar
-        const ses = await getDoc("sesiones_activas", id);
-        if (ses.exists && (!ses.data().estadoActivo || ses.data().desconectadoEn)) return;
-        expulsarAgente(id);
-    }
-});
-
-async function expulsarAgente(agenteId) {
-    procesarEnOrden(agenteId, null, 'EXPULSION_SISTEMA');
-    const tabId = await obtenerTab(agenteId);
-    if (tabId) chrome.tabs.sendMessage(tabId, { action: 'FORZAR_LOGOUT' }).catch(() => botarFallback());
-    else botarFallback();
-}
-
-function botarFallback() {
-    chrome.tabs.query({}, (tabs) => {
-        tabs.forEach(tab => chrome.tabs.sendMessage(tab.id, { action: 'FORZAR_LOGOUT' }).catch(() => {}));
+async function seAcabo(id) {
+    // Si el supervisor ya terminó la pausa o le dio más tiempo, aquí se nota antes de sacarlo
+    const t = Date.now(), r = await leerVarios([`sesiones_activas/${id}`, 'config/global', `operadores/${id}`]);
+    if (r) await enSerie(async () => {
+        const n = { ...await lee('cache', {}), global: r['config/global'], operador: r[`operadores/${id}`], operadorId: id }, m = await espejo(id), s = r[`sesiones_activas/${id}`]; await L.set({ cache: n });
+        if (s && esDe(s.fecha) && await alDia(id, t)) m.ses = s;
+        await ponerEspejo(m);
     });
+    const m = await espejo(id), q = resta(m), k = claves(m).limite; if (q === null || q > 1 || m.ses.desconectadoEn || yaAvise(m, k)) return ponerAlarmas(m);
+    await marcar(id, k); const de = DE[m.ses.estadoActivo];
+    if (m.cfg.expulsa) { avisar('limite', `Se acabó tu tiempo de ${de}`, 'Te desconecté de Touchpoint. El tiempo sigue contando hasta que vuelvas a entrar.', 'danger', true); expulsar(id); }
+    else avisar('limite', `Se acabó tu tiempo de ${de}`, 'Vuelve a ponerte Disponible.', 'danger', true);
 }
+async function expulsar(id) {
+    anotar(id, null, 'EXPULSION_SISTEMA');
+    const orden = (t) => chrome.tabs.sendMessage(t, { action: 'FORZAR_LOGOUT' });
+    const todas = async () => (await chrome.tabs.query({ url: SITIOS })).forEach(t => orden(t.id).catch(() => {}));
+    const tab = await obtenerTab(id); if (tab) orden(tab).catch(todas); else todas();
+}
+/** Aviso en la barrita + notificación de Windows */
+async function avisar(clave, titulo, texto, tono = 'warn', sonido = false) {
+    const tab = await obtenerTab(await lee('agenteId'));
+    if (tab) chrome.tabs.sendMessage(tab, { action: 'AVISO', clave, titulo, texto, tono, sonido }).catch(() => {});
+    try { chrome.notifications.create('t-' + clave, { type: 'basic', iconUrl: 'iconos/128.png', title: titulo, message: texto, silent: true, priority: 2 }, () => void chrome.runtime.lastError); } catch (e) {}
+}
+chrome.notifications?.onClicked.addListener(async (n) => {
+    chrome.notifications.clear(n); const tab = await obtenerTab(await lee('agenteId')); if (!tab) return;
+    chrome.tabs.update(tab, { active: true }).then(t => chrome.windows.update(t.windowId, { focused: true })).catch(() => {});
+});
 
 // =====================================================================
-// 4b. TURNOS DE COMIDA Y BAÑO
-// Quién está fuera ahora mismo (se consulta solo cuando alguien elige
-// comida o baño en Touchpoint, para no gastar lecturas).
+// 7. TURNOS DE COMIDA Y BAÑO: quién está fuera ahora mismo
 // =====================================================================
 // Valores por defecto; el supervisor los cambia en el panel (Ajustes → Personas fuera a la vez)
 const TURNOS_DEF = { activo: true, bano: 2, comida: 1, calidad: 0, margenComida: 5 };
 const VIGENTE_MIN = { bath: 30, quality: 90 }; // una pausa más larga que esto se considera dato viejo
-
-async function listar(coleccion) {
-    const r = await api(`${BASE_URL}/${coleccion}?pageSize=200&key=${firebaseConfig.apiKey}`);
-    if (!r.ok || r.status === 404) throw new Error('sin datos');
-    const j = await r.res.json();
-    return (j.documents || []).map(d => ({ id: d.name.split('/').pop(), ...parseFirestore(d) }));
-}
-
 // Los operadores cambian poco: se guardan 30 min para ahorrar lecturas
 async function catalogo() {
-    const { catTurnos } = await chrome.storage.session.get('catTurnos');
-    if (catTurnos && Date.now() - catTurnos.ts < 30 * 60000) return catTurnos;
-    const ops = await listar('operadores');
-    const nuevo = { ts: Date.now(), ops: Object.fromEntries(ops.map(o => [o.id, { nombre: o.nombre || o.id, limites: o.limites || {} }])) };
-    await chrome.storage.session.set({ catTurnos: nuevo });
-    return nuevo;
+    const g = await lee('catTurnos', null, S); if (g && Date.now() - g.ts < 30 * MIN) return g;
+    const nuevo = { ts: Date.now(), ops: Object.fromEntries((await listar('operadores')).map(o => [o.id, { nombre: o.nombre || o.id, corto: o.nombreCorto || '', limites: o.limites || {} }])) };
+    await S.set({ catTurnos: nuevo }); return nuevo;
 }
-
 const nombreCorto = (n) => {
-    const p = String(n || '').trim().split(/\s+/);
-    // "APELLIDO APELLIDO NOMBRE(S)" → "Nombre Apellido"
-    const cap = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : '';
+    const p = String(n || '').trim().split(/\s+/), cap = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : ''; // "APELLIDO APELLIDO NOMBRE(S)" → "Nombre Apellido"
     return p.length >= 3 ? cap(p[2]) + ' ' + cap(p[0]) : p.map(cap).join(' ');
 };
-
 async function ocupacion(yo) {
     const [sesiones, cat, cfgSnap] = await Promise.all([listar('sesiones_activas'), catalogo(), getDoc('config', 'global')]);
-    const cfg = cfgSnap.exists ? cfgSnap.data() : {};
-    const limites = cfg.limites || {};
-    const t = { ...TURNOS_DEF, ...(cfg.turnos || {}) };
-    const ahora = Date.now(), fuera = { food: [], bath: [], quality: [] };
+    const cfg = cfgSnap.exists ? cfgSnap.datos : {}, limites = cfg.limites || {}, t = { ...TURNOS_DEF, ...(cfg.turnos || {}) }, ahora = Date.now(), fuera = { food: [], bath: [], quality: [] };
     sesiones.forEach(s => {
-        if (s.id === yo || !esDeHoy(s.fecha) || !fuera[s.estadoActivo] || !s.tiempoInicioEstado) return;
-        const op = cat.ops[s.id] || { nombre: s.id, limites: {} };
-        const transcurrido = Math.floor((ahora - s.tiempoInicioEstado) / 1000);
-        const p = { id: s.id, nombre: nombreCorto(op.nombre), inicio: s.tiempoInicioEstado };
-        if (s.estadoActivo === 'food') {
-            const limiteMin = op.limites.comida || limites.comida || 30;
-            const usado = ((s.tiemposAcumulados && s.tiemposAcumulados.food) || 0) + transcurrido;
-            p.restanSeg = limiteMin * 60 - usado;
-            if (p.restanSeg > t.margenComida * 60) fuera.food.push(p); // si le quedan pocos minutos ya no cuenta
-        } else if (transcurrido < VIGENTE_MIN[s.estadoActivo] * 60) {
-            fuera[s.estadoActivo].push(p);
-        }
+        const k = s.estadoActivo; if (s.id === yo || !esDe(s.fecha) || !fuera[k] || !s.tiempoInicioEstado) return;
+        const op = cat.ops[s.id] || { nombre: s.id, limites: {} }, corre = Math.floor((ahora - s.tiempoInicioEstado) / 1000);
+        const p = { nombre: op.corto || nombreCorto(op.nombre), inicio: s.tiempoInicioEstado, restanSeg: +(op.limites[LIM[k]] || limites[LIM[k]] || (k === 'food' ? 30 : 15)) * 60 - (s.tiemposAcumulados?.[k] || 0) - corre };
+        if (k === 'food' ? p.restanSeg > t.margenComida * 60 : corre < VIGENTE_MIN[k] * 60) fuera[k].push(p); // si le quedan pocos minutos de comida ya no cuenta
     });
     Object.values(fuera).forEach(l => l.sort((a, b) => a.inicio - b.inicio));
-    return { activo: t.activo !== false, fuera, max: { food: t.comida, bath: t.bano, quality: t.calidad }, margenComidaMin: t.margenComida };
+    return { activo: t.activo !== false, fuera, max: { food: +t.comida, bath: +t.bano, quality: +t.calidad }, margenComidaMin: +t.margenComida };
 }
-
-async function registrarNoPermitida(agenteId, estado) {
-    if (!agenteId) return;
-    let nombre = agenteId;
-    try { const cat = await catalogo(); nombre = (cat.ops[agenteId] || {}).nombre || agenteId; } catch (e) {}
-    await addDoc('registros_tiempos', {
-        asesor_id: agenteId, asesor_nombre: nombre,
-        tipo_evento: 'PAUSA_NO_PERMITIDA', estado,
-        duracion_segundos: 0, inicio: Date.now(), fin: Date.now(),
-        fecha: { _isTimestamp: true }
-    });
+// "Avísame": pregunta cada medio minuto hasta que haya lugar
+async function esperar(cat) { if (cat) { await L.set({ espera: { cat, ts: Date.now() } }); chrome.alarms.create('esperar', { delayInMinutes: .5, periodInMinutes: .5 }); } else { await L.remove('espera'); chrome.alarms.clear('esperar'); } }
+async function revisarEspera() {
+    const e = await lee('espera'), id = await lee('agenteId'); if (!e || !id || Date.now() - e.ts > 90 * MIN) return esperar(null);
+    const oc = await ocupacion(id).catch(() => null); if (!oc) return;
+    if (oc.activo && oc.max[e.cat] && oc.fuera[e.cat].length >= oc.max[e.cat]) return;
+    await esperar(null); avisar('lugar', e.cat === 'food' ? 'Ya puedes salir a comer' : 'Ya hay lugar en el baño', 'Se acaba de desocupar.', 'ok');
 }
 
 // =====================================================================
-// 5. PULSO: "la extensión está viva y ve Touchpoint"
-// Se guarda en extension_estado/{agenteId}. La web lo lee para mostrar
-// "Extensión conectada / desconectada".
+// 8. PESTAÑAS Y PULSO ("la extensión está viva y ve Touchpoint")
 // =====================================================================
-// Con dos pestañas de Touchpoint abiertas, la que NO tiene sesión no debe pisar a la que sí:
-// antes marcaba "sin sesión" y además se quedaba como la pestaña a desconectar.
+async function guardarTab(id, tab) { const t = await lee('tabsActivas', {}, S); if (t[id] !== tab) await S.set({ tabsActivas: { ...t, [id]: tab } }); }
+const obtenerTab = async (id) => (await lee('tabsActivas', {}, S))[id];
+async function borrarTab(id) { const t = await lee('tabsActivas', {}, S); delete t[id]; await S.set({ tabsActivas: t }); }
+const enTouchpoint = async (id) => { const t = (await lee('tabTP', {}, S))[id]; return !!t && Date.now() - t.ts < PESTANA_VIVA_MS; };
+
+// Con dos pestañas de Touchpoint abiertas, la que NO tiene sesión no debe pisar a la que sí
 const PESTANA_VIVA_MS = 150000;
 async function recibirPulso(agenteId, diag, tabId) {
     if (!agenteId) return;
-    const { tabTP = {} } = await chrome.storage.session.get('tabTP');
-    const buena = tabTP[agenteId];
+    const tabTP = await lee('tabTP', {}, S), buena = tabTP[agenteId];
     if (diag.touchpoint) {
-        if (tabId !== undefined) {
-            tabTP[agenteId] = { tabId, ts: Date.now() };
-            await chrome.storage.session.set({ tabTP });
-            await guardarTab(agenteId, tabId);
-        }
+        if (tabId !== undefined) { await S.set({ tabTP: { ...tabTP, [agenteId]: { tabId, ts: Date.now() } } }); await guardarTab(agenteId, tabId); }
     } else if (buena && buena.tabId !== tabId && Date.now() - buena.ts < PESTANA_VIVA_MS) {
-        const abierta = await chrome.tabs.get(buena.tabId).then(() => true, () => false);
-        if (abierta) return; // la otra pestaña sigue con sesión
+        if (await chrome.tabs.get(buena.tabId).then(() => true, () => false)) return; // la otra pestaña sigue con sesión
     }
     await enviarPulso(agenteId, diag);
+    refrescar(); mandar();
 }
-
 async function enviarPulso(agenteId, diag, forzar = false) {
     if (!agenteId) return;
     const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '']);
-    const { ultimoPulso = {} } = await chrome.storage.session.get('ultimoPulso');
-    const prev = ultimoPulso[agenteId];
+    const todos = await lee('ultimoPulso', {}, S), prev = todos[agenteId];
     if (!forzar && prev && prev.firma === firma && Date.now() - prev.ts < PULSO_MIN_MS) return;
-    ultimoPulso[agenteId] = { firma, ts: Date.now() };
-    await chrome.storage.session.set({ ultimoPulso });
-
+    await S.set({ ultimoPulso: { ...todos, [agenteId]: { firma, ts: Date.now() } } });
+    const u = await lee('actualizacion', {});
     await setDoc('extension_estado', agenteId, {
-        ultimoPulso: Date.now(),
-        version: VERSION,
+        ultimoPulso: Date.now(), version: VERSION, pc: await estaPC(),
+        ...(u.version && u.version !== VERSION ? { enCarpeta: u.version } : {}), // ya hay otra en la carpeta de red y falta que se ponga
         touchpoint: !!diag.touchpoint,       // ¿está dentro de Touchpoint con sesión iniciada?
         botonSalida: !!diag.botonSalida,     // ¿encuentra el botón para desconectarlo?
         estado: diag.estado || 'trabajando', // lo que la extensión entendió (bath/food/quality/trabajando/sin_sesion)
@@ -302,112 +433,77 @@ async function enviarPulso(agenteId, diag, forzar = false) {
 }
 
 // =====================================================================
-// 6. ESCRITURA DE SESIÓN Y BITÁCORA
+// 9. MENSAJES
 // =====================================================================
-async function actualizarBD(agenteId, nuevoEstado, razon) {
-    try {
-        const hoy = fechaHoy();
-        const snap = await getDoc("sesiones_activas", agenteId);
-        // Si no se pudo leer (sin internet, error), NO escribimos: antes esto borraba los tiempos del día
-        if (snap.error) { console.warn("No se pudo leer la sesión; se omite este cambio."); return; }
+const HACER = {
+    CAMBIAR: (q, tab) => { if (tab) guardarTab(q.agenteId, tab.id); return anotar(q.agenteId, q.estado, 'NORMAL', q.ts); },
+    SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts); },
+    PAUSA_NO_PERMITIDA: (q) => { const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
+    PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id)
+};
+const PREGUNTAR = {
+    HOLA: async () => VERSION, // la página comprueba que background.js sea de su misma versión
+    OCUPACION: (q) => ocupacion(q.agenteId).catch(() => null),
+    ESPERAR: async (q) => { chrome.notifications?.clear('t-lugar'); await esperar(q.cat || null); return true; },
+    REFRESCAR: async (q) => { await refrescar(q.nivel || 1); return true; },
+    ACTUALIZAR: () => revisarActualizacion(true),
+    VALIDAR: async (q) => { const o = await getDoc('operadores', q.id); return o.error ? 'sin_red' : (o.exists ? 'ok' : 'no'); }
+};
+chrome.runtime.onMessage.addListener((q, de, responder) => {
+    if (HACER[q.action]) { responder(true); HACER[q.action](q, de.tab); return; }
+    if (PREGUNTAR[q.action]) { PREGUNTAR[q.action](q).then(responder, () => responder(null)); return true; }
+});
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+    const ts = Date.now(), t = await lee('tabsActivas', {}, S), id = Object.keys(t).find(k => t[k] === tabId); if (!id) return;
+    anotar(id, null, 'LOGOUT_MANUAL', ts);
+    enviarPulso(id, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró Touchpoint' }, true);
+    await borrarTab(id);
+});
+L.onChanged.addListener((c) => { if (c.agenteId) enSerie(() => L.remove(['mia', 'espera'])).then(() => c.agenteId.newValue && refrescar(2)); });
+self.addEventListener('online', () => mandar());
 
-        const vacia = { fecha: hoy, tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, primeraConexion: null };
-        let data = snap.exists ? snap.data() : vacia;
-        if (!esDeHoy(data.fecha)) data = vacia;
-        data.fecha = hoy;
-        if (!data.tiemposAcumulados) data.tiemposAcumulados = { bath: 0, food: 0, quality: 0 };
-
-        const ahora = Date.now();
-        const anterior = data.estadoActivo;
-        const esDesconexion = razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA';
-
-        // Ya estaba fuera de Touchpoint (ej. la "salida" que llega justo después de una expulsión): nada que hacer
-        if (esDesconexion && data.desconectadoEn) return;
-        chrome.alarms.clear(ALARMA + agenteId);
-
-        let opNombre = "Desconocido";
-        const op = await getDoc("operadores", agenteId);
-        if (op.exists) opNombre = op.data().nombre || opNombre;
-
-        // LOG 1: Primera conexión del día
-        if (!data.primeraConexion && razon !== 'LOGOUT_MANUAL' && razon !== 'EXPULSION_SISTEMA') {
-            data.primeraConexion = ahora;
-            await addDoc("registros_tiempos", {
-                asesor_id: agenteId, asesor_nombre: opNombre,
-                tipo_evento: "LOGIN", estado: "Conexión al Sistema",
-                duracion_segundos: 0, inicio: ahora, fin: ahora,
-                fecha: { _isTimestamp: true }
-            });
-        }
-
-        // ---- Se desconecta DURANTE una pausa (expulsión por tiempo o salida manual) ----
-        // La pausa NO se cierra: el cronómetro sigue corriendo hasta que vuelva a entrar a Touchpoint.
-        if (esDesconexion && anterior) {
-            const segPausa = Math.floor((ahora - (data.tiempoInicioEstado || ahora)) / 1000);
-            data.desconectadoEn = ahora;
-            data.motivoDesconexion = razon === 'EXPULSION_SISTEMA' ? 'expulsion' : 'manual';
-            data.ultimaDesconexion = ahora;
-            await setDoc("sesiones_activas", agenteId, data);
-            await addDoc("registros_tiempos", {
-                asesor_id: agenteId, asesor_nombre: opNombre,
-                tipo_evento: razon, estado: anterior,
-                duracion_segundos: segPausa, inicio: data.tiempoInicioEstado || ahora, fin: ahora,
-                pausa_sigue: true, // marcador: no suma a los totales, la pausa completa se registra al regresar
-                fecha: { _isTimestamp: true }
-            });
-            return;
-        }
-
-        // ---- Regresa a Touchpoint después de haber estado fuera ----
-        const veniaDeFuera = !!data.desconectadoEn;
-        const segFuera = veniaDeFuera ? Math.floor((ahora - data.desconectadoEn) / 1000) : 0;
-        const motivoFuera = data.motivoDesconexion || null;
-        data.desconectadoEn = null;
-        data.motivoDesconexion = null;
-
-        let seg = 0;
-        const inicioCalc = data.tiempoInicioEstado || ahora;
-        if (anterior) {
-            seg = Math.floor((ahora - inicioCalc) / 1000);
-            data.tiemposAcumulados[anterior] = (data.tiemposAcumulados[anterior] || 0) + seg;
-        } else if (razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA') {
-            seg = Math.floor((ahora - inicioCalc) / 1000);
-        }
-
-        data.estadoActivo = nuevoEstado || null;
-        data.tiempoInicioEstado = nuevoEstado ? ahora : (razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA' ? null : ahora);
-        if (esDesconexion) data.ultimaDesconexion = ahora;
-        await setDoc("sesiones_activas", agenteId, data);
-
-        // LOG 2: evento detallado (pausas > 5 s, salidas y expulsiones)
-        let tipoEvt = anterior ? 'FIN_BREAK' : 'FIN_TRABAJO';
-        if (razon === 'LOGOUT_MANUAL') tipoEvt = 'LOGOUT_MANUAL';
-        if (razon === 'EXPULSION_SISTEMA') tipoEvt = 'EXPULSION_SISTEMA';
-
-        if ((anterior && seg > 5) || razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA') {
-            await addDoc("registros_tiempos", {
-                asesor_id: agenteId, asesor_nombre: opNombre,
-                tipo_evento: tipoEvt,
-                estado: anterior || 'Trabajando (Disponible)',
-                duracion_segundos: seg, inicio: inicioCalc, fin: ahora,
-                ...(veniaDeFuera && anterior ? { tras_desconexion: motivoFuera, seg_fuera_touchpoint: segFuera } : {}),
-                fecha: { _isTimestamp: true }
-            });
-        }
-
-        // Nueva alarma de expulsión
-        if (nuevoEstado) {
-            const config = await getDoc("config", "global");
-            const limiteKey = MAPEO_LIMITES[nuevoEstado];
-            let limiteMin = 999;
-            if (op.exists && op.data().limites && op.data().limites[limiteKey]) limiteMin = op.data().limites[limiteKey];
-            else if (config.exists && config.data().limites && config.data().limites[limiteKey]) limiteMin = config.data().limites[limiteKey];
-
-            const restanMin = ((limiteMin * 60) - (data.tiemposAcumulados[nuevoEstado] || 0)) / 60;
-            if (restanMin <= 0) expulsarAgente(agenteId);
-            else chrome.alarms.create(ALARMA + agenteId, { delayInMinutes: restanMin });
-        }
-    } catch (e) {
-        console.error("Error Firebase:", e);
-    }
+// Cerró Chrome de golpe o apagó la PC: no dio tiempo de registrar la salida. Al volver a abrir Chrome se anota con la última hora en que se le vio.
+async function cerroDeGolpe() {
+    const { agenteId: id, diag, cerro } = await L.get(['agenteId', 'diag', 'cerro']); if (!id || !diag?.touchpoint || diag.agenteId !== id || isoLocal(diag.ts) !== isoLocal()) return;
+    const m = await espejo(id); if (!m.ses?.tiempoInicioEstado || m.ses.desconectadoEn) return;
+    return anotar(id, null, 'LOGOUT_MANUAL', Math.max(cerro >= diag.ts ? cerro : diag.ts, m.ses.tiempoInicioEstado + 1000), { deducido: true });
 }
+
+// =====================================================================
+// 10. SE ACTUALIZA SOLA
+// Chrome lee la extensión directo de la carpeta de red. Cada 10 minutos se compara la versión que está
+// corriendo con la de la carpeta; si es otra y ya se copió completa, se recarga. Nunca durante una pausa.
+// =====================================================================
+async function revisarActualizacion(aMano = false) {
+    if (ATRASADO) return recargar();
+    const antes = await lee('actualizacion', {}), fin = async (estado, version) => { await L.set({ actualizacion: { ...antes, estado, version, ts: Date.now() } }); return { estado, version, tengo: VERSION }; };
+    const c = await OMT.carpeta(), v = c?.version; if (!c) return fin('sin_carpeta', VERSION);
+    if (v === VERSION) return fin('al_dia', VERSION);
+    if (!c.completa) { chrome.alarms.create('actualizar', { delayInMinutes: 1, periodInMinutes: 10 }); return fin('copiando', v); }
+    const m = await lee('mia'); if (OMT.enPausa(m?.ses) && m.dia === isoLocal()) { chrome.alarms.create('actualizar', { delayInMinutes: 1, periodInMinutes: 10 }); return fin('en_pausa', v); }
+    const veces = antes.probada === v && Date.now() - (antes.desde || 0) < 60 * MIN ? antes.veces || 0 : 0;
+    if (veces >= 3 && !aMano) return fin('fallo', v); // ya se intentó tres veces en una hora: no dar vueltas
+    await serie; await L.set({ actualizacion: { estado: 'recargando', version: v, probada: v, veces: veces + 1, desde: veces ? antes.desde : Date.now(), ts: Date.now() } });
+    setTimeout(() => chrome.runtime.reload(), 250);
+    return { estado: 'recargando', version: v, tengo: VERSION };
+}
+/** Vuelve a cargar la extensión. Como mucho 3 veces por hora para la misma versión: que nunca se quede dando vueltas. */
+async function recargar() {
+    const v = MANIFIESTO.version, r = await lee('recarga', {}), n = r.v === v && Date.now() - r.ts < 60 * MIN ? r.n : 0; if (n >= 3) return { estado: 'fallo', version: v, tengo: VERSION };
+    await L.set({ recarga: { v, n: n + 1, ts: n ? r.ts : Date.now() } }); setTimeout(() => chrome.runtime.reload(), 250); return { estado: 'recargando', version: v, tengo: VERSION };
+}
+async function arrancar() {
+    if (ATRASADO && (await lee('recarga'))?.v === MANIFIESTO.version && (await lee('recarga')).n <= 3) await new Promise(x => setTimeout(x, 1500)); // se está recargando
+    if (!await chrome.alarms.get('actualizar')) chrome.alarms.create('actualizar', { delayInMinutes: 2, periodInMinutes: 10 });
+    const u = await lee('actualizacion', {}); if (u.version !== VERSION || u.estado !== 'al_dia') await L.set({ actualizacion: { ...u, estado: 'al_dia', version: VERSION, ts: Date.now() } });
+    refrescar(2); mandar();
+}
+// Al instalarse o actualizarse entra a las pestañas de Touchpoint que ya estaban abiertas, sin recargarlas
+chrome.runtime.onInstalled.addListener(async () => {
+    const antes = await lee('version'); await L.set({ instalada: isoLocal(), version: VERSION, ...(antes !== VERSION ? { estrena: { de: antes, a: VERSION, ts: Date.now() } } : {}) });
+    await arrancar();
+    for (const t of await chrome.tabs.query({ url: SITIOS })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: MANIFIESTO.content_scripts[0].js }).catch(() => {});
+});
+chrome.runtime.onStartup.addListener(async () => { await cerroDeGolpe(); arrancar(); });
+// Por si la apagan y la prenden en chrome://extensions, que no avisa con ninguno de los dos eventos de arriba
+setTimeout(() => chrome.alarms.get('actualizar').then(a => { if (!a) arrancar(); }), 3000);

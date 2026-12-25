@@ -45,12 +45,12 @@ echo   4. En la ventana que se abre, haz clic en la barra de
 echo      "Carpeta:" de abajo, pega con  Ctrl + V  y da clic en
 echo      "Seleccionar carpeta".
 echo.
-echo   5. Abre Touchpoint, da clic al icono de la extension
-echo      (la pieza de rompecabezas, y fijala con el alfiler),
-echo      escribe TU ID y guarda.
+echo   5. Abre Touchpoint e inicia sesion. Arriba a la derecha sale
+echo      una barrita que dice "Falta tu ID": dale clic, escribe
+echo      TU ID y guarda.
 echo.
-echo   6. En el popup, "Estado de la extension" debe decir
-echo      "Conectada" en verde.
+echo   6. Fija el icono de la extension (la pieza de rompecabezas y
+echo      luego el alfiler). Al darle clic debe decir "Conectada".
 echo.
 echo  -------------------------------------------------------------
 echo   Ruta copiada:

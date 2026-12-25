@@ -1,26 +1,23 @@
 {
   "manifest_version": 3,
   "name": "Tracker Agentes",
-  "version": "1.7",
-  "description": "Sincroniza tiempos de TouchPoint con Firebase",
-  "permissions": [
-    "alarms",
-    "storage"
-  ],
+  "version": "1.8",
+  "description": "Registra las pausas de Touchpoint, avisa a tiempo y muestra tus 8 horas",
+  "icons": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png", "128": "iconos/128.png" },
+  "permissions": ["alarms", "storage", "notifications", "scripting"],
+  "host_permissions": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png" }
   },
-  "background": {
-    "service_worker": "background.js"
-  },
+  "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
-      "matches": [
-        "*://10.202.69.61/*",
-        "*://tp.ccspr9.com/*",
-        "*://touchpoint.eccspr9.com/*"
-      ],
-      "js": ["content.js"]
+      "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
+      "js": ["comun.js", "barra.js", "content.js"]
     }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["recargar.html"], "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"] }
   ]
 }

@@ -1,5 +1,5 @@
-TRACKER AGENTES - INSTALACION Y ACTUALIZACION
-==============================================
+TRACKER AGENTES 1.8 - INSTALACION Y ACTUALIZACION
+=================================================
 
 DONDE VIVE
   \\10.202.79.7\Telcel_Corpo\SUPER\LUIS\tracker-agentes\
@@ -8,18 +8,44 @@ DONDE VIVE
 
 INSTALAR EN UNA PC (una sola vez)
   1. Doble clic en INSTALAR.bat y seguir los pasos de la ventana.
-  2. Abrir Touchpoint, abrir la extension, poner el ID del asesor.
+  2. Abrir Touchpoint. Arriba a la derecha sale una barrita que dice
+     "Falta tu ID": se le pica y se escribe el ID del asesor.
 
-ACTUALIZAR A UNA VERSION NUEVA
-  1. Reemplazar los archivos de la carpeta tracker-agentes\ en la red
-     por los nuevos (no cambiar el nombre ni la ruta de la carpeta).
-  2. Cada PC toma la version nueva cuando Chrome se cierra y se abre
-     de nuevo (o en chrome://extensions -> boton de recargar).
-  3. En el monitor del supervisor, al pasar el mouse por "Extension OK"
-     se ve la version de cada asesor; si esta vieja dice
-     "Extension desactualizada".
+PASAR DE LA 1.6 O 1.7 A LA 1.8 (solo esta vez)
+  0. Antes, guardar en otro lado una copia de la carpeta vieja.
+  1. Reemplazar los archivos de la carpeta tracker-agentes\ de la red
+     por los nuevos (sin cambiar el nombre ni la ruta de la carpeta).
+  2. En cada PC, picarle al icono de la extension y luego al boton
+     "Actualizar". Tarda un segundo y no cierra Touchpoint.
+     Si no lo hacen, se pone sola la proxima vez que abran Chrome
+     y entren a Touchpoint.
+  3. Se sabe que ya quedo porque aparece la barrita en Touchpoint.
+
+DE LA 1.8 EN ADELANTE
+  Solo se reemplazan los archivos de la red. Cada PC revisa la carpeta
+  cada 10 minutos y se actualiza sola cuando el asesor no esta en una
+  pausa. Si la copia va a la mitad, espera a que termine.
+
+COMO SABER QUE VERSION TIENE CADA QUIEN
+  En el monitor del supervisor, la tarjeta de cada asesor dice
+  "Extension v1.8". Si trae una anterior dice "Actualizar ext.".
+
+PROBAR UNA VERSION EN UNA SOLA PC, SIN TOCAR LA RED
+  1. Copiar la carpeta tracker-agentes a esa PC, por ejemplo en
+     Documentos.
+  2. En chrome://extensions, APAGAR la "Tracker Agentes" que ya esta.
+     (Si se quedan las dos prendidas, todo se registra doble.)
+  3. "Cargar descomprimida" y elegir la carpeta copiada.
+  4. Al terminar: quitar la de prueba, prender otra vez la otra y
+     recargar Touchpoint con F5.
+
+SI ALGO SALE MAL Y HAY QUE REGRESAR A LA ANTERIOR
+  Poner en la red los archivos de la copia vieja y, en cada PC,
+  cerrar y abrir Chrome y recargar Touchpoint con F5.
 
 IMPORTANTE
   - No mover ni renombrar la carpeta: Chrome la lee desde esa ruta.
+  - No borrar lista.json: con ese archivo cada PC sabe que la copia
+    ya esta completa.
   - Si la PC no ve la carpeta de red al abrir Chrome, la extension
     no carga ese dia. Se arregla abriendo Chrome otra vez con red.
