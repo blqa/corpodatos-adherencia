@@ -13,7 +13,7 @@
     try { if (sessionStorage.getItem('superOK') === '1') root.classList.add('super-ok'); } catch (e) {}
 
     // Panel de supervisor en computadora: el menú de la izquierda se puede ocultar (botón junto al título o Ctrl+B) y se recuerda
-    if (/\/super\//.test(location.pathname)) {
+    if (/\/(super|operaciones)\//.test(location.pathname)) {
         try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('sin-menu'); } catch (e) {}
         var rotular = function () {
             var oculto = root.classList.contains('sin-menu');

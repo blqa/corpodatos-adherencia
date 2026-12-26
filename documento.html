@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261225d"></script>
+    <script src="assets/theme.js?v=20261226a"></script>
     <script>
         // Desde el panel: el estilo del panel. Si no: el color que eligió el asesor.
         window.estiloPanel = function () {
             var r = document.documentElement; if (r.classList.contains('pn-doc')) return; r.classList.add('ag', 'pn', 'pn-doc');
             if (!document.body) document.head.insertAdjacentHTML('beforeend', '<link rel="expect" href="#barra-edicion" blocking="render">'); // al llegar del panel, el menú ya está cuando se pinta la página
-            ['asesor', 'panel'].forEach(function (n) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.href = 'assets/' + n + '.css?v=20261225d'; (document.body || document.documentElement).appendChild(l); });
+            ['asesor', 'panel'].forEach(function (n) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.href = 'assets/' + n + '.css?v=20261226a'; (document.body || document.documentElement).appendChild(l); });
         };
         (function () {
             // Cuenta de solo tiempos (assets/cuentas.js): ni siquiera se alcanza a pintar
@@ -34,10 +34,10 @@
         })();
     </script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261225d">
-    <link rel="stylesheet" href="assets/fx.css?v=20261225d">
-    <link rel="stylesheet" href="assets/cel.css?v=20261225d" media="(max-width: 767px)">
-    <script src="assets/fx.js?v=20261225d" defer></script>
+    <link rel="stylesheet" href="assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="assets/fx.css?v=20261226a">
+    <link rel="stylesheet" href="assets/cel.css?v=20261226a" media="(max-width: 767px)">
+    <script src="assets/fx.js?v=20261226a" defer></script>
     <style>
         .sec-link { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 14px; color: var(--text-2); text-align: left; }
         .sec-link:hover { background: var(--surface-3); color: var(--text); }
@@ -169,8 +169,8 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { crearCelDoc } from "./assets/cel-doc.js?v=20261225d";
-        import { cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261225d";
+        import { crearCelDoc } from "./assets/cel-doc.js?v=20261226a";
+        import { cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261226a";
 
         const BASE = {
  "scripts": [

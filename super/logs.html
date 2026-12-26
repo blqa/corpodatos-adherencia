@@ -9,14 +9,14 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261225d"></script>
+    <script src="../assets/theme.js?v=20261226a"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261225d">
-    <link rel="stylesheet" href="../assets/fx.css?v=20261225d">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261225d" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261225d">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261225d">
-    <script src="../assets/fx.js?v=20261225d" defer></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261226a">
+    <script src="../assets/fx.js?v=20261226a" defer></script>
 </head>
 <body class="auth-pending">
 
@@ -33,6 +33,7 @@
                 <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
                 <a href="logs.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span><span class="nav-marca"></span></a>
                 <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
             </nav>
             <div class="pn-nav-pie">
                 <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
@@ -87,13 +88,14 @@
         <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html" class="active" aria-current="page"><i class="ph-bold ph-scroll"></i>Auditoría</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
     </nav>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { instalarEditor } from "../assets/editor.js?v=20261225d";
+        import { instalarEditor } from "../assets/editor.js?v=20261226a";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);

@@ -5,8 +5,8 @@
 //  - Al pasar el mouse por una hora, el tablero dice qué hacía cada quien en ese momento y cuántos había en línea.
 // Solo dibuja. La usan super/dash.html (en vivo y en la bitácora) y super/resumen.html. Los estilos están en panel.css (.pa-…).
 // =====================================================================
-import { hhmm, mmss, morph, pintarListas } from "./panel-vivo.js?v=20261225d";
-import { clasesDia } from "./regla.js?v=20261225d";
+import { hhmm, mmss, morph, pintarListas } from "./panel-vivo.js?v=20261226a";
+import { clasesDia } from "./regla.js?v=20261226a";
 
 const HORA = 3600000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

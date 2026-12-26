@@ -4,14 +4,14 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, mmss, morph } from "./panel-vivo.js?v=20261225d";
-import { crearRegla } from "./regla.js?v=20261225d";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261225d";
-import { durTxt } from "./mi-dia.js?v=20261225d";
-import { partes } from "./jornada.js?v=20261225d";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261225d";
-import { turnoDe } from "./horarios.js?v=20261225d";
-import { esc, esCel, hoja } from "./cel.js?v=20261225d";
+import { catDe, mmss, morph } from "./panel-vivo.js?v=20261226a";
+import { crearRegla } from "./regla.js?v=20261226a";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261226a";
+import { durTxt } from "./mi-dia.js?v=20261226a";
+import { partes } from "./jornada.js?v=20261226a";
+import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261226a";
+import { turnoDe } from "./horarios.js?v=20261226a";
+import { esc, esCel, hoja } from "./cel.js?v=20261226a";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 

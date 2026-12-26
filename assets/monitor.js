@@ -7,12 +7,12 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, desconexiones } from "./panel-vivo.js?v=20261225d";
-import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261225d";
-import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261225d";
-import { durTxt } from "./mi-dia.js?v=20261225d";
-import { extraTxt } from "./jornada.js?v=20261225d";
-import { esc } from "./cel.js?v=20261225d";
+import { catDe, desconexiones } from "./panel-vivo.js?v=20261226a";
+import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261226a";
+import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261226a";
+import { durTxt } from "./mi-dia.js?v=20261226a";
+import { extraTxt } from "./jornada.js?v=20261226a";
+import { esc } from "./cel.js?v=20261226a";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
 const cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, num = (n) => `<num-vivo n="${n}"></num-vivo>`;

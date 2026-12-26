@@ -5,7 +5,7 @@
 //  - alertas y desconexiones (esto último también en la página del asesor)
 // Si no cargan las librerías de animación todo se ve igual, solo que sin rodar.
 // =====================================================================
-import { horarioDe } from "./horarios.js?v=20261225d";
+import { horarioDe } from "./horarios.js?v=20261226a";
 export const pad = (n) => String(n).padStart(2, '0');
 export const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 export const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };

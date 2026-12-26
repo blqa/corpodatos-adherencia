@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" class="ag pn op" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <meta name="robots" content="noindex">
+    <title>Operaciones · Adherencia</title>
+
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261226a"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/operaciones.css?v=20261226a">
+    <script src="../assets/fx.js?v=20261226a" defer></script>
+</head>
+<body class="auth-pending">
+
+    <!-- Avisos -->
+    <div id="toast" class="toast hidden" role="status"><i class="ph-fill ph-check-circle"></i><p></p></div>
+
+    <div class="app-shell">
+        <!-- MENÚ -->
+        <aside class="sidebar">
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="../super/dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="../super/resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
+                <a href="../super/agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
+                <a href="../super/logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="./" class="nav-item active" aria-current="page"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span><span class="nav-marca"></span></a>
+            </nav>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="topbar">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1>Operaciones</h1><p id="op-sub">OMT Control</p></div>
+                <div class="pn-cab-d"><label class="op-mes" id="op-mes" hidden><span class="sr-only">Mes</span><select class="input" id="op-mes-s"></select></label></div>
+            </header>
+
+            <!-- Hojas: en computadora son dos renglones de pestañas; en teléfono, un botón que abre la lista -->
+            <nav class="op-tabs" id="op-tabs" aria-label="Hojas del documento" hidden><div class="op-grupos" id="op-grupos"></div><div class="op-hojas" id="op-hojas"></div></nav>
+            <button type="button" class="op-elige" id="op-elige" aria-haspopup="dialog" hidden><i class="ph-bold ph-squares-four"></i><span><b></b><small></small></span><i class="ph-bold ph-caret-up-down"></i></button>
+
+            <div class="page" id="op-page" tabindex="-1"><div class="op-espera"><span class="spinner-lg"></span></div></div>
+        </main>
+    </div>
+
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="../super/dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+        <a href="../super/resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="../super/agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="../super/logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="./" class="active" aria-current="page"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
+    </nav>
+
+    <script type="module" src="../assets/operaciones.js?v=20261226a"></script>
+</body>
+</html>

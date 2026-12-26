@@ -35,7 +35,8 @@ export const SECCIONES_SUPER = (raiz = '') => [
     { id: 'resumen', t: 'Resumen', icono: 'ph-calendar-check', href: raiz + 'resumen.html' },
     { id: 'personal', t: 'Personal', icono: 'ph-users', href: raiz + 'agentes.html' },
     { id: 'auditoria', t: 'Auditoría', icono: 'ph-scroll', href: raiz + 'logs.html' },
-    { id: 'documento', t: 'Documento', icono: 'ph-book-open-text', href: raiz + '../documento.html?panel=1' }
+    { id: 'documento', t: 'Documento', icono: 'ph-book-open-text', href: raiz + '../documento.html?panel=1' },
+    { id: 'operaciones', t: 'Operaciones', icono: 'ph-chart-bar', href: raiz + '../operaciones/' }
 ];
 /** alTocar(id) devuelve true si la página se encarga (así no navega) */
 export function barra({ items, activo, alTocar = () => false }) {
