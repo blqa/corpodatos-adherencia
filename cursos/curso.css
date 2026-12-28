@@ -7,8 +7,10 @@ html.ag { --pad: clamp(20px, 3.4vw, 56px); --salida: cubic-bezier(.16, 1, .3, 1)
 .cu-lado { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: #000; color: #fff; } html.dark .cu-lado { box-shadow: inset -1px 0 0 #262d2d; }
 .cu-marca { display: flex; align-items: center; gap: 13px; height: 76px; padding: 0 24px; line-height: 1.25; } .cu-marca .marca i { background: #fff; } .cu-marca b, .cu-marca small { display: block; } .cu-marca b { font-size: 17px; } .cu-marca small { font-size: 13.5px; color: rgb(255 255 255 / .7); }
 #menu { flex: 1; overflow-y: auto; } #menu, .cu-pie { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
-#menu a, .cu-pie button { display: flex; align-items: center; gap: 13px; min-height: 44px; padding: 0 13px; border-radius: 10px; font-size: 15.5px; font-weight: 500; text-align: left; text-decoration: none; } #menu i, .cu-pie i { font-size: 20px; }
-#menu a:hover, .cu-pie button:hover { background: rgb(255 255 255 / .15); } #menu a[aria-current] { background: #fff; color: #000; font-weight: 600; } html.ag .cu-lado :focus-visible { outline-color: #fff; outline-offset: -3px; }
+#menu a, .cu-pie a, .cu-pie button { display: flex; align-items: center; gap: 13px; min-height: 44px; padding: 0 13px; border-radius: 10px; font-size: 15.5px; font-weight: 500; text-align: left; text-decoration: none; } #menu i, .cu-pie i { font-size: 20px; }
+#menu a:hover, .cu-pie :is(a, button):hover { background: rgb(255 255 255 / .15); } #menu a[aria-current] { background: #fff; color: #000; font-weight: 600; } html.ag .cu-lado :focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+.cu-c { display: none; }
 
 /* Encabezado */
 .cu-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 76px; padding: 10px var(--pad); background: var(--bg); } .cu-top h1 { font-size: 22px; font-weight: 800; font-stretch: 116%; letter-spacing: -.035em; line-height: 1.2; }
@@ -48,9 +50,17 @@ kbd { display: inline-block; padding: 2px 9px; border: 2px solid var(--tinta); b
 @media (max-width: 1080px) { .at { columns: 1; } }
 @media (max-width: 860px) {
     .cu { display: block; } .cu-lado { position: static; height: auto; background: var(--bg); color: var(--text); box-shadow: none !important; } .cu-marca { height: 62px; padding: 0 var(--pad); } .cu-marca .marca i { background: var(--tinta); } .cu-marca small { color: var(--text-2); }
-    .cu-pie { position: absolute; top: 7px; right: calc(var(--pad) - 13px); padding: 0; } .cu-pie span { display: none; } .cu-pie button:hover { background: var(--surface-3); }
+    .cu-pie { position: absolute; top: 9px; right: calc(var(--pad) - 13px); flex-direction: row; padding: 0; } .cu-pie span { display: none; } .cu-pie :is(a, button):hover { background: var(--surface-3); } .cu-pie .cu-todos .cu-c { display: inline; } .cu-pie .cu-todos { gap: 8px; }
     #menu { flex-direction: row; gap: 6px; padding: 2px var(--pad) 10px; overflow-x: auto; scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; } #menu a { flex-shrink: 0; gap: 8px; border: 1px solid var(--border-strong); border-radius: 99px; } #menu a[aria-current] { border-color: var(--tinta); background: var(--tinta); color: var(--papel); } html.ag .cu-lado :focus-visible { outline-color: var(--tinta); }
     .cu-top { min-height: 62px; padding-block: 8px; } .cu-elige button { min-height: 44px; padding: 0 15px; } .dos { grid-template-columns: minmax(0, 1fr); } .sig .bt { width: 100%; }
 }
 @media (max-width: 480px) { .pr-tabs button { flex-direction: column; align-items: flex-start; padding: 10px; font-size: 15.5px; } .rayas i { width: 4px; } .rayas i:nth-child(2n) { display: none; } .at li { grid-template-columns: minmax(0, 1fr); gap: 5px; } .campo > p { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Lista de cursos (/cursos) */
+.ca-sec { margin-top: 38px; } .ca-sec + .ca-sec { margin-top: 52px; }
+.ca { display: grid; grid-template-columns: minmax(0, 1fr) 230px auto; align-items: center; gap: 18px clamp(20px, 3vw, 48px); padding: 22px 0; border-top: 1px solid var(--border); } .ca:first-child { border-top: 0; } .ca h4 { margin: 0; font-size: clamp(27px, 3vw, 40px); font-weight: 800; font-stretch: 118%; letter-spacing: -.045em; line-height: 1.08; } .ca p { margin-top: 7px; } .ca .ca-d { font-size: 15px; color: var(--text-2); } .ca .av { height: 44px; margin: 0; } .ca-a p { font-size: 15px; font-weight: 600; }
+.ca-ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(28px, 4vw, 64px); margin-top: 10px; } .ca-ideas li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border); color: var(--text-2); } .ca-ideas i { font-size: 24px; color: var(--text); } .ca-ideas b { display: block; font-size: 18px; color: var(--text); }
+@media (max-width: 1080px) { .ca { grid-template-columns: minmax(0, 1fr) auto; } .ca > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .ca-ideas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .ca { grid-template-columns: minmax(0, 1fr); } }
