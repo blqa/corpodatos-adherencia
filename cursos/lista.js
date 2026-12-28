@@ -1,16 +1,16 @@
-// Lista de cursos. Para agregar uno: crea su carpeta en /cursos, agrégalo en LISTOS y quítalo de IDEAS.
+// Lista de cursos. Para agregar uno: copia la carpeta llamada/ (usa motor.js), agrégalo en LISTOS y quítalo de IDEAS.
 // guarda = nombre con el que ese curso guarda su avance en el navegador ({ r: [respuestas] }); buenas = la respuesta correcta de cada pregunta.
 const LISTOS = [
+    { liga: 'llamada/', icono: 'ph-phone-call', nombre: 'Control de la llamada', que: 'Lleva tú la conversación: qué preguntar, qué decir y cómo tratar a cada cliente.', dura: '20 minutos', guarda: 'cursoLlamada', buenas: [1, 0, 2, 0, 1, 2, 0, 1, 2, 1], pasa: 8 },
     { liga: 'navegadores/', icono: 'ph-browser', nombre: 'Chrome y Edge', que: 'Cámbiate de computadora sin perder contraseñas ni favoritos, y que tus aplicativos no se recarguen solos.', dura: '15 minutos', guarda: 'cursoNavegadores2', buenas: [1, 0, 2, 0, 1, 2, 0, 1, 2, 1], pasa: 8 },
 ];
 const IDEAS = [
     ['ph-ticket', 'Tickets de Neko sin errores', 'Elegir bien la categoría y escribir un comentario que se entienda.'],
-    ['ph-phone-call', 'Touchpoint y tus estados', 'Cuándo usar cada estado y cómo cuidar tu adherencia.'],
+    ['ph-clock-countdown', 'Touchpoint y tus estados', 'Cuándo usar cada estado y cómo cuidar tu adherencia.'],
     ['ph-shield-warning', 'Que no te engañen', 'Reconocer correos, enlaces y llamadas falsas, y cuidar los datos del cliente.'],
     ['ph-windows-logo', 'Windows más rápido', 'Capturas de pantalla, dos ventanas a la vez y copiar varias cosas.'],
     ['ph-headset', 'Diadema y audio', 'Qué revisar cuando no te escuchan o no escuchas al cliente.'],
     ['ph-microsoft-excel-logo', 'Excel desde cero', 'Filtrar, ordenar, sumar y llenar un archivo sin descomponerlo.'],
-    ['ph-chat-circle-dots', 'Clientes difíciles', 'Mantener la calma, explicar con claridad y cerrar bien la llamada.'],
     ['ph-wifi-high', 'Internet en palabras simples', 'Módem, señal, datos y velocidad, para explicárselos al cliente.'],
 ];
 const avance = (c) => {
