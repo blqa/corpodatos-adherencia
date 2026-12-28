@@ -1,7 +1,7 @@
 // Lista de cursos. Para agregar uno: crea su carpeta en /cursos, agrégalo en LISTOS y quítalo de IDEAS.
 // guarda = nombre con el que ese curso guarda su avance en el navegador ({ r: [respuestas] }); buenas = la respuesta correcta de cada pregunta.
 const LISTOS = [
-    { liga: 'navegadores/', icono: 'ph-browser', nombre: 'Chrome y Edge', que: 'Pasa tus contraseñas y favoritos, y evita que se duerman tus pestañas.', dura: '15 minutos', guarda: 'cursoNavegadores', buenas: [1, 0, 2, 0, 1, 2, 0, 1, 2, 1], pasa: 8 },
+    { liga: 'navegadores/', icono: 'ph-browser', nombre: 'Chrome y Edge', que: 'Cámbiate de computadora sin perder contraseñas ni favoritos, y que tus aplicativos no se recarguen solos.', dura: '15 minutos', guarda: 'cursoNavegadores2', buenas: [1, 0, 2, 0, 1, 2, 0, 1, 2, 1], pasa: 8 },
 ];
 const IDEAS = [
     ['ph-ticket', 'Tickets de Neko sin errores', 'Elegir bien la categoría y escribir un comentario que se entienda.'],

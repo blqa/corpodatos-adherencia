@@ -42,6 +42,8 @@ kbd { display: inline-block; padding: 2px 9px; border: 2px solid var(--tinta); b
 .at { margin-top: 28px; border-top: 4px solid var(--tinta); columns: 2; column-gap: clamp(28px, 4vw, 64px); } .at li { display: grid; grid-template-columns: 178px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 64px; padding: 9px 0; border-bottom: 1px solid var(--border); break-inside: avoid; }
 .sig { display: flex; justify-content: flex-end; margin-top: 44px; }
 
+.pasos a { font-weight: 700; text-underline-offset: 3px; } .ejem { margin-top: 40px; } .ejem code { display: inline-block; padding: 5px 10px; border-radius: 8px; background: var(--surface-3); color: var(--text); font: 500 15px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; } .ejem code b { font-weight: 800; } .ejem > p { margin-top: 10px; }
+
 /* Examen */
 .av { display: flex; align-items: flex-end; gap: 9px; height: 64px; margin-top: 22px; } .av i { width: 9px; height: 30%; border-radius: 9px; background: var(--tinta); opacity: .25; transition: height .55s var(--salida); } .av .bien, .av .mal, .av .hoy { opacity: 1; } .av .bien { height: 100%; background: var(--ok); } .av .mal { height: 55%; background: var(--serie-mal); }
 .ex { max-width: 780px; margin-top: 32px; } .ex h3 { font-size: clamp(25px, 2.8vw, 34px); font-weight: 800; font-stretch: 116%; letter-spacing: -.04em; line-height: 1.15; } .ex-o { display: grid; gap: 10px; margin-top: 20px; } .ex-o button { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 12px 18px; border: 2px solid var(--border-strong); border-radius: 12px; font-size: 17px; font-weight: 600; text-align: left; } .ex-o button:not(:disabled):hover { border-color: var(--tinta); } .ex-o button:disabled { cursor: default; color: var(--tinta); } .ex-o .b { border-color: var(--ok); background: var(--c-ok); } .ex-o .m { border-color: var(--serie-mal); background: var(--c-danger); } .ex-o small { flex-shrink: 0; font-size: 14px; }
@@ -66,3 +68,4 @@ kbd { display: inline-block; padding: 2px 9px; border: 2px solid var(--tinta); b
 @media (max-width: 700px) { .cuento { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) { .ca-ideas { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .ca { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { .cu-top { gap: 8px; } .cu-elige button { padding: 0 10px; } .cu-top h1 { font-size: 20px; } }
