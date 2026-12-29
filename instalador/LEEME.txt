@@ -61,7 +61,8 @@ CHAT DEL EQUIPO (desde la 2.1)
   de omt.godsplan.dev, la misma que en la pagina. Cuando llega algo suena
   bajito, sale un numerito rojo que late, una tarjetita con el mensaje y
   "(2)" en el titulo de la pestaña. Si Touchpoint no esta a la vista,
-  tambien sale una notificacion de Windows. La primera vez cada asesor
+  tambien sale una notificacion de Windows. Mientras el asesor esta en
+  llamada (desde la 2.5) el chat no suena: solo avisa con lo visual. La primera vez cada asesor
   crea un PIN de 4 a 8 numeros y elige su foto; despues ya no lo pide en
   esa computadora. Si alguien olvida su PIN, el supervisor lo reinicia
   en el chat: Ajustes (tu foto, arriba a la derecha) > Reiniciar PIN.

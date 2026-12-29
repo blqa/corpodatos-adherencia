@@ -92,7 +92,7 @@ const YO = Math.random().toString(36).slice(2); // esta pestaña
 async function pulso() {
     if (!vivo() || !listo) return; const e = estadoTP(), hay = !!e;
     const diag = { touchpoint: hay && !(saliendo && !forzado), botonSalida: !!(botonSalir() || document.querySelector('.ui-next-gadget.settings')), estadoTP: (e?.getAttribute('tooltip') || '').trim().split(' - ')[0].trim(),
-        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
+        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', llamada: hay && !!llamada, host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
     if (miId) enviar({ action: 'PULSO', agenteId: miId, diag });
     const { diag: g } = await L.get('diag'); // con dos pestañas abiertas, la que no tiene sesión no pisa a la que sí
     if (hay || !g?.touchpoint || g.pestana === YO || Date.now() - g.ts > 90000) L.set({ diag });
@@ -201,6 +201,7 @@ const cuantas = () => { const n = /\((\d+)\)/.exec(document.querySelector('.tab-
 const ES_ENC = /encuest|survey/i, seLlama = (e) => ES_ENC.test(['tooltip', 'uib-tooltip', 'title', 'aria-label', 'class'].map(a => e.getAttribute(a)).join(' '));
 const iconoEnc = () => [...document.querySelectorAll('.gadget, .ui-next-gadget')].find(seLlama), pestanaEnc = () => [...document.querySelectorAll('li.tab .tab-title-text')].find(e => ES_ENC.test(e.textContent));
 let llamada = 0, huboLlamada = false; // llamada: desde cuándo está en una (0: no está)
+globalThis.TrackerEnLlamada = () => !!llamada || (cuantas() || 0) > 0; // el chat (chat.js) no suena mientras esté en llamada
 let enc = null, encDesde = 0;         // el gadget: true abierto, false cerrado, null no se sabe
 let encFue = false, encYa = 0, encDicho = false; // encFue: se vio abierto en esta sesión · encYa: cuándo le picó a su icono o dijo que ya está · encDicho: ya se le avisó que está cerrado
 let encSirve = false, avisoEnc = '';  // encSirve: en esta PC sí se reconoce cuando está abierto · avisoEnc: día en que ya se le recordó al iniciar
@@ -231,8 +232,8 @@ function vigilarEncuestas() {
 function vigilarLlamada() {
     if (esSuper()) return;
     const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; }
-    if (hay && !llamada) { llamada = Date.now(); huboLlamada = true; B.quitarAviso('llamada'); }
-    if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; if (duro < 5000) return; // timbró y no entró
+    if (hay && !llamada) { llamada = Date.now(); huboLlamada = true; B.quitarAviso('llamada'); pulso(); } // pulso: la página del asesor sabe al momento que está en llamada (el chat no suena)
+    if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; pulso(); if (duro < 5000) return; // timbró y no entró
     const p = pestanaEnc(), falta = faltaEnc() === 'ya';
     B.aviso({ clave: 'llamada', icono: 'encuesta', titulo: 'Terminó la llamada', dura: 15, texto: falta ? 'Abre el gadget de encuestas y pícale al botón azul.' : 'Pícale al botón azul de encuestas.',
         boton: falta ? iconoEnc() && { t: 'Abrir encuestas', alPicar: abrirEnc } : p && !p.closest('li').classList.contains('active') && { t: 'Ir a encuestas', alPicar: () => pestanaEnc()?.click() } });

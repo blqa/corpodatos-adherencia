@@ -25,7 +25,7 @@
     <script src="assets/vendor/fx-libs.js?v=20261226a" defer></script>
     <script src="assets/fx.js?v=20261226a" defer></script>
     <script src="assets/tour.js?v=20261226a" defer></script>
-    <script src="assets/chat-burbuja.js?v=20261229j" data-modo="asesor" defer></script>
+    <script src="assets/chat-burbuja.js?v=20261229l" data-modo="asesor" defer></script>
 </head>
 <body class="min-h-screen">
 
@@ -244,7 +244,7 @@
                 pintar();
             });
             escucharDia(diaInicial, (L) => { regsHoy = L; });
-            onSnapshot(doc(db, "extension_estado", asesorDatos.id), (d) => { ExtEstado.registrar(asesorDatos.id, d.exists() ? d.data() : null); pintar(); },
+            onSnapshot(doc(db, "extension_estado", asesorDatos.id), (d) => { ExtEstado.registrar(asesorDatos.id, d.exists() ? d.data() : null); window.OMTChat?.estadoTP?.(d.exists() ? d.data() : null); pintar(); },
                 (err) => console.error('extension_estado (¿falta en las reglas?)', err));
             onSnapshot(doc(db, 'hoja', 'rol'), (d) => {
                 let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}

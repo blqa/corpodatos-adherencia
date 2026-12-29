@@ -57,6 +57,8 @@
             [[880, 0], [1318.5, .1]].forEach(([f, d]) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.06, t + d + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d + .3); o.connect(g).connect(C.destination); o.start(t + d); o.stop(t + d + .34); });
         } catch (e) {}
     }
+    // ¿Está en llamada en Touchpoint? Lo dice la extensión (extension_estado), y la página del asesor se lo pasa con OMTChat.estadoTP()
+    let tp = null; const enLlamada = () => !!(tp?.enLlamada && Date.now() - (+tp.ultimoPulso || 0) < 3 * 60000);
     const decir = (m) => { try { marco?.contentWindow?.postMessage({ omtChat: 1, ...m }, location.origin); } catch (e) {} };
 
     // ---------- El "(2)" en el título de la pestaña ----------
@@ -119,7 +121,7 @@
         if (!marco || e.source !== marco.contentWindow || e.origin !== location.origin || !e.data?.omtChat) return;
         const d = e.data;
         if (d.tipo === 'estado') { sinLeer = +d.sinLeer || 0; entrar = !!d.entrar; if (!sinLeer) pendientes = 0; pintarNum(); listo(!d.noListo); }
-        if (d.tipo === 'nuevo') { if (d.sonar) sonar(); mostrarAviso(d); }
+        if (d.tipo === 'nuevo') { if (d.sonar && !enLlamada()) sonar(); mostrarAviso(d); } // en llamada: solo lo visual
         if (d.tipo === 'cerrar') cerrar();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) cerrar(); });
@@ -140,7 +142,7 @@
     }
     const empezar = () => { revisar(); setInterval(revisar, 1500); };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', empezar) : empezar();
-    window.OMTChat = { abrir: (a) => { if (!host) revisar(); abrir(a); }, cerrar, prefijo };
+    window.OMTChat = { abrir: (a) => { if (!host) revisar(); abrir(a); }, cerrar, prefijo, estadoTP: (d) => { tp = d; } };
     // index.html#chat (desde la barra de abajo de otra página) abre el chat
     const porDireccion = () => { if (location.hash === '#chat') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => window.OMTChat.abrir(), 400); } };
     addEventListener('hashchange', porDireccion); setTimeout(porDireccion, 900);

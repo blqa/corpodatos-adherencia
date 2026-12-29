@@ -13,7 +13,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.4';
+const VERSION = '2.5';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -441,7 +441,7 @@ async function recibirPulso(agenteId, diag, tabId) {
 }
 async function enviarPulso(agenteId, diag, forzar = false) {
     if (!agenteId) return;
-    const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '']);
+    const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '', !!diag.llamada]);
     const todos = await lee('ultimoPulso', {}, S), prev = todos[agenteId];
     if (!forzar && prev && prev.firma === firma && Date.now() - prev.ts < PULSO_MIN_MS) return;
     await S.set({ ultimoPulso: { ...todos, [agenteId]: { firma, ts: Date.now() } } });
@@ -452,7 +452,8 @@ async function enviarPulso(agenteId, diag, forzar = false) {
         touchpoint: !!diag.touchpoint,       // ¿está dentro de Touchpoint con sesión iniciada?
         botonSalida: !!diag.botonSalida,     // ¿encuentra el botón para desconectarlo?
         estado: diag.estado || 'trabajando', // lo que la extensión entendió (bath/food/quality/trabajando/sin_sesion)
-        estadoTP: diag.estadoTP || ''        // texto tal cual de Touchpoint (ej. "Disponible")
+        estadoTP: diag.estadoTP || '',       // texto tal cual de Touchpoint (ej. "Disponible")
+        enLlamada: !!diag.llamada            // está en una llamada: el chat no suena (solo avisa con lo visual)
     });
 }
 

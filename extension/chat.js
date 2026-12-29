@@ -48,6 +48,7 @@
             [[880, 0], [1318.5, .1]].forEach(([f, d]) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.06, t + d + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d + .3); o.connect(g).connect(C.destination); o.start(t + d); o.stop(t + d + .34); });
         } catch (e) {}
     }
+    const enLlamada = () => { try { return !!globalThis.TrackerEnLlamada?.(); } catch (e) { return false; } }; // lo sabe content.js (pestaña Interactions)
     const decir = (m) => { try { puerto?.postMessage({ omtChat: 1, ...m }); } catch (e) {} };
     // "(2)" en el título de la pestaña de Touchpoint mientras haya algo sin leer
     const PRE = /^\(\d+\+?\) /;
@@ -75,7 +76,7 @@
     function alMensaje(e) {
         const d = e.data; if (!d?.omtChat) return;
         if (d.tipo === 'estado') { sinLeer = +d.sinLeer || 0; entrar = !!d.entrar; if (!sinLeer) pendientes = 0; pintarNum(); }
-        if (d.tipo === 'nuevo') { if (d.sonar) sonar(); mostrarAviso(d); }
+        if (d.tipo === 'nuevo') { if (d.sonar && !enLlamada()) sonar(); mostrarAviso(d); } // en llamada: solo lo visual
         if (d.tipo === 'cerrar') cerrar();
     }
     function crear() {
