@@ -1,7 +1,7 @@
 {
- "version": "2.2",
+ "version": "2.3",
  "archivos": {
-  "background.js": "d76d6f909b905ec4bc63539ec57514b91a719f6ac7728a15c105f3b0d5b4598d",
+  "background.js": "dc4a82b677f196cc20a810be79fc90d309727baf5c7104fe7d8918c76703d7f5",
   "barra.js": "b29a16151c22c8b7085ef2fe04ce9d495e81e6ec1e3072393c07e757cbedbbb8",
   "chat-marco.html": "b47f46d7785d29aeac95b592eb2b4cc161e9604f18c70239ce113f0ab23ed9d1",
   "chat-marco.js": "d3cc4cf730d223db90ebb14cd2af3e25ceff8a0771bba76f985f110e70dd6d9b",
@@ -13,7 +13,7 @@
   "iconos/16.png": "8858886537522e5ad96a9b9dbd01fc6c44040b89a2057c7427029afce2df0d8e",
   "iconos/32.png": "3f5f9a02a952043e73a8b1ce27de1826169e971054712e9514bd9feccb706de1",
   "iconos/48.png": "d34d88276e5ea5a39a4a1aa3de07878ac01c4e5cb62091e0dd8cb32e21d45f38",
-  "manifest.json": "1f52dd0700377767dca30cac178f8f230ec2ff40aa88c1518d06998726fafd41",
+  "manifest.json": "8c57ec724e4fb220d44d9ca44919f87afb0a39f5ba6770ec435c2f900b0ec9e8",
   "popup.html": "08bbb5bd4cbb90c12f05453a93fec6ab8ada9127dec36dfc3495e657441fd133",
   "popup.js": "b5cffeaaa7bc6485bab79a25fba8cbe8d880974b059fdfae6071d41412aff1d4",
   "recargar.html": "a7773ce19af9a79ad0fafaa5ec47954d56c547287da6e888cf7437586d716e3a",

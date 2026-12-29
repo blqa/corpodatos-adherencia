@@ -55,3 +55,10 @@ IMPORTANTE
     ya esta completa.
   - Si la PC no ve la carpeta de red al abrir Chrome, la extension
     no carga ese dia. Se arregla abriendo Chrome otra vez con red.
+
+CHAT DEL EQUIPO (desde la 2.1)
+  En Touchpoint aparece una burbuja negra abajo a la derecha: es el chat
+  de omt.godsplan.dev. Suena bajito y pone un numerito cuando llega un
+  mensaje o un aviso. La primera vez cada asesor crea un PIN de 6 numeros
+  y elige su foto. Si alguien olvida su PIN, se reinicia desde el chat:
+  Ajustes (tu foto, arriba a la derecha).
