@@ -25,6 +25,7 @@
     <script src="assets/vendor/fx-libs.js?v=20261226a" defer></script>
     <script src="assets/fx.js?v=20261226a" defer></script>
     <script src="assets/tour.js?v=20261226a" defer></script>
+    <script src="assets/chat-burbuja.js?v=20261229a" data-modo="asesor" defer></script>
 </head>
 <body class="min-h-screen">
 
@@ -92,6 +93,10 @@
                         <label><input type="checkbox" class="checkbox" data-mostrar="semana">Tu semana</label>
                         <label><input type="checkbox" class="checkbox" data-mostrar="equipo">Horarios del equipo</label>
                     </div>
+                </div>
+                <div class="pref-row flex items-center justify-between gap-3">
+                    <div><p class="label">Tu foto del chat</p><p class="hint !mt-0">La que ve el equipo junto a tus mensajes.</p></div>
+                    <button onclick="cerrarPersonalizar(); setTimeout(() => window.OMTChat?.abrir('ajustes'), 260)" class="btn btn-secondary btn-sm shrink-0">Cambiar</button>
                 </div>
                 <div class="pref-row flex items-center justify-between gap-3">
                     <p class="hint !mt-0" id="pers-guardado">Se guarda en tu perfil: la ves igual en cualquier computadora.</p>

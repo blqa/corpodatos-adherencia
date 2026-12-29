@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Tracker Agentes",
-  "version": "2.0",
-  "description": "Registra las pausas de Touchpoint, avisa a tiempo y muestra tus 8 horas",
+  "version": "2.1",
+  "description": "Registra las pausas de Touchpoint, avisa a tiempo, muestra tus 8 horas y trae el chat del equipo",
   "icons": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png", "128": "iconos/128.png" },
   "permissions": ["alarms", "storage", "notifications", "scripting"],
   "host_permissions": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
@@ -14,10 +14,10 @@
   "content_scripts": [
     {
       "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
-      "js": ["comun.js", "barra.js", "content.js"]
+      "js": ["comun.js", "barra.js", "content.js", "chat.js"]
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["recargar.html"], "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"] }
+    { "resources": ["recargar.html", "chat-marco.html"], "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"] }
   ]
 }

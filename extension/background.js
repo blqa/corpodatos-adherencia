@@ -13,7 +13,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.0';
+const VERSION = '2.1';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <meta name="robots" content="noindex">
+    <title>Chat OMT</title>
+    <!--
+        Chat interno de OMT Corpodatos.
+        - Página completa: omt.godsplan.dev/chat/
+        - Dentro de la burbuja (página del asesor, panel y extensión): omt.godsplan.dev/chat/?embed=1
+        - Para ver el diseño sin Firebase: ?demo=1 (supervisor) o ?demo=1&como=10231 (un asesor)
+        Las reglas de Firestore que necesita están en reglas.txt
+    -->
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <script>
+        try { var t = localStorage.getItem('theme'); if (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (e) {}
+        if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');
+    </script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="chat.css?v=20261229a">
+</head>
+<body>
+    <div id="app" class="ct"><div class="ct-cargando"><span class="ct-gira"></span></div></div>
+    <div id="ct-toast" class="ct-toast" role="status" hidden></div>
+    <script type="module" src="chat.js?v=20261229a"></script>
+</body>
+</html>
