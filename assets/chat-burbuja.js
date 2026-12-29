@@ -32,6 +32,8 @@
         .caja{position:fixed;right:20px;bottom:calc(var(--abajo,20px) + 68px);width:400px;height:min(640px,calc(100vh - var(--abajo,20px) - 100px));border-radius:18px;overflow:hidden;background:#fff;
             box-shadow:0 2px 6px rgb(0 0 0 / .12),0 30px 70px -20px rgb(0 0 0 / .5);transform-origin:bottom right;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s;
             opacity:0;transform:translateY(10px) scale(.97);visibility:hidden;pointer-events:none}
+        .caja.grande{width:min(980px,calc(100vw - 40px));height:min(720px,calc(100vh - var(--abajo,20px) - 100px))}
+        :host(.sinbola) .bola{display:none} :host(.sinbola) .aviso{bottom:calc(var(--abajo,20px) + 8px)}
         .caja.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
         iframe{width:100%;height:100%;border:0;display:block;background:#fff}
         .aviso{position:fixed;right:20px;bottom:calc(var(--abajo,20px) + 68px);width:300px;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#0b0d0d;color:#fff;
@@ -50,12 +52,15 @@
         } catch (e) {}
     }
     const decir = (m) => { try { marco?.contentWindow?.postMessage({ omtChat: 1, ...m }, location.origin); } catch (e) {} };
+    // En el teléfono, si la barra de abajo trae "Chat", el numerito va ahí y la bola no se ve
+    const enBarra = () => innerWidth < 768 && document.querySelector('.cel-barra a[data-id="chat"]');
     function pintarNum() {
+        const b = enBarra(); raiz?.host.classList.toggle('sinbola', !!b); if (b) { if (sinLeer) b.dataset.n = sinLeer > 99 ? '99+' : sinLeer; else delete b.dataset.n; }
         num.hidden = !sinLeer && !entrar; num.classList.toggle('pto', !sinLeer && entrar); num.textContent = sinLeer ? (sinLeer > 99 ? '99+' : sinLeer) : '';
         bola.setAttribute('aria-label', sinLeer ? `Chat del equipo: ${sinLeer} sin leer` : 'Chat del equipo');
     }
-    function abrir(a) {
-        abierto = true; caja.classList.add('on'); aviso.classList.remove('on'); bola.innerHTML = svg('x'); bola.appendChild(num); pintarNum();
+    function abrir(a, o = {}) {
+        abierto = true; caja.classList.toggle('grande', !!o.grande && innerWidth >= 768); caja.classList.add('on'); aviso.classList.remove('on'); bola.innerHTML = svg('x'); bola.appendChild(num); pintarNum();
         decir({ tipo: 'visible', abierto: true }); if (a) decir({ tipo: 'ir', a }); setTimeout(() => marco.focus(), 80);
     }
     function cerrar() { abierto = false; caja.classList.remove('on'); bola.innerHTML = svg('chat'); bola.appendChild(num); pintarNum(); decir({ tipo: 'visible', abierto: false }); }
@@ -92,7 +97,7 @@
     function acomodar() {
         if (!host) return; let abajo = 20;
         if (innerWidth < 768) { const b = [...document.querySelectorAll('.cel-barra, .mobile-nav')].find(x => x.offsetParent !== null && getComputedStyle(x).display !== 'none'); if (b) abajo = Math.max(20, innerHeight - b.getBoundingClientRect().top + 12); }
-        host.style.setProperty('--abajo', abajo + 'px');
+        host.style.setProperty('--abajo', abajo + 'px'); if (num) pintarNum();
     }
     addEventListener('resize', acomodar);
     // El asesor: la burbuja sale cuando ya puso su ID, y cambia si entra otra persona
@@ -106,5 +111,8 @@
     }
     const empezar = () => { revisar(); setInterval(revisar, 1500); };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', empezar) : empezar();
-    window.OMTChat = { abrir: (a) => { if (!host) revisar(); host && abrir(a); }, cerrar: () => host && cerrar() };
+    window.OMTChat = { abrir: (a, o) => { if (!host) revisar(); host && abrir(a, o); }, cerrar: () => host && cerrar() };
+    // index.html#chat (desde la barra de otra página) abre el chat
+    const porDireccion = () => { if (location.hash === '#chat') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => window.OMTChat.abrir(null, { grande: true }), 300); } };
+    addEventListener('hashchange', porDireccion); setTimeout(porDireccion, 800);
 })();

@@ -24,20 +24,23 @@ export async function crearFirebase() {
     const db = getFirestore(app), auth = A.getAuth(app);
     const EST = { serverTimestamps: 'estimate' };
     let yo = null;
-    const idDe = (u) => { const c = String(u?.email || '').toLowerCase(); if (c === SUPER_CORREO) return SUPER; return c.endsWith('@' + DOMINIO) ? c.split('@')[0].toUpperCase() : null; };
-    const correoDe = (id) => id === SUPER ? SUPER_CORREO : `${String(id).toLowerCase()}@${DOMINIO}`;
+    // Asesor: <id>.<v>@chat.omt.godsplan.site; v sube cuando el supervisor le reinicia el PIN (la cuenta anterior deja de servir)
+    const leer = (u) => { const c = String(u?.email || '').toLowerCase(); if (c === SUPER_CORREO) return { id: SUPER, v: 0 }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
+    const correoDe = (id, v) => id === SUPER ? SUPER_CORREO : `${String(id).toLowerCase()}.${v || 0}@${DOMINIO}`;
+    const clave = (id, pin) => id === SUPER ? pin : `omt-${pin}-chat`; // Firebase pide 6 letras como mínimo; el PIN puede ser de 4
     const lista = (snap) => { const L = []; snap.forEach(d => L.push({ id: d.id, ...d.data(EST) })); return L; };
 
     return {
         demo: false,
         /** cb(usuario o null). usuario = { id, esSuper }. Una cuenta que no es del chat cuenta como "nadie" */
-        alCambiarSesion(cb) { A.onAuthStateChanged(auth, (u) => { const id = u && idDe(u); yo = id ? { id, esSuper: id === SUPER } : null; cb(yo, u); }); },
+        alCambiarSesion(cb) { A.onAuthStateChanged(auth, (u) => { const x = u && leer(u); yo = x ? { id: x.id, v: x.v, esSuper: x.id === SUPER } : null; cb(yo, u); }); },
         async existeId(id) { if (id === SUPER) return true; try { return (await getDoc(doc(db, 'operadores', id))).exists(); } catch (e) { return false; } },
-        async cuentaCreada(id) { if (id === SUPER) return true; try { return (await getDoc(doc(db, 'chat_cuentas', id))).exists(); } catch (e) { return e?.code === 'permission-denied' ? 'sinReglas' : null; } },
-        async entrar(id, clave) { await A.signInWithEmailAndPassword(auth, correoDe(id), clave); },
-        async crear(id, pin) {
-            await A.createUserWithEmailAndPassword(auth, correoDe(id), pin);
-            try { await setDoc(doc(db, 'chat_cuentas', id), { creada: true }); } catch (e) { console.warn('chat_cuentas', e); }
+        /** { v, creada }: v es la cuenta vigente; creada, si ya puso su PIN. 'sinReglas' si Firebase todavía no tiene las reglas */
+        async cuenta(id) { if (id === SUPER) return { v: 0, creada: true }; try { const d = await getDoc(doc(db, 'chat_cuentas', id)); return d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : { v: 0, creada: false }; } catch (e) { return e?.code === 'permission-denied' ? 'sinReglas' : null; } },
+        async entrar(id, pin, v) { await A.signInWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin)); },
+        async crear(id, pin, v) {
+            await A.createUserWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin));
+            try { await setDoc(doc(db, 'chat_cuentas', id), { v, creada: true }); } catch (e) { console.warn('chat_cuentas', e); }
         },
         salir: () => A.signOut(auth),
         async equipo() {
@@ -87,7 +90,8 @@ export async function crearFirebase() {
         difundir: (texto, para) => setDoc(doc(collection(db, 'chat_difusiones')), { de: SUPER, texto, para, ts: serverTimestamp(), leidos: {} }),
         leerDifusion: (id) => updateDoc(doc(db, 'chat_difusiones', id), { ['leidos.' + yo.id]: serverTimestamp() }),
         borrarDifusion: (id) => deleteDoc(doc(db, 'chat_difusiones', id)),
-        reiniciarPin: (id) => deleteDoc(doc(db, 'chat_cuentas', id))
+        async reiniciarPin(id) { const d = await getDoc(doc(db, 'chat_cuentas', id)); await setDoc(doc(db, 'chat_cuentas', id), { v: (d.exists() ? +d.data().v || 0 : 0) + 1, creada: false }); },
+        async cuentas() { const o = {}; (await getDocs(collection(db, 'chat_cuentas'))).forEach(d => o[d.id] = d.data()); return o; }
     };
 }
 
@@ -129,11 +133,11 @@ export function crearDemo(comoId = SUPER) {
     const cuenta = new Set(['10231', '10544', '11020']);
     return {
         demo: true,
-        alCambiarSesion(cb) { this._cb = cb; setTimeout(() => { yo = comoId ? { id: comoId, esSuper: comoId === SUPER } : null; cb(yo); }, 60); },
+        alCambiarSesion(cb) { this._cb = cb; setTimeout(() => { yo = comoId ? { id: comoId, v: 0, esSuper: comoId === SUPER } : null; cb(yo); }, 60); },
         async existeId(id) { return id === SUPER || equipo.some(e => e.id === id); },
-        async cuentaCreada(id) { return id === SUPER || cuenta.has(id); },
-        async entrar(id, clave) { if (clave.length < 6) { const e = new Error('mal'); e.code = 'auth/invalid-credential'; throw e; } yo = { id, esSuper: id === SUPER }; this._cb(yo); },
-        async crear(id) { cuenta.add(id); yo = { id, esSuper: false }; this._cb(yo); },
+        async cuenta(id) { return { v: 0, creada: id === SUPER || cuenta.has(id) }; },
+        async entrar(id, pin) { if (pin.length < 4) { const e = new Error('mal'); e.code = 'auth/invalid-credential'; throw e; } yo = { id, v: 0, esSuper: id === SUPER }; this._cb(yo); },
+        async crear(id) { cuenta.add(id); yo = { id, v: 0, esSuper: false }; this._cb(yo); },
         async salir() { yo = null; this._cb(null); },
         async equipo() { return equipo.slice(); },
         oirPerfiles(cb) { oyentes.perfiles.push(cb); cb({ ...perfiles }); return () => {}; },
@@ -149,6 +153,7 @@ export function crearDemo(comoId = SUPER) {
         async difundir(texto, para) { difusiones.push({ id: 'd' + n++, de: SUPER, texto, para, ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); },
         async leerDifusion(id) { const d = difusiones.find(x => x.id === id); d.leidos[yo.id] = Date.now(); oyentes.dif.forEach(f => f(misDif())); },
         async borrarDifusion(id) { difusiones.splice(difusiones.findIndex(x => x.id === id), 1); oyentes.dif.forEach(f => f(misDif())); },
-        async reiniciarPin(id) { cuenta.delete(id); }
+        async reiniciarPin(id) { cuenta.delete(id); },
+        async cuentas() { return Object.fromEntries([...cuenta].map(id => [id, { v: 0, creada: true }])); }
     };
 }

@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229f';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229f';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229g';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229g';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -129,18 +129,18 @@ async function pantallaEntrar(id) {
     }
     $app.innerHTML = `<div class="ct-cargando"><span class="ct-gira"></span></div>`;
     const esSup = id === SUPER;
-    const [existe, creada] = esSup ? [true, true] : await Promise.all([B.existeId(id), B.cuentaCreada(id)]);
-    if (creada === 'sinReglas') { decirAfuera({ tipo: 'estado', sinLeer: 0, noListo: true }); $app.innerHTML = pantallaSimple('lock-key', 'El chat todavía no está listo', 'Falta un permiso en Firebase. Avísale a tu supervisor.', '<button class="bt pri" onclick="location.reload()">Revisar otra vez</button>'); return; }
+    const [existe, cuenta] = esSup ? [true, { v: 0, creada: true }] : await Promise.all([B.existeId(id), B.cuenta(id)]);
+    if (cuenta === 'sinReglas') { decirAfuera({ tipo: 'estado', sinLeer: 0, noListo: true }); $app.innerHTML = pantallaSimple('lock-key', 'El chat todavía no está listo', 'Falta un permiso en Firebase. Avísale a tu supervisor.', '<button class="bt pri" onclick="location.reload()">Revisar otra vez</button>'); return; }
     decirAfuera({ tipo: 'estado', sinLeer: 0, entrar: true });
     if (!existe) { $app.innerHTML = pantallaSimple('warning-circle', 'No encontramos ese ID', `El ID ${esc(id)} no está dado de alta. Revísalo con tu supervisor.`, EMBED ? '' : '<button class="bt pri" id="otro-id">Escribir otro ID</button>'); $('#otro-id')?.addEventListener('click', () => { idPedido = ''; pantallaEntrar(''); }); return; }
     const quien = esSup ? SUPER_NOMBRE : (await B.equipo().catch(() => [])).find(x => x.id === id)?.nombre || `ID ${id}`;
-    const crear = !esSup && creada === false;
+    const crear = !esSup && cuenta && !cuenta.creada, v = cuenta?.v || 0;
     $app.innerHTML = base(`<h1>${crear ? 'Crea tu PIN del chat' : 'Entra al chat'}</h1>
         <p class="lead">${esc(quien)} · ID ${esc(id)}${!EMBED ? ` · <button type="button" class="nota" id="otro-id" style="text-decoration:underline">No soy yo</button>` : ''}</p>
         ${crear ? AVISO_INTERNO : ''}
-        <label class="etq" for="e-pin">${esSup ? 'Tu contraseña de supervisor' : crear ? 'Inventa un PIN de 6 números' : 'Tu PIN del chat'}</label>
-        <input id="e-pin" class="campo ${esSup ? '' : 'pin'}" type="password" ${esSup ? 'autocomplete="current-password"' : 'inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off"'} required>
-        ${crear ? `<label class="etq" for="e-pin2">Escríbelo otra vez</label><input id="e-pin2" class="campo pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+        <label class="etq" for="e-pin">${esSup ? 'Tu contraseña de supervisor' : crear ? 'Inventa un PIN de 4 a 8 números' : 'Tu PIN del chat'}</label>
+        <input id="e-pin" class="campo ${esSup ? '' : 'pin'}" type="password" ${esSup ? 'autocomplete="current-password"' : 'inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="off"'} required>
+        ${crear ? `<label class="etq" for="e-pin2">Escríbelo otra vez</label><input id="e-pin2" class="campo pin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" required>
             <p class="nota">Solo tú lo sabes. Te lo pide una vez en cada computadora.</p>` : esSup ? '' : `<p class="nota">¿Se te olvidó? Pídele a tu supervisor que te lo reinicie.</p>`}
         <p class="error" id="e-err" hidden></p>
         <button class="bt pri ancho" style="margin-top:18px" id="e-ir">${crear ? 'Crear y entrar' : 'Entrar'}</button>`);
@@ -149,13 +149,13 @@ async function pantallaEntrar(id) {
     const err = (t) => { const x = $('#e-err'); x.textContent = t; x.hidden = false; $('#e-ir').disabled = false; $('#e-ir').textContent = crear ? 'Crear y entrar' : 'Entrar'; };
     $('#f-entrar').onsubmit = async (e) => {
         e.preventDefault(); const pin = $('#e-pin').value;
-        if (!esSup && !/^\d{6}$/.test(pin)) return err('El PIN son 6 números.');
+        if (!esSup && !/^\d{4,8}$/.test(pin)) return err('El PIN es de 4 a 8 números.');
         if (crear && pin !== $('#e-pin2').value) return err('Los dos PIN no son iguales.');
         $('#e-ir').disabled = true; $('#e-ir').innerHTML = '<span class="ct-gira" style="width:18px;height:18px;border-width:2px"></span>';
-        try { crear ? await B.crear(id, pin) : await B.entrar(id, pin); }
+        try { crear ? await B.crear(id, pin, v) : await B.entrar(id, pin, v); }
         catch (x) {
             const c = x.code || '';
-            if (c === 'auth/email-already-in-use') return err('Ese ID ya tiene PIN. Recarga y escríbelo, o pídele a tu supervisor que lo reinicie.');
+            if (c === 'auth/email-already-in-use') return err('Ese ID ya tiene PIN. Pídele a tu supervisor que te lo reinicie.');
             if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found') return err(esSup ? 'Contraseña incorrecta.' : 'PIN incorrecto.');
             if (c === 'auth/too-many-requests') return err('Demasiados intentos. Espera unos minutos.');
             if (c === 'auth/network-request-failed') return err('Sin conexión a internet.');
@@ -168,6 +168,8 @@ async function pantallaEntrar(id) {
 // ---------- Ya adentro ----------
 async function iniciar() {
     $app.innerHTML = `<div class="ct-cargando"><span class="ct-gira"></span></div>`;
+    // Si el supervisor le reinició el PIN, esta sesión ya no sirve: se le pide crear uno nuevo
+    if (!E.yo.esSuper) { const c = await B.cuenta(E.yo.id); if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await B.salir(); return; } }
     try {
         E.equipo = await B.equipo(); E.nombres = Object.fromEntries(E.equipo.map(x => [x.id, x.nombre]));
     } catch (e) { return sinPermiso(e); }
@@ -512,16 +514,27 @@ function pintarAjustes(V) {
     V.innerHTML = `${cabVista(av(E.yo.id), 'Ajustes', esc(nombre(E.yo.id)))}
         <div class="ct-pag"><section><span class="etq" style="margin-top:0">Tu foto de perfil</span>${ed.html}<div class="fila-bt" style="justify-content:flex-end;margin-top:12px"><button class="bt pri chico" id="pf-guardar">Guardar foto</button></div></section>
         <label class="interruptor"><span><b>Sonido al llegar un mensaje</b><br><span class="nota">Un sonido bajito, solo en esta computadora.</span></span><input type="checkbox" id="aj-sonido" ${PREFS.sonido ? 'checked' : ''}></label>
-        ${E.yo.esSuper ? `<section style="border-top:1px solid var(--borde);padding-top:12px"><b>Si alguien olvida su PIN</b>
-            <ol class="nota" style="padding-left:18px;line-height:1.6"><li>En Firebase, entra a <a href="https://console.firebase.google.com/project/tratocom-d38e7/authentication/users" target="_blank" rel="noopener">Authentication</a> y borra el usuario <code>ID@chat.omt.godsplan.site</code> de esa persona.</li><li>Aquí elige a la persona y pícale Reiniciar. La próxima vez que entre, crea un PIN nuevo.</li></ol>
-            <div class="fila-bt" style="justify-content:flex-start"><select class="campo" id="aj-quien" style="height:38px;font-size:14px;width:auto;flex:1">${E.equipo.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)} · ${esc(x.id)}</option>`).join('')}</select><button class="bt chico" id="aj-reiniciar">Reiniciar</button></div></section>`
+        ${E.yo.esSuper ? `<section style="border-top:1px solid var(--borde);padding-top:12px"><b>PIN de tus asesores</b>
+            <p class="nota">Nadie puede ver los PIN, ni tú. Si alguien olvida el suyo, pícale <b>Reiniciar PIN</b>: la próxima vez que entre crea uno nuevo.</p>
+            <div class="elige" id="aj-pines" style="max-height:none"><p class="ct-vacio-l">Cargando…</p></div></section>`
             : `<p class="nota" style="border-top:1px solid var(--borde);padding-top:12px">El chat es interno de la campaña OMT. Tu supervisor puede ver todas las conversaciones, también las privadas.</p>`}
         ${E.yo.esSuper ? '' : `<button class="bt peligro" id="aj-salir"><i class="ph-bold ph-sign-out"></i>Salir del chat en esta computadora</button>`}</div>`;
     ed.montar(V);
     $('#pf-guardar').onclick = async () => { try { await B.guardarPerfil(ed.valor()); toast('<b>Foto guardada</b>'); } catch (e) { toast('No se guardó. Revisa tu internet.'); } };
     $('#aj-sonido').onchange = (e) => { PREFS.sonido = e.target.checked; guardarPrefs(); if (PREFS.sonido) sonar(); };
-    $('#aj-reiniciar')?.addEventListener('click', async () => { const id = $('#aj-quien').value; try { await B.reiniciarPin(id); toast(`<b>Listo.</b> ${esc(nombre(id))} creará un PIN nuevo al entrar.`); } catch (e) { toast('No se pudo reiniciar.'); } });
+    if (E.yo.esSuper) pintarPines();
     $('#aj-salir')?.addEventListener('click', () => B.salir());
+}
+
+async function pintarPines() {
+    const L = $('#aj-pines'); if (!L) return;
+    let C = {}; try { C = await B.cuentas(); } catch (e) { L.innerHTML = '<p class="ct-vacio-l">No se pudo cargar. Revisa tu internet.</p>'; return; }
+    L.innerHTML = E.equipo.map(x => `<label style="cursor:default">${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}<br><span class="nota">${C[x.id]?.creada ? 'Ya tiene PIN' : C[x.id] ? 'Reiniciado: crea uno nuevo al entrar' : 'Todavía no entra al chat'}</span></span>
+        ${C[x.id]?.creada ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
+    $$('[data-pin]', L).forEach(b => b.onclick = async () => {
+        if (!b.classList.contains('seguro')) { b.classList.add('seguro', 'peligro'); b.textContent = '¿Seguro?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; } }, 3000); return; }
+        b.disabled = true; try { await B.reiniciarPin(b.dataset.pin); toast(`<b>Listo.</b> ${esc(nombre(b.dataset.pin))} creará un PIN nuevo al entrar.`); pintarPines(); } catch (e) { b.disabled = false; toast('No se pudo reiniciar.'); }
+    });
 }
 
 arrancar();

@@ -190,6 +190,7 @@ export function crearPcAsesor(d) {
         equipo: (b) => { equipoDia = +b.dataset.i; pintarEquipo(); if (vivo()) $(equipoDia === 2 ? '.pc-rol' : '.pc-plan').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' }); },
         menu: () => abrirMenu($('.pc-menu').hidden),
         ajustes: () => { abrirMenu(false); window.abrirPersonalizar(); },
+        chat: () => { abrirMenu(false); window.OMTChat?.abrir(null, { grande: true }); },
         tema: () => { window.toggleTheme(); cabecera(); },
         tour: () => { abrirMenu(false); window.iniciarTour(); },
         salir: () => window.cerrarSesion()
@@ -203,7 +204,7 @@ export function crearPcAsesor(d) {
                 <a class="pc-doc" href="documento.html"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
                 <button type="button" class="pc-ib" data-a="avisos" aria-label="Avisos con sonido"></button>
                 <div class="pc-menu-c"><button type="button" class="pc-ini" data-a="menu" aria-expanded="false" aria-haspopup="true" aria-label="Tu menú" title="Tu menú"></button>
-                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tema"></button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
+                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="chat"><i class="ph-bold ph-chats-circle"></i>Chat del equipo</button><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tema"></button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
             <div class="pc-arriba pc-ancho"><div class="pc-izq"><div class="pc-reloj pc-grande"></div><div class="pc-debe-caja"></div></div><div class="pc-rels"></div></div>
             <div class="pc-ancho"><div class="pc-regla" role="group"></div></div></section>
             <section class="pc-alerta pc-ancho" hidden></section>

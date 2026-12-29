@@ -3,26 +3,35 @@
 // ===== Chat interno OMT (omt.godsplan.dev/chat) =====
 // Quién es quién:
 //   - Supervisor: la cuenta 17620@omt.godsplan.site (la misma del panel). Ve todo.
-//   - Asesor: una cuenta <ID>@chat.omt.godsplan.site que se crea con su PIN la primera vez que entra al chat,
+//   - Asesor: una cuenta que se crea con su PIN la primera vez que entra al chat,
 //     y solo si su ID existe en "operadores". Ve el chat de toda la plantilla, sus chats y los avisos que son para él.
 function chatCorreo() { return request.auth != null && request.auth.token.email is string ? request.auth.token.email : ''; }
 function chatEsSuper() { return chatCorreo() == '17620@omt.godsplan.site'; }
-function chatYo() {
-  return chatEsSuper() ? '17620'
-    : (chatCorreo().matches('^[a-z0-9]+@chat[.]omt[.]godsplan[.]site$') ? chatCorreo().split('@')[0].upper() : '');
+// Asesor: <id>.<n>@chat.omt.godsplan.site. <n> sube cada vez que el supervisor le reinicia el PIN: la cuenta anterior ya no sirve.
+function chatEsAsesor() { return chatCorreo().matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$'); }
+function chatYo() { return chatEsSuper() ? '17620' : (chatEsAsesor() ? chatCorreo().split('@')[0].split('[.]')[0].upper() : ''); }
+function chatVersion() { return int(chatCorreo().split('@')[0].split('[.]')[1]); }
+function chatCuentaVigente() {
+  return exists(/databases/$(database)/documents/chat_cuentas/$(chatYo()))
+    ? get(/databases/$(database)/documents/chat_cuentas/$(chatYo())).data.v == chatVersion()
+    : chatVersion() == 0;
 }
 function chatEsDelEquipo() {
-  return chatEsSuper() || (chatYo() != '' && exists(/databases/$(database)/documents/operadores/$(chatYo())));
+  return chatEsSuper() || (chatYo() != '' && exists(/databases/$(database)/documents/operadores/$(chatYo())) && chatCuentaVigente());
 }
 function chatExiste(id) {
   return id == '17620' || exists(/databases/$(database)/documents/operadores/$(id));
 }
 
-// Solo dice si un ID ya creó su PIN del chat (para saber si se le pide crearlo o escribirlo)
+// Si un ID ya creó su PIN del chat y cuál es su cuenta vigente (v). El supervisor la reinicia subiendo v.
 match /chat_cuentas/{id} {
   allow get: if true;
-  allow create: if chatEsDelEquipo() && chatYo() == id && request.resource.data.keys().hasOnly(['creada']);
-  allow delete: if chatEsSuper();
+  allow create, update: if chatEsSuper() && request.resource.data.keys().hasOnly(['v', 'creada'])
+      && request.resource.data.v is int && request.resource.data.creada == false
+      && request.resource.data.v == (resource == null ? 0 : resource.data.v) + 1
+    || chatEsDelEquipo() && chatYo() == id && request.resource.data.keys().hasOnly(['v', 'creada'])
+      && request.resource.data.v == chatVersion() && request.resource.data.creada == true;
+  allow delete: if false;
 }
 
 // Foto o figura de perfil de cada quien

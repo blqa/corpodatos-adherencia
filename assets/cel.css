@@ -29,6 +29,7 @@ html.fx-off *, html.fx-off *::before, html.fx-off *::after { transition: none !i
 .cel-barra i, .mobile-nav i { font-size: 22px; line-height: 1; }
 .cel-barra a[aria-current], .mobile-nav .active { color: var(--brand-text); }
 .cel-barra a span { font-variant-numeric: tabular-nums; }
+.cel-barra a[data-n]::after { content: attr(data-n); position: absolute; top: 4px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: #d3123a; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; }
 .cel-barra a[data-e]:not([data-e=""]) { color: var(--c); font-weight: 700; } .cel-barra a[data-e]:not([data-e=""]) span { font-size: 12px; }
 .cel-barra a[data-e="bath"] { --c: var(--bath); } .cel-barra a[data-e="food"] { --c: var(--food); } .cel-barra a[data-e="quality"] { --c: var(--quality); } .cel-barra a[data-e="warn"] { --c: var(--warn); } .cel-barra a[data-e="danger"] { --c: var(--danger); }
 .cel-marca { position: absolute; z-index: 0; top: 6px; bottom: 6px; left: calc(6px + (100% - 12px) / var(--n) * var(--i, 0)); width: calc((100% - 12px) / var(--n)); border-radius: 25px; background: var(--brand-soft); transition: left .45s cubic-bezier(.34, 1.3, .5, 1); }

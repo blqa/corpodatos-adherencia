@@ -216,7 +216,7 @@ export function crearCelAsesor(d) {
             <button type="button" class="cel-boton" data-a="avisos" aria-label="Avisos con sonido"><i class="ph-bold ph-bell-slash"></i></button><button type="button" class="cel-boton" data-a="ajustes" aria-label="Ajustes"><i class="ph-bold ph-sliders-horizontal"></i></button></header>
             ${PANES.map(p => `<main class="cel-pane" data-p="${p}" hidden></main>`).join('')}`;
         document.getElementById('dashboard-view').append(raiz);
-        nav = barra({ items: SECCIONES_ASESOR, activo: 'ahora', alTocar: (id) => { if (!PANES.includes(id)) return false; if (id === pane) scrollTo({ top: 0, behavior: quieto() ? 'auto' : 'smooth' }); ir(id); return true; } });
+        nav = barra({ items: SECCIONES_ASESOR, activo: 'ahora', alTocar: (id) => { if (id === 'chat' && window.OMTChat) { window.OMTChat.abrir(); return true; } if (!PANES.includes(id)) return false; if (id === pane) scrollTo({ top: 0, behavior: quieto() ? 'auto' : 'smooth' }); ir(id); return true; } });
         raiz.addEventListener('click', (e) => {
             const s = e.target.closest('[data-a="seg"] button'); if (s) { vibrar(); seg = +s.dataset.i; pintar(); return; }
             const b = e.target.closest('button[data-a]'); if (b && HACER[b.dataset.a]) { vibrar(); HACER[b.dataset.a](b); }

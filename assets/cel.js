@@ -28,6 +28,7 @@ export const SECCIONES_ASESOR = [
     { id: 'ahora', t: 'Ahora', icono: 'ph-timer', href: 'index.html' },
     { id: 'dia', t: 'Mi día', icono: 'ph-path', href: 'index.html#dia' },
     { id: 'equipo', t: 'Equipo', icono: 'ph-users-three', href: 'index.html#equipo' },
+    { id: 'chat', t: 'Chat', icono: 'ph-chats-circle', href: 'index.html#chat' },
     { id: 'documento', t: 'Documento', icono: 'ph-book-open-text', href: 'documento.html' }
 ];
 export const SECCIONES_SUPER = (raiz = '') => [
