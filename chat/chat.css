@@ -27,11 +27,12 @@ a { color: inherit; }
 i[class^="ph"], i[class*=" ph-"] { line-height: 1; }
 
 /* ---------- Armazón ---------- */
-.ct { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(280px, 340px) 1fr; }
-.ct-lado { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--borde); background: var(--papel); }
+.ct { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
+/* minmax(0, …): un texto largo (como un aviso) no ensancha la columna ni saca de la vista las horas y el botón Nuevo */
+.ct-lado { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; border-right: 1px solid var(--borde); background: var(--papel); }
 .ct-vista { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--papel); }
 @media (max-width: 719px) {
-    .ct { grid-template-columns: 1fr; }
+    .ct { grid-template-columns: minmax(0, 1fr); }
     .ct-lado { border-right: 0; }
     .ct .ct-vista { display: none; }
     .ct.en-vista .ct-lado { display: none; }
