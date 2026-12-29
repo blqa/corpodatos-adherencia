@@ -31,7 +31,7 @@
             box-shadow:0 18px 40px -12px rgb(0 0 0 / .5);text-align:left;font-size:13px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s;pointer-events:none}
         .aviso.on{opacity:1;transform:none;pointer-events:auto}
         .aviso img,.aviso .ic{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
-        .aviso .ic svg{width:16px;height:16px;fill:#fff} .aviso b{display:block;font-size:13px;margin-bottom:1px}
+        .aviso>div{flex:1;min-width:0} .aviso .ic svg{width:16px;height:16px;fill:#fff} .aviso b{display:block;font-size:13px;margin-bottom:1px}
         .aviso div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#d6dbdb}`;
 
     let host, marco, caja, bola, num, aviso, puerto, abierto = false, id = null, sinLeer = 0, entrar = false, tAviso;

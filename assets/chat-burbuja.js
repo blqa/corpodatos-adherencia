@@ -38,7 +38,7 @@
             box-shadow:0 18px 40px -12px rgb(0 0 0 / .5);text-align:left;font-size:13px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s;pointer-events:none}
         .aviso.on{opacity:1;transform:none;pointer-events:auto}
         .aviso img,.aviso .ic{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
-        .aviso .ic svg{width:16px;height:16px;fill:#fff} .aviso b{display:block;font-size:13px;margin-bottom:1px} .aviso div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#d6dbdb}
+        .aviso>div{flex:1;min-width:0} .aviso .ic svg{width:16px;height:16px;fill:#fff} .aviso b{display:block;font-size:13px;margin-bottom:1px} .aviso div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#d6dbdb}
         @media (max-width:767px){.caja{inset:0;width:auto;height:auto;border-radius:0}.caja.on~.bola{display:none}.aviso{left:12px;right:12px;width:auto}}
         @media (prefers-reduced-motion:reduce){.bola,.caja,.aviso{transition:none}.bola.late{animation:none}}`;
 
@@ -97,12 +97,14 @@
     addEventListener('resize', acomodar);
     // El asesor: la burbuja sale cuando ya puso su ID, y cambia si entra otra persona
     function revisar() {
-        const id = MODO === 'asesor' ? (idAsesor() || (PD && PD !== '1' ? PD : '')) : '';
+        // Solo cuando ya entró con su ID y se ve su página (en la pantalla de "¿Cuál es tu ID?" no sale)
+        const pagina = document.getElementById('dashboard-view'), dentro = !pagina || (!pagina.classList.contains('hidden') && getComputedStyle(pagina).display !== 'none');
+        const id = MODO === 'asesor' ? (dentro ? idAsesor() : '') : '';
         if (MODO === 'asesor' && !id) { if (host) quitar(); return; }
         if (!host) crear(id); else if (id !== idActual) { idActual = id; decir({ tipo: 'id', id }); marco.src = URL_CHAT + '?embed=1&id=' + encodeURIComponent(id) + DEMO; }
         acomodar();
     }
-    const empezar = () => { revisar(); setInterval(revisar, 3000); };
+    const empezar = () => { revisar(); setInterval(revisar, 1500); };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', empezar) : empezar();
     window.OMTChat = { abrir: (a) => { if (!host) revisar(); host && abrir(a); }, cerrar: () => host && cerrar() };
 })();
