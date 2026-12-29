@@ -51,6 +51,9 @@
         @media (prefers-reduced-motion:reduce){.bola,.caja,.aviso{transition:none}.bola.late,.bola.hay::after{animation:none}}`;
 
     let host, raiz, marco, caja, bola, num, aviso, abierto = false, idActual = null, sinLeer = 0, entrar = false, tAviso, pendientes = 0;
+    // Chrome solo deja sonar después de que la persona toca la página: con el primer clic o tecla se deja listo el sonido
+    const desbloquear = () => { try { const C = sonar.c || (sonar.c = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume(); } catch (e) {} };
+    ['pointerdown', 'keydown'].forEach(t => addEventListener(t, desbloquear, { capture: true, passive: true }));
     function sonar() {
         try {
             const C = sonar.c || (sonar.c = new (window.AudioContext || window.webkitAudioContext)()), t = C.currentTime + .01; if (C.state === 'suspended') C.resume();

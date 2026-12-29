@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229m';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229m';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229n';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229n';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -204,6 +204,8 @@ async function iniciar(intento = 0) {
     fuera.push(B.oirLecturas((l) => { E.lect = l; pintarLista(); avisarEstado(); }, mal));
     fuera.push(B.oirSalas(alCambiarSalas, mal));
     fuera.push(B.oirDifusiones(alCambiarDifusiones, mal));
+    // Si el supervisor le reinicia el PIN mientras está dentro: se le pide crear uno nuevo al momento
+    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Tu supervisor reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); B.salir(); } }, (e) => console.warn('chat_cuentas', e)));
     armar();
     if (!perfil) pantallaPerfil(true);
 }
@@ -231,7 +233,7 @@ function alCambiarSalas(salas) {
     const antes = E.conocidos; E.salas = salas;
     const ahora = {}; Object.entries(salas).forEach(([k, s]) => ahora[k] = s.ultimo?.ts || 0);
     if (antes) Object.entries(salas).forEach(([k, s]) => {
-        const u = s.ultimo; if (!u || !u.ts || u.ts <= (antes[k] || 0) || u.de === E.yo.id || !meToca(k)) return;
+        const u = s.ultimo; if (!u || !u.ts || u.ts <= (antes[k] || 0) || u.ts <= (E.lect[k] || 0) || u.de === E.yo.id || !meToca(k)) return;
         if (viendo(k)) return;
         notificar(k === 'general' ? `${corto(u.de)} en Toda la plantilla` : nombre(u.de), plano(u.texto, 110), { t: 'sala', sala: k }, u.de);
     });
@@ -260,6 +262,13 @@ function avisarEstado() {
     if (k !== ultimoEstado) { ultimoEstado = k; decirAfuera({ tipo: 'estado', sinLeer: n, listo: true }); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) marcarLoVisto(); });
+// Sin internet: una franja arriba. Lo que escriban se guarda y sale solo cuando vuelve
+function franjaRed() {
+    let f = document.getElementById('ct-red');
+    if (navigator.onLine) { f?.remove(); return; }
+    if (!f) { f = document.createElement('div'); f.id = 'ct-red'; f.className = 'ct-red'; f.setAttribute('role', 'status'); f.innerHTML = '<i class="ph-bold ph-wifi-x"></i><span>Sin internet. Lo que escribas sale cuando vuelva.</span>'; document.body.appendChild(f); }
+}
+addEventListener('online', franjaRed); addEventListener('offline', franjaRed); franjaRed();
 
 // =====================================================================
 // LO QUE SE VE

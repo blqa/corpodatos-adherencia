@@ -56,12 +56,14 @@ export async function crearFirebase() {
         },
         oirPerfiles(cb, mal) { return onSnapshot(collection(db, 'chat_perfiles'), (s) => { const o = {}; s.forEach(d => o[d.id] = d.data()); cb(o); }, mal); },
         async miPerfil() { const d = await getDoc(doc(db, 'chat_perfiles', yo.id)); return d.exists() ? d.data() : null; },
-        guardarPerfil: (p) => setDoc(doc(db, 'chat_perfiles', yo.id), { foto: p.foto || '', figura: p.figura || '', color: p.color || '', actualizado: Date.now() }),
+        guardarPerfil: (p) => reintentar(() => setDoc(doc(db, 'chat_perfiles', yo.id), { foto: p.foto || '', figura: p.figura || '', color: p.color || '', actualizado: Date.now() }), 3),
         oirLecturas(cb, mal) { return onSnapshot(doc(db, 'chat_lecturas', yo.id), (d) => cb(d.exists() ? d.data().salas || {} : {}), mal); },
-        marcarSala: (sala, t = Date.now()) => setDoc(doc(db, 'chat_lecturas', yo.id), { salas: { [sala]: t } }, { merge: true }),
+        marcarSala: (sala, t = Date.now()) => reintentar(() => setDoc(doc(db, 'chat_lecturas', yo.id), { salas: { [sala]: t } }, { merge: true }), 3),
+        /** Su propia cuenta del chat: si el supervisor le reinicia el PIN mientras está dentro, se entera al momento */
+        oirCuenta: (id, cb, mal) => onSnapshot(doc(db, 'chat_cuentas', id), (d) => cb(d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : null), mal),
         /** Todas las conversaciones que puedo ver: { id: { tipo, miembros, ultimo: { de, texto, ts } } } */
         oirSalas(cb, mal) {
-            const partes = {}, avisar = () => cb({ ...partes.a, ...partes.b });
+            const partes = {}, avisar = () => { if (yo.esSuper || (partes.a && partes.b)) cb({ ...partes.a, ...partes.b }); }; // con las dos listas: si no, al cargar todo parecía nuevo
             const poner = (k) => (s) => { partes[k] = {}; s.forEach(d => { const x = d.data(EST); partes[k][d.id] = { ...x, ultimo: x.ultimo ? { ...x.ultimo, ts: ms(x.ultimo.ts) } : null }; }); avisar(); };
             const fuera = [];
             if (yo.esSuper) fuera.push(onSnapshot(query(collection(db, 'chat_salas'), orderBy('actualizado', 'desc'), limit(200)), poner('a'), mal));
@@ -75,26 +77,31 @@ export async function crearFirebase() {
             return onSnapshot(query(collection(db, 'chat_salas', sala, 'mensajes'), orderBy('ts', 'desc'), limit(150)),
                 (s) => cb(lista(s).map(m => ({ ...m, ts: ms(m.ts) ?? Date.now() })).reverse()), mal);
         },
-        async enviar(sala, texto) {
-            const b = writeBatch(db), ref = doc(db, 'chat_salas', sala), ultimo = { de: yo.id, texto: texto.slice(0, 160), ts: serverTimestamp() };
-            b.set(doc(collection(db, 'chat_salas', sala, 'mensajes')), { de: yo.id, texto, ts: serverTimestamp() });
-            const hay = (await getDoc(ref).catch(() => null))?.exists();
-            if (hay) b.update(ref, { ultimo, actualizado: serverTimestamp() });
-            else if (sala === 'general') b.set(ref, { tipo: 'general', ultimo, actualizado: serverTimestamp() });
-            else b.set(ref, { tipo: 'privado', miembros: sala.split('__').slice(1), ultimo, actualizado: serverTimestamp() });
-            await b.commit();
+        /** El mensaje y el "último mensaje" de la conversación van juntos. La conversación se escribe completa (igual si ya existe):
+         *  así no hay que preguntar antes si existe y el mensaje sale al instante, también con internet lento. */
+        enviar(sala, texto) {
+            const msg = doc(collection(db, 'chat_salas', sala, 'mensajes')); // el mismo id en cada intento: no se duplica
+            const ultimo = () => ({ de: yo.id, texto: texto.slice(0, 160), ts: serverTimestamp() });
+            const sala_ = () => sala === 'general' ? { tipo: 'general', ultimo: ultimo(), actualizado: serverTimestamp() } : { tipo: 'privado', miembros: sala.split('__').slice(1), ultimo: ultimo(), actualizado: serverTimestamp() };
+            return reintentar(() => { const b = writeBatch(db); b.set(msg, { de: yo.id, texto, ts: serverTimestamp() }); b.set(doc(db, 'chat_salas', sala), sala_()); return b.commit(); }, 2)
+                // A veces Firebase rechaza los dos juntos y sí deja uno por uno (pasó en las pruebas justo después de reiniciar un PIN)
+                .catch(async (e) => {
+                    if (e?.code !== 'permission-denied') throw e;
+                    await reintentar(() => setDoc(doc(collection(db, 'chat_salas', sala, 'mensajes'), msg.id + 'b'), { de: yo.id, texto, ts: serverTimestamp() }), 3);
+                    await reintentar(() => setDoc(doc(db, 'chat_salas', sala), sala_()), 3).catch(x => console.warn('chat: el mensaje salió pero no se actualizó la lista', x));
+                });
         },
         borrarMensaje: (sala, id) => deleteDoc(doc(db, 'chat_salas', sala, 'mensajes', id)),
         oirDifusiones(cb, mal) {
             const conv = (s) => lista(s).map(d => ({ ...d, ts: ms(d.ts) ?? Date.now(), leidos: Object.fromEntries(Object.entries(d.leidos || {}).map(([k, v]) => [k, ms(v) ?? Date.now()])) }));
             if (yo.esSuper) return onSnapshot(query(collection(db, 'chat_difusiones'), orderBy('ts', 'desc'), limit(100)), (s) => cb(conv(s)), mal);
-            const partes = {}, avisar = () => { const o = {}; [...(partes.t || []), ...(partes.m || [])].forEach(d => o[d.id] = d); cb(Object.values(o).sort((a, b) => b.ts - a.ts)); };
+            const partes = {}, avisar = () => { if (!partes.t || !partes.m) return; const o = {}; [...partes.t, ...partes.m].forEach(d => o[d.id] = d); cb(Object.values(o).sort((a, b) => b.ts - a.ts)); };
             const f1 = onSnapshot(query(collection(db, 'chat_difusiones'), where('para', 'array-contains', 'TODOS')), (s) => { partes.t = conv(s); avisar(); }, mal);
             const f2 = onSnapshot(query(collection(db, 'chat_difusiones'), where('para', 'array-contains', yo.id)), (s) => { partes.m = conv(s); avisar(); }, mal);
             return () => { f1(); f2(); };
         },
         difundir: (texto, para) => setDoc(doc(collection(db, 'chat_difusiones')), { de: SUPER, texto, para, ts: serverTimestamp(), leidos: {} }),
-        leerDifusion: (id) => updateDoc(doc(db, 'chat_difusiones', id), { ['leidos.' + yo.id]: serverTimestamp() }),
+        leerDifusion: (id) => reintentar(() => updateDoc(doc(db, 'chat_difusiones', id), { ['leidos.' + yo.id]: serverTimestamp() }), 3),
         borrarDifusion: (id) => deleteDoc(doc(db, 'chat_difusiones', id)),
         async reiniciarPin(id) { const d = await getDoc(doc(db, 'chat_cuentas', id)); await setDoc(doc(db, 'chat_cuentas', id), { v: (d.exists() ? +d.data().v || 0 : 0) + 1, creada: false }); },
         /** Las cuentas del chat de esos IDs, una por una (las reglas dejan leer de a una, no la lista completa) */
@@ -147,6 +154,7 @@ export function crearDemo(comoId = SUPER) {
         async crear(id) { cuenta.add(id); yo = { id, v: 0, esSuper: false }; this._cb(yo); },
         async salir() { yo = null; this._cb(null); },
         async marcarCreada(id) { cuenta.add(id); },
+        oirCuenta() { return () => {}; },
         async refrescar() {},
         async equipo() { return equipo.slice(); },
         oirPerfiles(cb) { oyentes.perfiles.push(cb); cb({ ...perfiles }); return () => {}; },

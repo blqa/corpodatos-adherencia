@@ -42,6 +42,9 @@
 
     let host, marco, caja, bola, num, aviso, puerto, abierto = false, id = null, sinLeer = 0, entrar = false, tAviso, pendientes = 0;
     const vivo = () => { try { return !!chrome.runtime?.id; } catch (e) { return false; } };
+    // Chrome solo deja sonar después de que la persona toca la página: con el primer clic o tecla se deja listo el sonido
+    const desbloquear = () => { try { const C = sonar.c || (sonar.c = new AudioContext()); if (C.state === 'suspended') C.resume(); } catch (e) {} };
+    ['pointerdown', 'keydown'].forEach(t => addEventListener(t, desbloquear, { capture: true, passive: true }));
     function sonar() {
         try {
             const C = sonar.c || (sonar.c = new AudioContext()), t = C.currentTime + .01; if (C.state === 'suspended') C.resume();

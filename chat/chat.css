@@ -208,3 +208,5 @@ html.embed .ct-cab { min-height: 56px; }
     .ct-m.llega { animation: llega .28s cubic-bezier(.2, .8, .2, 1); }
     @keyframes llega { from { opacity: 0; transform: translateY(6px); } }
 }
+
+.ct-red { position: fixed; left: 0; right: 0; top: 0; z-index: 30; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 7px 12px; background: #b45309; color: #fff; font-size: 13px; font-weight: 600; }
