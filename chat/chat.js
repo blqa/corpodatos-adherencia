@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229j';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229j';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229k';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229k';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -539,7 +539,12 @@ function pintarAjustes(V) {
 
 async function pintarPines() {
     const L = $('#aj-pines'); if (!L) return;
-    let C = {}; try { C = await B.cuentas(); } catch (e) { L.innerHTML = '<p class="ct-vacio-l">No se pudo cargar. Revisa tu internet.</p>'; return; }
+    let C = {};
+    try { C = await B.cuentas(E.equipo.map(x => x.id)); }
+    catch (e) {
+        const c = e?.code || '', t = c === 'permission-denied' ? 'Firebase no dejó leer la lista: faltan las reglas del chat o no se publicaron.' : c === 'unavailable' ? 'No hay conexión con Firebase. Revisa tu internet.' : `No se pudo cargar la lista (${esc(c || e?.message || 'error')}).`;
+        L.innerHTML = `<p class="ct-vacio-l">${t}</p><button type="button" class="bt chico" id="aj-pines-otra">Intentar otra vez</button>`; $('#aj-pines-otra').onclick = pintarPines; return;
+    }
     L.innerHTML = E.equipo.map(x => `<label style="cursor:default">${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}<br><span class="nota">${C[x.id]?.creada ? 'Ya tiene PIN' : C[x.id] ? 'Reiniciado: crea uno nuevo al entrar' : 'Todavía no entra al chat'}</span></span>
         ${C[x.id]?.creada ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
     $$('[data-pin]', L).forEach(b => b.onclick = async () => {

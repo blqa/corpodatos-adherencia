@@ -91,7 +91,8 @@ export async function crearFirebase() {
         leerDifusion: (id) => updateDoc(doc(db, 'chat_difusiones', id), { ['leidos.' + yo.id]: serverTimestamp() }),
         borrarDifusion: (id) => deleteDoc(doc(db, 'chat_difusiones', id)),
         async reiniciarPin(id) { const d = await getDoc(doc(db, 'chat_cuentas', id)); await setDoc(doc(db, 'chat_cuentas', id), { v: (d.exists() ? +d.data().v || 0 : 0) + 1, creada: false }); },
-        async cuentas() { const o = {}; (await getDocs(collection(db, 'chat_cuentas'))).forEach(d => o[d.id] = d.data()); return o; }
+        /** Las cuentas del chat de esos IDs, una por una (las reglas dejan leer de a una, no la lista completa) */
+        async cuentas(ids) { const o = {}; await Promise.all(ids.map(async id => { const d = await getDoc(doc(db, 'chat_cuentas', id)); if (d.exists()) o[id] = d.data(); })); return o; }
     };
 }
 
