@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229a';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229a';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229b';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229b';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -392,7 +392,7 @@ function pintarAvisos() {
     const total = E.equipo.length, de = (d) => d.para.includes('TODOS') ? E.equipo.map(x => x.id) : d.para;
     const tarjeta = (d) => {
         const mio = d.leidos?.[E.yo.id], dest = de(d), leyeron = dest.filter(id => d.leidos?.[id]), faltan = dest.filter(id => !d.leidos?.[id]);
-        const para = d.para.includes('TODOS') ? 'Para todos' : 'Para ' + d.para.map(id => nombre(id).split(' ')[0]).join(', ');
+        const para = d.para.includes('TODOS') ? 'Para todos' : !E.yo.esSuper ? 'Para ti' : 'Para ' + d.para.map(id => nombre(id).split(' ')[0]).join(', ');
         return `<article class="ct-av${!E.yo.esSuper && !mio ? ' sinleer' : ''}" data-d="${esc(d.id)}">
             <header>${av(SUPER, 'chico')}<div class="crece"><b>${esc(SUPER_NOMBRE)}</b><small>${esc(cuando(d.ts))}${mismoDia(d.ts, Date.now()) ? '' : ' · ' + hora(d.ts)} · ${esc(para)}</small></div>
                 ${E.yo.esSuper ? `<button class="bt-i" data-quitar="${esc(d.id)}" title="Borrar aviso" aria-label="Borrar aviso"><i class="ph-bold ph-trash"></i></button>` : ''}</header>
