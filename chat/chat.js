@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229k';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229k';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229l';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229l';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -177,16 +177,29 @@ async function pantallaEntrar(id) {
 }
 
 // ---------- Ya adentro ----------
-async function iniciar() {
+let vuelta = 0;
+async function iniciar(intento = 0) {
+    const esta = ++vuelta, empezo = Date.now();
     $app.innerHTML = `<div class="ct-cargando"><span class="ct-gira"></span></div>`;
+    // Justo después de entrar, Firebase a veces tarda unos segundos en reconocer la sesión: se espera y se vuelve a intentar solo
+    const otraVez = async (e) => {
+        if (e?.code !== 'permission-denied' || intento >= 5 || esta !== vuelta || !E.yo) return false;
+        detener(); await new Promise(r => setTimeout(r, 700 * (intento + 1))); await B.refrescar?.();
+        if (esta === vuelta && E.yo) iniciar(intento + 1); return true;
+    };
     // Si el supervisor le reinició el PIN, esta sesión ya no sirve: se le pide crear uno nuevo
-    if (!E.yo.esSuper) { const c = await B.cuenta(E.yo.id); if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await B.salir(); return; } }
+    if (!E.yo.esSuper) {
+        const c = await B.cuenta(E.yo.id);
+        if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await B.salir(); return; }
+        if (c && c !== 'sinReglas' && !c.creada) B.marcarCreada?.(E.yo.id, E.yo.v).catch(() => {}); // por si no se alcanzó a guardar al crear el PIN
+    }
     try {
         E.equipo = await B.equipo(); E.nombres = Object.fromEntries(E.equipo.map(x => [x.id, x.nombre]));
-    } catch (e) { return sinPermiso(e); }
-    const mal = (e) => { console.error(e); if (e?.code === 'permission-denied') sinPermiso(e); };
+    } catch (e) { if (await otraVez(e)) return; return sinPermiso(e); }
+    const mal = async (e) => { console.error(e); if (e?.code !== 'permission-denied' || esta !== vuelta) return; if (Date.now() - empezo < 20000 && await otraVez(e)) return; sinPermiso(e); };
     let perfil;
-    try { perfil = await B.miPerfil(); } catch (e) { return sinPermiso(e); }
+    try { perfil = await B.miPerfil(); } catch (e) { if (await otraVez(e)) return; return sinPermiso(e); }
+    if (esta !== vuelta) return;
     fuera.push(B.oirPerfiles((p) => { E.perfiles = p; pintar(); }, mal));
     fuera.push(B.oirLecturas((l) => { E.lect = l; pintarLista(); avisarEstado(); }, mal));
     fuera.push(B.oirSalas(alCambiarSalas, mal));
@@ -549,7 +562,7 @@ async function pintarPines() {
         ${C[x.id]?.creada ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
     $$('[data-pin]', L).forEach(b => b.onclick = async () => {
         if (!b.classList.contains('seguro')) { b.classList.add('seguro', 'peligro'); b.textContent = '¿Seguro?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; } }, 3000); return; }
-        b.disabled = true; try { await B.reiniciarPin(b.dataset.pin); toast(`<b>Listo.</b> ${esc(nombre(b.dataset.pin))} creará un PIN nuevo al entrar.`); pintarPines(); } catch (e) { b.disabled = false; toast('No se pudo reiniciar.'); }
+        b.disabled = true; try { await B.reiniciarPin(b.dataset.pin); toast(`<b>Listo.</b> ${esc(nombre(b.dataset.pin))} creará un PIN nuevo al entrar.`); pintarPines(); } catch (e) { console.error(e); b.disabled = false; b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; toast(e?.code === 'permission-denied' ? '<b>No se pudo reiniciar.</b><span>Firebase no lo dejó: pega otra vez las reglas completas del chat.</span>' : e?.code === 'unavailable' ? '<b>No se pudo reiniciar.</b><span>No hay conexión con Firebase.</span>' : `<b>No se pudo reiniciar.</b><span>${esc(e?.code || e?.message || 'Error')}</span>`); }
     });
 }
 

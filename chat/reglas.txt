@@ -13,7 +13,7 @@ function chatYo() { return chatEsSuper() ? '17620' : (chatEsAsesor() ? chatCorre
 function chatVersion() { return int(chatCorreo().split('@')[0].split('[.]')[1]); }
 function chatCuentaVigente() {
   return exists(/databases/$(database)/documents/chat_cuentas/$(chatYo()))
-    ? get(/databases/$(database)/documents/chat_cuentas/$(chatYo())).data.v == chatVersion()
+    ? get(/databases/$(database)/documents/chat_cuentas/$(chatYo())).data.get('v', 0) == chatVersion()
     : chatVersion() == 0;
 }
 function chatEsDelEquipo() {
@@ -28,7 +28,7 @@ match /chat_cuentas/{id} {
   allow get: if true;
   allow create, update: if chatEsSuper() && request.resource.data.keys().hasOnly(['v', 'creada'])
       && request.resource.data.v is int && request.resource.data.creada == false
-      && request.resource.data.v == (resource == null ? 0 : resource.data.v) + 1
+      && request.resource.data.v == (resource == null ? 0 : resource.data.get('v', 0)) + 1
     || chatEsDelEquipo() && chatYo() == id && request.resource.data.keys().hasOnly(['v', 'creada'])
       && request.resource.data.v == chatVersion() && request.resource.data.creada == true;
   allow delete: if false;

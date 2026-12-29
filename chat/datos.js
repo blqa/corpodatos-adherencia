@@ -25,6 +25,7 @@ export async function crearFirebase() {
     const EST = { serverTimestamps: 'estimate' };
     let yo = null;
     // Asesor: <id>.<v>@chat.omt.godsplan.site; v sube cuando el supervisor le reinicia el PIN (la cuenta anterior deja de servir)
+    const reintentar = async (f, n = 5) => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (e?.code !== 'permission-denied' || i >= n - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); await auth.currentUser?.getIdToken(true).catch(() => {}); } } };
     const leer = (u) => { const c = String(u?.email || '').toLowerCase(); if (c === SUPER_CORREO) return { id: SUPER, v: 0 }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
     const correoDe = (id, v) => id === SUPER ? SUPER_CORREO : `${String(id).toLowerCase()}.${v || 0}@${DOMINIO}`;
     const clave = (id, pin) => id === SUPER ? pin : `omt-${pin}-chat`; // Firebase pide 6 letras como mínimo; el PIN puede ser de 4
@@ -39,9 +40,14 @@ export async function crearFirebase() {
         async cuenta(id) { if (id === SUPER) return { v: 0, creada: true }; try { const d = await getDoc(doc(db, 'chat_cuentas', id)); return d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : { v: 0, creada: false }; } catch (e) { return e?.code === 'permission-denied' ? 'sinReglas' : null; } },
         async entrar(id, pin, v) { await A.signInWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin)); },
         async crear(id, pin, v) {
-            await A.createUserWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin));
-            try { await setDoc(doc(db, 'chat_cuentas', id), { v, creada: true }); } catch (e) { console.warn('chat_cuentas', e); }
+            // Si la cuenta ya se había hecho (se cortó a la mitad la otra vez), se entra con ese mismo PIN
+            try { await A.createUserWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin)); }
+            catch (e) { if (e?.code !== 'auth/email-already-in-use') throw e; await A.signInWithEmailAndPassword(auth, correoDe(id, v), clave(id, pin)); }
+            await this.marcarCreada(id, v).catch(e => console.warn('chat_cuentas', e));
         },
+        marcarCreada(id, v) { return reintentar(() => setDoc(doc(db, 'chat_cuentas', id), { v, creada: true })); },
+        /** Justo después de entrar, Firestore a veces todavía no tiene la sesión nueva: se renueva y ya */
+        refrescar: () => auth.currentUser?.getIdToken(true).catch(() => {}),
         salir: () => A.signOut(auth),
         async equipo() {
             const L = [];
@@ -140,6 +146,8 @@ export function crearDemo(comoId = SUPER) {
         async entrar(id, pin) { if (pin.length < 4) { const e = new Error('mal'); e.code = 'auth/invalid-credential'; throw e; } yo = { id, v: 0, esSuper: id === SUPER }; this._cb(yo); },
         async crear(id) { cuenta.add(id); yo = { id, v: 0, esSuper: false }; this._cb(yo); },
         async salir() { yo = null; this._cb(null); },
+        async marcarCreada(id) { cuenta.add(id); },
+        async refrescar() {},
         async equipo() { return equipo.slice(); },
         oirPerfiles(cb) { oyentes.perfiles.push(cb); cb({ ...perfiles }); return () => {}; },
         async miPerfil() { return perfiles[yo.id] || null; },
