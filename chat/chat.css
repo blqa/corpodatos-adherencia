@@ -187,7 +187,7 @@ i[class^="ph"], i[class*=" ph-"] { line-height: 1; }
 .ct-pant p.lead { color: var(--t2); margin: 0 0 6px; }
 .ct-interno { display: flex; gap: 10px; padding: 11px 13px; border-radius: 12px; background: var(--priv); color: var(--priv-t); font-size: 13px; margin: 16px 0 4px; line-height: 1.4; }
 .ct-interno i { font-size: 18px; flex: none; margin-top: 1px; }
-.figuras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+.figuras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; max-width: 400px; }
 .figuras button { aspect-ratio: 1; border-radius: 10px; font-size: 20px; display: grid; place-items: center; background: var(--s2); }
 .figuras button.on { outline: 2px solid var(--tinta); outline-offset: 1px; }
 .colores { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
