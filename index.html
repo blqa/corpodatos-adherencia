@@ -25,7 +25,7 @@
     <script src="assets/vendor/fx-libs.js?v=20261226a" defer></script>
     <script src="assets/fx.js?v=20261226a" defer></script>
     <script src="assets/tour.js?v=20261226a" defer></script>
-    <script src="assets/chat-burbuja.js?v=20261229h" data-modo="asesor" defer></script>
+    <script src="assets/chat-burbuja.js?v=20261229i" data-modo="asesor" defer></script>
 </head>
 <body class="min-h-screen">
 
@@ -428,7 +428,8 @@
         /** En la pestaña del navegador: a qué hora vuelves, aunque estés en Touchpoint */
         function rotular() {
             const c = miCuenta(), t = c.activo && c.vuelve ? `${c.resta > 0 ? 'Vuelve' : 'Debías volver'} ${hhmm(c.vuelve)} | ${metaEstado[c.activo].label}` : 'Mi adherencia';
-            if (document.title !== t) document.title = t;
+            const tt = (window.OMTChat?.prefijo?.() || '') + t; // el "(2)" de mensajes sin leer del chat
+            if (document.title !== tt) document.title = tt;
         }
         function tic() {
             if (!asesorDatos || !abierta) return;

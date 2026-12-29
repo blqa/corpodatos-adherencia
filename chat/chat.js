@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229h';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229h';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229i';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229i';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -32,7 +32,7 @@ window.addEventListener('message', (e) => {
     if (e.source !== window.parent || !e.data?.omtChat || !(e.origin === location.origin || e.origin.startsWith('chrome-extension://'))) return;
     const d = e.data;
     if (d.tipo === 'visible') { abierto = !!d.abierto; if (abierto) { marcarLoVisto(); if (E.vista.t === 'sala') setTimeout(() => $('.ct-caja textarea')?.focus(), 60); } }
-    if (d.tipo === 'ir' && E.yo) ir({ t: d.a === 'ajustes' ? 'ajustes' : d.a === 'avisos' ? 'avisos' : 'lista' });
+    if (d.tipo === 'ir' && E.yo) ir(destino(d.a, d.sala));
     if (d.tipo === 'id' && d.id && String(d.id).toUpperCase() !== idPedido) { idPedido = String(d.id).toUpperCase(); if (E.yo && !E.yo.esSuper && E.yo.id !== idPedido) B.salir(); }
 });
 const cerrar = () => decirAfuera({ tipo: 'cerrar' });
@@ -75,6 +75,16 @@ const meToca = (s) => s === 'general' || (esPrivada(s) && s.split('__').includes
 const sinLeerSala = (s) => { const u = E.salas[s]?.ultimo; return !!(u && u.de !== E.yo.id && u.ts && u.ts > (E.lect[s] || 0) && meToca(s)); };
 const difSinLeer = () => E.yo.esSuper ? [] : E.difs.filter(d => !d.leidos?.[E.yo.id]);
 const totalSinLeer = () => Object.keys(E.salas).filter(sinLeerSala).length + difSinLeer().length;
+/** A dónde ir al abrir la burbuja: lo que esté pendiente (primero los avisos, luego el chat más nuevo sin leer) */
+function destino(a, sala) {
+    if (a === 'ajustes') return { t: 'ajustes' };
+    if (a === 'avisos') return { t: 'avisos' };
+    if (a === 'sala' && sala) return { t: 'sala', sala };
+    if (difSinLeer().length) return { t: 'avisos' };
+    const s = Object.keys(E.salas).filter(sinLeerSala).sort((x, y) => (E.salas[y].ultimo?.ts || 0) - (E.salas[x].ultimo?.ts || 0))[0];
+    if (s) return { t: 'sala', sala: s };
+    return E.vista && E.vista.t !== 'lista' ? E.vista : { t: 'lista' };
+}
 
 // ---------- Figuras ----------
 const COLORES = ['#0b0d0d', '#1e3a8a', '#2563eb', '#047857', '#6d28d9', '#be185d', '#c2410c', '#b45309', '#475569'];
@@ -117,7 +127,7 @@ const AVISO_INTERNO = `<div class="ct-interno"><i class="ph-bold ph-eye"></i><sp
 
 // ---------- Entrar ----------
 async function pantallaEntrar(id) {
-    const base = (dentro) => `<div class="ct-pant">${EMBED ? `<button class="bt-i cab-x" data-cerrar aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>` : ''}<form class="caja" id="f-entrar" autocomplete="off">
+    const base = (dentro) => `<div class="ct-pant">${EMBED ? `<button class="bt-i cab-x" data-cerrar aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>` : ''}<form class="caja" id="f-entrar" autocomplete="on">
         <span class="av ico grande"><i class="ph-bold ph-chats-circle"></i></span>${dentro}</form></div>`;
     if (!id) {
         $app.innerHTML = base(`<h1>Chat del equipo</h1><p class="lead">Escribe tu ID para entrar.</p>
@@ -138,9 +148,10 @@ async function pantallaEntrar(id) {
     $app.innerHTML = base(`<h1>${crear ? 'Crea tu PIN del chat' : 'Entra al chat'}</h1>
         <p class="lead">${esc(quien)} · ID ${esc(id)}${!EMBED ? ` · <button type="button" class="nota" id="otro-id" style="text-decoration:underline">No soy yo</button>` : ''}</p>
         ${crear ? AVISO_INTERNO : ''}
+        <input type="text" name="username" autocomplete="username" value="${esc(esSup ? '17620' : 'Chat OMT ' + id)}" readonly hidden aria-hidden="true">
         <label class="etq" for="e-pin">${esSup ? 'Tu contraseña de supervisor' : crear ? 'Inventa un PIN de 4 a 8 números' : 'Tu PIN del chat'}</label>
-        <input id="e-pin" class="campo ${esSup ? '' : 'pin'}" type="password" ${esSup ? 'autocomplete="current-password"' : 'inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="off"'} required>
-        ${crear ? `<label class="etq" for="e-pin2">Escríbelo otra vez</label><input id="e-pin2" class="campo pin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" required>
+        <input id="e-pin" class="campo ${esSup ? '' : 'pin'}" type="password" ${esSup ? 'autocomplete="current-password"' : `inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" name="password" autocomplete="${crear ? 'new-password' : 'current-password'}"`} required>
+        ${crear ? `<label class="etq" for="e-pin2">Escríbelo otra vez</label><input id="e-pin2" class="campo pin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="new-password" required>
             <p class="nota">Solo tú lo sabes. Te lo pide una vez en cada computadora.</p>` : esSup ? '' : `<p class="nota">¿Se te olvidó? Pídele a tu supervisor que te lo reinicie.</p>`}
         <p class="error" id="e-err" hidden></p>
         <button class="bt pri ancho" style="margin-top:18px" id="e-ir">${crear ? 'Crear y entrar' : 'Entrar'}</button>`);
@@ -225,7 +236,7 @@ function alCambiarDifusiones(difs) {
 const visible = () => !document.hidden && abierto;
 const viendo = (sala) => visible() && E.vista.t === 'sala' && E.vista.sala === sala;
 function notificar(titulo, texto, a, de) {
-    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, foto: fotoValida(E.perfiles[de]?.foto) ? E.perfiles[de].foto : '' }); return; }
+    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, sala: a.sala || '', foto: fotoValida(E.perfiles[de]?.foto) ? E.perfiles[de].foto : '' }); return; }
     sonar(); toast(`<b>${esc(titulo)}</b><span>${esc(texto)}</span>`, () => ir(a));
 }
 let ultimoEstado = '';

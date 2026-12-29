@@ -58,7 +58,10 @@ IMPORTANTE
 
 CHAT DEL EQUIPO (desde la 2.1)
   En Touchpoint aparece una burbuja negra abajo a la derecha: es el chat
-  de omt.godsplan.dev. Suena bajito y pone un numerito cuando llega un
-  mensaje o un aviso. La primera vez cada asesor crea un PIN de 6 numeros
-  y elige su foto. Si alguien olvida su PIN, se reinicia desde el chat:
-  Ajustes (tu foto, arriba a la derecha).
+  de omt.godsplan.dev, la misma que en la pagina. Cuando llega algo suena
+  bajito, sale un numerito rojo que late, una tarjetita con el mensaje y
+  "(2)" en el titulo de la pestaña. Si Touchpoint no esta a la vista,
+  tambien sale una notificacion de Windows. La primera vez cada asesor
+  crea un PIN de 4 a 8 numeros y elige su foto; despues ya no lo pide en
+  esa computadora. Si alguien olvida su PIN, el supervisor lo reinicia
+  en el chat: Ajustes (tu foto, arriba a la derecha) > Reiniciar PIN.

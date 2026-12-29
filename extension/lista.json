@@ -1,11 +1,11 @@
 {
- "version": "2.3",
+ "version": "2.4",
  "archivos": {
-  "background.js": "dc4a82b677f196cc20a810be79fc90d309727baf5c7104fe7d8918c76703d7f5",
+  "background.js": "6fac6187cc9a0228a217ba764c962689746091312c983fea34a4ff0629d6b542",
   "barra.js": "b29a16151c22c8b7085ef2fe04ce9d495e81e6ec1e3072393c07e757cbedbbb8",
   "chat-marco.html": "b47f46d7785d29aeac95b592eb2b4cc161e9604f18c70239ce113f0ab23ed9d1",
   "chat-marco.js": "d3cc4cf730d223db90ebb14cd2af3e25ceff8a0771bba76f985f110e70dd6d9b",
-  "chat.js": "42fe25f769f07a84090fdf8f4cb3a99644ad20b5acef18d0c222da596a6fa31f",
+  "chat.js": "8dea0426a6de4807e9655f6dbca2fadf68a8598dfc713dee4c8cdd8d6ad3077a",
   "comun.js": "904e5cc959207b603ba57125e166241e0723c094435eeddf606ffece3860f915",
   "content.js": "67b19ebcec4ffba6153cda6ad9b8464b0dd4b24a599083b555337206a24a5a4f",
   "huella.js": "a22c7751371af9e248b515d7a9960fe4249eea475a820f8d83401887104f425c",
@@ -13,7 +13,7 @@
   "iconos/16.png": "8858886537522e5ad96a9b9dbd01fc6c44040b89a2057c7427029afce2df0d8e",
   "iconos/32.png": "3f5f9a02a952043e73a8b1ce27de1826169e971054712e9514bd9feccb706de1",
   "iconos/48.png": "d34d88276e5ea5a39a4a1aa3de07878ac01c4e5cb62091e0dd8cb32e21d45f38",
-  "manifest.json": "8c57ec724e4fb220d44d9ca44919f87afb0a39f5ba6770ec435c2f900b0ec9e8",
+  "manifest.json": "5268c65201d3972f1595163b6b2f7c2edfd1b349726ad984381f8cdced339336",
   "popup.html": "08bbb5bd4cbb90c12f05453a93fec6ab8ada9127dec36dfc3495e657441fd133",
   "popup.js": "b5cffeaaa7bc6485bab79a25fba8cbe8d880974b059fdfae6071d41412aff1d4",
   "recargar.html": "a7773ce19af9a79ad0fafaa5ec47954d56c547287da6e888cf7437586d716e3a",

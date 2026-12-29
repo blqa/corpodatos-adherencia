@@ -3,7 +3,8 @@
 // - Es la misma burbuja de omt.godsplan.dev: adentro va el chat de la página (chat/?embed=1).
 // - El chat va dentro de chat-marco.html (una página de la extensión): así Touchpoint no lo bloquea
 //   y lo que se dice el chat con esta burbuja va por un canal privado que Touchpoint no ve.
-// - Suena bajito y pone un numerito cuando llega un mensaje o un aviso, aunque la burbuja esté cerrada.
+// - Cuando llega algo: suena bajito, numerito rojo que late, tarjetita con el mensaje, "(2)" en el título de la pestaña
+//   y, si Touchpoint no está a la vista, notificación de Windows (la manda background.js).
 // =====================================================================
 (() => {
     if (window.top !== window) return;
@@ -16,48 +17,64 @@
     const svg = (n) => `<svg viewBox="0 0 256 256" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
     const CSS = `:host{all:initial;position:fixed;z-index:2147483000;font-family:Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
         *{box-sizing:border-box} button{font:inherit;border:0;cursor:pointer;margin:0;padding:0}
-        .bola{position:fixed;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;background:#0b0d0d;color:#fff;display:grid;place-items:center;
+        .bola{position:fixed;right:20px;bottom:20px;width:58px;height:58px;border-radius:50%;background:#0b0d0d;color:#fff;display:grid;place-items:center;
             box-shadow:0 2px 4px rgb(0 0 0 / .18),0 12px 28px -8px rgb(0 0 0 / .45);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
-        .bola:hover{transform:scale(1.06)} .bola svg{width:23px;height:23px;fill:currentColor} .bola:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
-        .num{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#d3123a;color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
-        .num.pto{min-width:14px;width:14px;height:14px;padding:0;top:2px;right:2px} .num[hidden]{display:none}
-        .bola.late{animation:late 1.2s ease 2} @keyframes late{0%,100%{transform:scale(1)}30%{transform:scale(1.14)}60%{transform:scale(.97)}}
-        .caja{position:fixed;right:18px;bottom:82px;width:390px;height:min(620px,calc(100vh - 110px));border-radius:18px;overflow:hidden;background:#fff;
+        .bola:hover{transform:scale(1.06)} .bola:active{transform:scale(.96)} .bola svg{width:26px;height:26px;fill:currentColor} .bola:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+        .num{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#e11d48;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+        .num.pto{min-width:15px;width:15px;height:15px;padding:0;top:1px;right:1px} .num[hidden]{display:none}
+        .bola.hay::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:3px solid #e11d48;animation:aro 2.2s ease-out infinite;pointer-events:none}
+        @keyframes aro{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.55)}}
+        .bola.late{animation:late .9s ease 3} @keyframes late{0%,100%{transform:scale(1)}25%{transform:scale(1.18) rotate(-6deg)}50%{transform:scale(.96) rotate(5deg)}75%{transform:scale(1.06)}}
+        .caja{position:fixed;right:20px;bottom:92px;width:420px;height:min(660px,calc(100vh - 124px));border-radius:18px;overflow:hidden;background:#fff;
             box-shadow:0 2px 6px rgb(0 0 0 / .12),0 30px 70px -20px rgb(0 0 0 / .5);transform-origin:bottom right;opacity:0;transform:translateY(10px) scale(.97);visibility:hidden;pointer-events:none;
             transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
         .caja.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
         iframe{width:100%;height:100%;border:0;display:block;background:#fff}
-        .aviso{position:fixed;right:18px;bottom:82px;width:290px;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#0b0d0d;color:#fff;cursor:pointer;
-            box-shadow:0 18px 40px -12px rgb(0 0 0 / .5);text-align:left;font-size:13px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s;pointer-events:none}
+        .aviso{position:fixed;right:20px;bottom:92px;width:320px;display:flex;gap:11px;align-items:flex-start;padding:13px 30px 13px 13px;border-radius:16px;background:#0b0d0d;color:#fff;cursor:pointer;
+            box-shadow:0 18px 40px -12px rgb(0 0 0 / .55);text-align:left;font-size:13.5px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s;pointer-events:none;border-left:4px solid #e11d48}
         .aviso.on{opacity:1;transform:none;pointer-events:auto}
-        .aviso img,.aviso .ic{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
-        .aviso>div{flex:1;min-width:0} .aviso .ic svg{width:16px;height:16px;fill:#fff} .aviso b{display:block;font-size:13px;margin-bottom:1px}
-        .aviso div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#d6dbdb}`;
+        .aviso img,.aviso .ic{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
+        .aviso>div{flex:1;min-width:0} .aviso .ic svg{width:17px;height:17px;fill:#fff} .aviso b{display:block;font-size:13.5px;margin-bottom:2px}
+        .aviso div span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#e3e7e7}
+        .aviso small{display:block;margin-top:6px;color:#fda4af;font-weight:700;font-size:12px}
+        .aviso .cerrar-av{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:7px;color:#9aa3a3;background:none;display:grid;place-items:center} .aviso .cerrar-av svg{width:12px;height:12px;fill:currentColor}
+        @media (prefers-reduced-motion:reduce){.bola,.caja,.aviso{transition:none}.bola.late,.bola.hay::after{animation:none}}`;
 
-    let host, marco, caja, bola, num, aviso, puerto, abierto = false, id = null, sinLeer = 0, entrar = false, tAviso;
+    let host, marco, caja, bola, num, aviso, puerto, abierto = false, id = null, sinLeer = 0, entrar = false, tAviso, pendientes = 0;
     const vivo = () => { try { return !!chrome.runtime?.id; } catch (e) { return false; } };
     function sonar() {
         try {
             const C = sonar.c || (sonar.c = new AudioContext()), t = C.currentTime + .01; if (C.state === 'suspended') C.resume();
-            [[880, 0], [1318.5, .1]].forEach(([f, d]) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.05, t + d + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d + .28); o.connect(g).connect(C.destination); o.start(t + d); o.stop(t + d + .32); });
+            [[880, 0], [1318.5, .1]].forEach(([f, d]) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.06, t + d + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d + .3); o.connect(g).connect(C.destination); o.start(t + d); o.stop(t + d + .34); });
         } catch (e) {}
     }
     const decir = (m) => { try { puerto?.postMessage({ omtChat: 1, ...m }); } catch (e) {} };
-    function pintarNum() { num.hidden = !sinLeer && !entrar; num.classList.toggle('pto', !sinLeer && entrar); num.textContent = sinLeer ? (sinLeer > 99 ? '99+' : sinLeer) : ''; }
-    function abrir(a) { abierto = true; caja.classList.add('on'); aviso.classList.remove('on'); bola.innerHTML = svg('x'); bola.appendChild(num); decir({ tipo: 'visible', abierto: true }); if (a) decir({ tipo: 'ir', a }); setTimeout(() => marco.focus(), 80); }
+    // "(2)" en el título de la pestaña de Touchpoint mientras haya algo sin leer
+    const PRE = /^\(\d+\+?\) /;
+    function titulo() { const base = document.title.replace(PRE, ''), t = (host && sinLeer ? `(${sinLeer > 99 ? '99+' : sinLeer}) ` : '') + base; if (document.title !== t) document.title = t; }
+    setInterval(titulo, 1000);
+    function pintarNum() {
+        num.hidden = !sinLeer && !entrar; num.classList.toggle('pto', !sinLeer && entrar); num.textContent = sinLeer ? (sinLeer > 99 ? '99+' : sinLeer) : '';
+        bola.classList.toggle('hay', !!sinLeer || entrar); bola.setAttribute('aria-label', sinLeer ? `Chat del equipo: ${sinLeer} sin leer` : 'Chat del equipo'); titulo();
+    }
+    function abrir(a, sala) { abierto = true; pendientes = 0; caja.classList.add('on'); aviso.classList.remove('on'); bola.innerHTML = svg('x'); bola.appendChild(num); decir({ tipo: 'visible', abierto: true }); decir({ tipo: 'ir', a: a || 'pendiente', sala }); setTimeout(() => marco.focus(), 80); }
     function cerrar() { abierto = false; caja.classList.remove('on'); bola.innerHTML = svg('chat'); bola.appendChild(num); decir({ tipo: 'visible', abierto: false }); }
     function mostrarAviso(m) {
-        if (abierto) return;
-        aviso.innerHTML = `${m.foto && /^data:image\//.test(m.foto) ? '<img alt="">' : `<span class="ic">${svg(m.a === 'avisos' ? 'megafono' : 'chat')}</span>`}<div><b></b><span></span></div>`;
-        if (aviso.querySelector('img')) aviso.querySelector('img').src = m.foto;
-        aviso.querySelector('b').textContent = m.titulo || 'Mensaje nuevo'; aviso.querySelector('div span').textContent = m.texto || '';
-        aviso.onclick = () => abrir(m.a === 'avisos' ? 'avisos' : null);
-        aviso.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => aviso.classList.remove('on'), 6500);
-        bola.classList.remove('late'); void bola.offsetWidth; bola.classList.add('late');
+        pendientes++;
+        if (!abierto) {
+            aviso.innerHTML = `${m.foto && /^data:image\//.test(m.foto) ? '<img alt="">' : `<span class="ic">${svg(m.a === 'avisos' ? 'megafono' : 'chat')}</span>`}<div><b></b><span></span>${pendientes > 1 ? `<small>+${pendientes - 1} más sin leer</small>` : ''}</div><button class="cerrar-av" aria-label="Ocultar">${svg('x')}</button>`;
+            if (aviso.querySelector('img')) aviso.querySelector('img').src = m.foto;
+            aviso.querySelector('b').textContent = m.titulo || 'Mensaje nuevo'; aviso.querySelector('div span').textContent = m.texto || '';
+            aviso.onclick = (e) => { if (e.target.closest('.cerrar-av')) { aviso.classList.remove('on'); return; } abrir(m.a, m.sala); };
+            aviso.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => aviso.classList.remove('on'), 12000);
+            bola.classList.remove('late'); void bola.offsetWidth; bola.classList.add('late');
+        }
+        // Si Touchpoint no está a la vista (otra pestaña u otra ventana): notificación de Windows
+        if ((document.hidden || !document.hasFocus()) && vivo()) chrome.runtime.sendMessage({ action: 'CHAT_AVISO', titulo: m.titulo, texto: m.texto, a: m.a, sala: m.sala }).catch(() => {});
     }
     function alMensaje(e) {
         const d = e.data; if (!d?.omtChat) return;
-        if (d.tipo === 'estado') { sinLeer = +d.sinLeer || 0; entrar = !!d.entrar; pintarNum(); }
+        if (d.tipo === 'estado') { sinLeer = +d.sinLeer || 0; entrar = !!d.entrar; if (!sinLeer) pendientes = 0; pintarNum(); }
         if (d.tipo === 'nuevo') { if (d.sonar) sonar(); mostrarAviso(d); }
         if (d.tipo === 'cerrar') cerrar();
     }
@@ -78,10 +95,11 @@
         cargar(); document.documentElement.appendChild(host);
     }
     const cargar = () => { marco.src = chrome.runtime.getURL('chat-marco.html') + '?id=' + encodeURIComponent(id); sinLeer = 0; entrar = false; pintarNum(); };
-    function quitar() { host?.remove(); host = null; puerto = null; abierto = false; }
+    function quitar() { host?.remove(); host = null; puerto = null; abierto = false; sinLeer = 0; titulo(); }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) cerrar(); }, true);
     const usar = (nuevo) => { nuevo = nuevo || null; if (nuevo === id && (host || !nuevo)) return; id = nuevo; if (!id) return quitar(); host ? cargar() : crear(); };
     L.get('agenteId').then(r => usar(r.agenteId));
     L.onChanged.addListener((c) => { if (c.agenteId) usar(c.agenteId.newValue); });
+    chrome.runtime.onMessage.addListener((q) => { if (q?.action === 'CHAT_ABRIR' && host) abrir(q.a, q.sala); }); // al picar la notificación de Windows
     const latido = setInterval(() => { if (!vivo()) { clearInterval(latido); quitar(); } }, 3000); // se actualizó la extensión: deja el lugar al script nuevo
 })();

@@ -13,7 +13,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.3';
+const VERSION = '2.4';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -366,9 +366,20 @@ async function avisar(clave, titulo, texto, tono = 'warn', sonido = false) {
     try { chrome.notifications.create('t-' + clave, { type: 'basic', iconUrl: 'iconos/128.png', title: titulo, message: texto, silent: true, priority: 2 }, () => void chrome.runtime.lastError); } catch (e) {}
 }
 chrome.notifications?.onClicked.addListener(async (n) => {
-    chrome.notifications.clear(n); const tab = await obtenerTab(await lee('agenteId')); if (!tab) return;
+    chrome.notifications.clear(n);
+    // Un mensaje del chat: abre la burbuja en la pestaña donde llegó, en esa conversación
+    const chat = n.startsWith('chat-') ? (await lee('chatAviso', null, S)) : null;
+    const tab = chat?.tab || await obtenerTab(await lee('agenteId')); if (!tab) return;
     chrome.tabs.update(tab, { active: true }).then(t => chrome.windows.update(t.windowId, { focused: true })).catch(() => {});
+    if (chat) chrome.tabs.sendMessage(tab, { action: 'CHAT_ABRIR', a: chat.a, sala: chat.sala }).catch(() => {});
 });
+/** Mensaje del chat cuando Touchpoint no está a la vista: notificación de Windows (sin sonido, la burbuja ya sonó) */
+async function avisarChat(q, tab) {
+    if (!tab?.id) return;
+    const t = String(q.titulo || 'Mensaje nuevo').slice(0, 80), m = String(q.texto || '').slice(0, 180);
+    await S.set({ chatAviso: { tab: tab.id, a: q.a === 'avisos' ? 'avisos' : q.a === 'sala' ? 'sala' : 'pendiente', sala: String(q.sala || '').slice(0, 80) } });
+    try { chrome.notifications.create('chat-' + Date.now(), { type: 'basic', iconUrl: 'iconos/128.png', title: t, message: m || 'Tienes un mensaje en el chat del equipo', silent: true, priority: 2 }, () => void chrome.runtime.lastError); } catch (e) {}
+}
 
 // =====================================================================
 // 7. TURNOS DE COMIDA Y BAÑO: quién está fuera ahora mismo
@@ -499,7 +510,8 @@ const HACER = {
     SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts); },
     PAUSA_NO_PERMITIDA: (q) => { if (q.agenteId === SUPER) return; const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
     PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id),
-    HUELLAS: (q, tab, de) => recibirHuellas(q, de?.url || tab?.url)
+    HUELLAS: (q, tab, de) => recibirHuellas(q, de?.url || tab?.url),
+    CHAT_AVISO: (q, tab) => avisarChat(q, tab)
 };
 const PREGUNTAR = {
     HOLA: async () => VERSION, // la página comprueba que background.js sea de su misma versión
