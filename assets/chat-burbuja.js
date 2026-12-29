@@ -97,7 +97,7 @@
     addEventListener('resize', acomodar);
     // El asesor: la burbuja sale cuando ya puso su ID, y cambia si entra otra persona
     function revisar() {
-        const id = MODO === 'asesor' ? idAsesor() : '';
+        const id = MODO === 'asesor' ? (idAsesor() || (PD && PD !== '1' ? PD : '')) : '';
         if (MODO === 'asesor' && !id) { if (host) quitar(); return; }
         if (!host) crear(id); else if (id !== idActual) { idActual = id; decir({ tipo: 'id', id }); marco.src = URL_CHAT + '?embed=1&id=' + encodeURIComponent(id) + DEMO; }
         acomodar();

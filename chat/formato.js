@@ -69,3 +69,15 @@ export function aplicarFormato(area, que) {
     area.value = nuevo; area.focus(); area.setSelectionRange(ini, fin);
     area.dispatchEvent(new Event('input', { bubbles: true }));
 }
+
+/** Al dar Enter en un renglón de lista sigue la lista ("- " o "2. "); en un renglón de lista vacío, la termina. true si lo hizo */
+export function seguirLista(area) {
+    const { selectionStart: a, selectionEnd: b, value: v } = area; if (a !== b) return false;
+    const ini = v.lastIndexOf('\n', a - 1) + 1, m = /^(\s*)([-•]|\d{1,3}[.)])\s(.*)$/.exec(v.slice(ini, a)); if (!m) return false;
+    if (!m[3].trim()) { area.value = v.slice(0, ini) + v.slice(a); area.setSelectionRange(ini, ini); }
+    else {
+        const ins = '\n' + m[1] + (/\d/.test(m[2]) ? (parseInt(m[2], 10) + 1) + m[2].slice(-1) : m[2]) + ' ';
+        area.value = v.slice(0, a) + ins + v.slice(a); area.setSelectionRange(a + ins.length, a + ins.length);
+    }
+    area.dispatchEvent(new Event('input', { bubbles: true })); return true;
+}

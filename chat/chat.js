@@ -7,7 +7,7 @@
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
 import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229a';
-import { formatear, plano, aplicarFormato, esc } from './formato.js?v=20261229a';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229a';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -368,7 +368,12 @@ function armarCaja(k) {
     ta.value = E.borradores[k] || '';
     const crecer = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; env.disabled = !ta.value.trim(); };
     ta.addEventListener('input', crecer); crecer();
-    ta.addEventListener('keydown', (e) => { atajos(ta, e); if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); F.requestSubmit(); } });
+    ta.addEventListener('keydown', (e) => {
+        atajos(ta, e); if (e.key !== 'Enter' || e.isComposing) return;
+        const enviaConEnter = matchMedia('(hover: hover)').matches; // en computadora Enter envía y Shift+Enter baja de renglón
+        if (enviaConEnter && !e.shiftKey) { e.preventDefault(); F.requestSubmit(); return; }
+        if (seguirLista(ta)) e.preventDefault();
+    });
     conHerramientas(F, ta);
     $('#aa').onclick = () => { E.formatoOn = !E.formatoOn; guardarBorrador(); const v = ta.value, s = ta.selectionStart; F.outerHTML = cajaEscribir(); armarCaja(k); const t2 = $('#escribe textarea'); t2.value = v; t2.focus(); t2.setSelectionRange(s, s); };
     F.onsubmit = async (e) => {
@@ -427,7 +432,7 @@ function pintarNuevoAviso(V) {
     const ta = $('#t-aviso'), prev = $('#previa'), btn = $('#mandar');
     ta.value = N.texto;
     const al = () => { N.texto = ta.value; prev.innerHTML = ta.value.trim() ? formatear(ta.value) : '<span class="nota">Aquí aparece tu aviso.</span>'; const n = N.todos ? E.equipo.length : N.elegidos.size; btn.disabled = !ta.value.trim() || !n; const ne = $('#n-elegidos'); if (ne) ne.textContent = n ? `${n} ${n === 1 ? 'persona' : 'personas'}` : 'Elige al menos a una persona.'; };
-    ta.addEventListener('input', al); ta.addEventListener('keydown', (e) => atajos(ta, e)); conHerramientas($('.editor', V), ta); al();
+    ta.addEventListener('input', al); ta.addEventListener('keydown', (e) => { atajos(ta, e); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && seguirLista(ta)) e.preventDefault(); }); conHerramientas($('.editor', V), ta); al();
     $$('[data-para]', V).forEach(b => b.onclick = () => { N.todos = b.dataset.para === 'todos'; pintarNuevoAviso(V); });
     $$('.elige input', V).forEach(c => c.onchange = () => { c.checked ? N.elegidos.add(c.value) : N.elegidos.delete(c.value); al(); });
     $('#f-aviso').onsubmit = async (e) => {
