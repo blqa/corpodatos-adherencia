@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Tracker Agentes",
-  "version": "2.1",
-  "description": "Registra las pausas de Touchpoint, avisa a tiempo, muestra tus 8 horas y trae el chat del equipo",
+  "version": "2.2",
+  "description": "Registra las pausas de Touchpoint, avisa a tiempo, muestra tus 8 horas, trae el chat del equipo y las checadas de huella del supervisor",
   "icons": { "16": "iconos/16.png", "32": "iconos/32.png", "48": "iconos/48.png", "128": "iconos/128.png" },
   "permissions": ["alarms", "storage", "notifications", "scripting"],
   "host_permissions": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
@@ -15,6 +15,11 @@
     {
       "matches": ["*://10.202.69.61/*", "*://tp.ccspr9.com/*", "*://touchpoint.eccspr9.com/*"],
       "js": ["comun.js", "barra.js", "content.js", "chat.js"]
+    },
+    {
+      "matches": ["*://10.202.79.10/Intranet/Administrativos/Shutlle/*"],
+      "js": ["huella.js"],
+      "all_frames": true
     }
   ],
   "web_accessible_resources": [

@@ -13,7 +13,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.1';
+const VERSION = '2.2';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -298,7 +298,7 @@ const misRegistros = (id, dia) => { const a = new Date(dia + 'T00:00:00').getTim
 async function registrosViejos(id, dia) {
     if (await lee('instalada') !== dia) return [];
     const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ timestampValue: new Date(ts).toISOString() }), l = soloMios(await registrosEntre('fecha', v(a), v(a + 86400000)), id);
-    return l && l.filter(r => !r.id.startsWith(id + '-'));
+    return l && l.filter(r => !r.id.startsWith(id + '-') && r.tipo_evento !== 'HUELLA' && r.tipo_evento !== 'ENTRADA_MANUAL'); // la huella y la entrada a mano no son cambios de Touchpoint
 }
 
 /** Segundos que le quedan de la pausa en curso. null si no está en una pausa con límite */
@@ -324,6 +324,7 @@ async function ponerAlarmas(m) {
 const marcar = (id, k) => enSerie(async () => { const m = await espejo(id); m.avisado = { ...(m.avisado || {}), [k.split('|')[0]]: k }; await ponerEspejo(m); });
 chrome.alarms.onAlarm.addListener(async (a) => {
     if (a.name === 'cola') return mandar();
+    if (a.name === 'huellas') return mandarHuellas();
     if (a.name === 'actualizar') return revisarActualizacion();
     if (a.name === 'esperar') return revisarEspera();
     const id = await lee('agenteId'); if (!id) return;
@@ -445,13 +446,60 @@ async function enviarPulso(agenteId, diag, forzar = false) {
 }
 
 // =====================================================================
+// 8b. CHECADAS DE HUELLA (solo el supervisor)
+// huella.js las lee de la Lanzadera de la intranet cuando el supervisor abre SU tabla de asistencia.
+// Cada checada queda como un registro HUELLA con su ID; el nombre del registro lleva el día y las horas,
+// así que leerla dos veces no la repite, y si la salida cambia se guarda otra (Mi tiempo usa la más nueva).
+// =====================================================================
+const INTRANET = /^https?:\/\/10\.202\.79\.10\/Intranet\/Administrativos\/Shutlle\//i, HORA = /^\d{2}:\d{2}:\d{2}$/;
+const msDe = (dia, h) => { const [a, m, d] = dia.split('-').map(Number), [hh, mm, ss] = h.split(':').map(Number); return new Date(a, m - 1, d, hh, mm, ss).getTime(); };
+async function recibirHuellas(q, url) {
+    if (q.agenteId !== SUPER || !INTRANET.test(url || '') || !Array.isArray(q.dias)) return;
+    const hechas = await lee('huellas', {}), desde = Date.now() - 62 * 86400000, nuevas = [];
+    for (const x of q.dias.slice(0, 62)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(x?.dia || '') || !HORA.test(x.entrada || '') || (x.salida && !HORA.test(x.salida))) continue;
+        const ini = msDe(x.dia, x.entrada), fin = x.salida ? msDe(x.dia, x.salida) : ini;
+        if (!(ini > desde) || ini > Date.now() + MIN || fin < ini) continue;
+        const id = `huella-${SUPER}-${x.dia}-${x.entrada.replace(/:/g, '')}-${x.salida ? x.salida.replace(/:/g, '') : 'x'}`;
+        if (hechas[x.dia] === id) continue;
+        nuevas.push({ dia: x.dia, id, datos: { asesor_id: SUPER, asesor_nombre: 'Supervisor', tipo_evento: 'HUELLA', estado: 'Checada de huella',
+            duracion_segundos: Math.round((fin - ini) / 1000), inicio: ini, fin, fecha: { _ts: ini } } });
+    }
+    await L.set({ huellasVistas: { ts: Date.now(), dias: q.dias.length, nuevas: nuevas.length } });
+    if (!nuevas.length) return;
+    await enSerie(async () => { const pend = (await lee('huellasPend', [])).filter(p => !nuevas.some(n => n.dia === p.dia)); await L.set({ huellasPend: [...pend, ...nuevas].slice(-120) }); });
+    return mandarHuellas();
+}
+let mandandoHuellas = null;
+function mandarHuellas() {
+    return mandandoHuellas ||= (async () => {
+        for (;;) {
+            const p = (await lee('huellasPend', []))[0]; if (!p) break;
+            const r = await api(':commit', 'POST', { writes: [{ update: { name: `${RAIZ}/registros_tiempos/${p.id}`, fields: campos(p.datos) }, currentDocument: { exists: false } }] });
+            const ya = r.ok || r.status === 409; // 409: ya estaba guardada
+            if (!ya && !(r.mal && (p.fallas = (p.fallas || 0) + 1) >= 3)) { // sin red, o la base la rechazó menos de 3 veces: se intenta otra vez en 5 minutos
+                await enSerie(async () => L.set({ huellasPend: (await lee('huellasPend', [])).map(x => x.id === p.id ? p : x) }));
+                chrome.alarms.create('huellas', { delayInMinutes: 5 }); return;
+            }
+            await enSerie(async () => {
+                await L.set({ huellasPend: (await lee('huellasPend', [])).filter(x => x.id !== p.id) });
+                if (ya) await L.set({ huellas: { ...await lee('huellas', {}), [p.dia]: p.id }, huellasOk: Date.now() });
+                else { console.error('Tracker: la base no aceptó la checada', p); await L.set({ huellasError: { ts: Date.now(), dia: p.dia } }); }
+            });
+        }
+        chrome.alarms.clear('huellas');
+    })().catch(e => console.error('Tracker, huellas:', e)).finally(() => { mandandoHuellas = null; });
+}
+
+// =====================================================================
 // 9. MENSAJES
 // =====================================================================
 const HACER = {
     CAMBIAR: (q, tab) => { if (tab) guardarTab(q.agenteId, tab.id); return anotar(q.agenteId, q.estado, 'NORMAL', q.ts); },
     SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts); },
     PAUSA_NO_PERMITIDA: (q) => { if (q.agenteId === SUPER) return; const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
-    PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id)
+    PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id),
+    HUELLAS: (q, tab, de) => recibirHuellas(q, de?.url || tab?.url)
 };
 const PREGUNTAR = {
     HOLA: async () => VERSION, // la página comprueba que background.js sea de su misma versión
@@ -462,7 +510,7 @@ const PREGUNTAR = {
     VALIDAR: async (q) => { if (q.id === SUPER) return 'ok'; const o = await getDoc('operadores', q.id); return o.error ? 'sin_red' : (o.exists ? 'ok' : 'no'); }
 };
 chrome.runtime.onMessage.addListener((q, de, responder) => {
-    if (HACER[q.action]) { responder(true); HACER[q.action](q, de.tab); return; }
+    if (HACER[q.action]) { responder(true); HACER[q.action](q, de.tab, de); return; }
     if (PREGUNTAR[q.action]) { PREGUNTAR[q.action](q).then(responder, () => responder(null)); return true; }
 });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
@@ -508,7 +556,7 @@ async function arrancar() {
     if (ATRASADO && (await lee('recarga'))?.v === MANIFIESTO.version && (await lee('recarga')).n <= 3) await new Promise(x => setTimeout(x, 1500)); // se está recargando
     if (!await chrome.alarms.get('actualizar')) chrome.alarms.create('actualizar', { delayInMinutes: 2, periodInMinutes: 10 });
     const u = await lee('actualizacion', {}); if (u.version !== VERSION || u.estado !== 'al_dia') await L.set({ actualizacion: { ...u, estado: 'al_dia', version: VERSION, ts: Date.now() } });
-    refrescar(2); mandar();
+    refrescar(2); mandar(); mandarHuellas();
 }
 // Al instalarse o actualizarse entra a las pestañas de Touchpoint que ya estaban abiertas, sin recargarlas
 chrome.runtime.onInstalled.addListener(async () => {
