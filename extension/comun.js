@@ -342,17 +342,6 @@ function renglonJornada(J, { enPausa = false, ahora = Date.now() } = {}) {
     if (J.cubierto) return { tono: 'ok', icono: 'ph-check-circle', t: 'Tus excedentes ya quedan pagados porque entraste antes', det };
     return null;
 }
-/** Lo mismo para el panel del supervisor, en dos palabras: { t, v, tono, det } */
-function resumenJornada(J) {
-    if (!J) return null;
-    const det = partes(J, false).join(' · '), extra = J.extra >= 60 ? `+${extraTxt(J.extra)} extra` : '';
-    if (J.cumplio) return { t: J.seFue ? 'Cumplió sus 8 horas' : '8 horas cumplidas', v: extra, tono: 'ok', det };
-    if (J.seFue) return J.falta > PERDONA ? { t: 'Se fue debiendo', v: aprox(J.falta), tono: 'warn', det } : null;
-    if (J.noCabe) return { t: 'No completa sus 8 horas', v: `faltan ${aprox(J.noCabe)}`, tono: 'warn', det };
-    if (J.debe) return { t: `Debe ${aprox(J.debe)}`, v: `sale ${hhmm(J.sale)}`, tono: 'warn', det };
-    return null;
-}
-const htmlRenglon = (r) => r ? `<i class="ph-fill ${r.icono}"></i><span>${r.t}${r.det.length ? `<small class="tnum">${r.det.join(' · ')}</small>` : ''}</span>` : '';
 return { jornadaDe, renglonJornada, partes, extraTxt };
 })();
 

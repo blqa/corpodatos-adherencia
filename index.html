@@ -339,7 +339,7 @@
             if (!prefs.mostrar.turnos || sesionesTodas) return;
             sesionesTodas = {};
             await cargarEquipo();
-            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => sesionesTodas[d.id] = d.data()); sesionesTodas.__ok = true; pintar(); }, (e) => console.warn('lugares', e));
+            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => { if (d.id !== '17620') sesionesTodas[d.id] = d.data(); }); sesionesTodas.__ok = true; pintar(); }, (e) => console.warn('lugares', e));
         }
         function verLugares() {
             const { __ok, ...ses } = sesionesTodas || {};

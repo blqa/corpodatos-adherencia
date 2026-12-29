@@ -1,4 +1,4 @@
-TRACKER AGENTES 1.9 - INSTALACION Y ACTUALIZACION
+TRACKER AGENTES 2.0 - INSTALACION Y ACTUALIZACION
 =================================================
 
 DONDE VIVE
@@ -42,6 +42,12 @@ PROBAR UNA VERSION EN UNA SOLA PC, SIN TOCAR LA RED
 SI ALGO SALE MAL Y HAY QUE REGRESAR A LA ANTERIOR
   Poner en la red los archivos de la copia vieja y, en cada PC,
   cerrar y abrir Chrome y recargar Touchpoint con F5.
+
+TU TIEMPO COMO SUPERVISOR (desde la 2.0)
+  En tu PC, picale al icono de la extension y escribe tu ID 17620.
+  La extension cuenta tu entrada, tus salidas de Touchpoint, tus pausas
+  y tu salida, pero sin limites y sin desconectarte nunca. Tu tiempo no
+  se mezcla con el de los asesores: lo ves en el panel, en "Mi tiempo".
 
 IMPORTANTE
   - No mover ni renombrar la carpeta: Chrome la lee desde esa ruta.

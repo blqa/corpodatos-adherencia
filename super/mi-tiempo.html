@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es" class="ag pn" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <title>Mi tiempo · Adherencia</title>
+
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261226a"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261226a">
+    <script src="../assets/ext-estado.js?v=20261226a"></script>
+    <script src="../assets/fx.js?v=20261226a" defer></script>
+    <style>
+        .mt-ahora { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 16px; font-weight: 500; }
+        .mt-ahora i { font-size: 20px; }
+        .mt-mas { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 18px; font-size: 15px; color: var(--text-2); }
+        .mt-mas b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .mt-dia { list-style: none; margin: 10px 0 0; padding: 0; }
+        .mt-dia li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; }
+        .mt-dia li span:first-child { font-variant-numeric: tabular-nums; color: var(--text-2); }
+        .mt-dia li span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+        .mt-sec { margin-top: 34px; }
+        .mt-hoy small { color: var(--text-2); }
+        @media (max-width: 767px) { .mt-dia li { grid-template-columns: 96px minmax(0, 1fr) auto; } .page-inner { padding-bottom: 110px; } }
+    </style>
+</head>
+<body class="auth-pending">
+
+    <div id="toast" class="toast hidden" role="status"><i class="ph-fill ph-check-circle"></i><p></p></div>
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span><span class="nav-marca"></span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
+            </nav>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="topbar">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1>Mi tiempo</h1><p>Lo que contó la extensión con tu ID 17620, para compararlo con tus checadas de huella</p></div>
+                <div class="pn-cab-d gap-2">
+                    <button onclick="exportarCSV()" class="btn btn-secondary" title="Exportar CSV"><i class="ph-bold ph-file-csv"></i><span class="hidden sm:inline">Exportar CSV</span></button>
+                </div>
+            </header>
+
+            <div class="page">
+                <div class="page-inner">
+                    <section class="pn-sec mt-hoy">
+                        <header><h2 id="hoy-t">Hoy</h2></header>
+                        <p class="mt-ahora" id="ahora"><span class="spinner"></span></p>
+                        <dl class="pn-nums">
+                            <div><dd id="n-entrada">—</dd><dt>entrada</dt></div>
+                            <div><dd id="n-salida">—</dd><dt id="t-salida">salida</dt></div>
+                            <div><dd id="n-total">—</dd><dt>de la entrada a la salida</dt></div>
+                            <div><dd id="n-tp">—</dd><dt>dentro de Touchpoint</dt></div>
+                        </dl>
+                        <p class="mt-mas" id="mas"></p>
+                        <ul class="mt-dia" id="dia"></ul>
+                    </section>
+
+                    <section class="pn-sec mt-sec">
+                        <header><h2>Por día</h2>
+                            <form class="pn-acc" onsubmit="event.preventDefault(); pintarTabla();">
+                                <input type="date" id="desde" class="input" aria-label="Desde">
+                                <input type="date" id="hasta" class="input" aria-label="Hasta">
+                                <button type="submit" class="btn btn-secondary">Ver</button>
+                            </form>
+                        </header>
+                        <div class="au-tabla">
+                            <table class="table">
+                                <thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Total</th><th>En Touchpoint</th><th>Fuera de Touchpoint</th><th>Comida</th><th>Baño</th></tr></thead>
+                                <tbody id="tabla"><tr><td colspan="8" class="empty"><span class="spinner"></span></td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="pn-nota" id="nota">Tu tiempo oficial es el de la huella. Esto es tu control: la entrada es cuando entraste a Touchpoint y la salida cuando cerraste sesión.</p>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+        <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html" class="active" aria-current="page"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
+        <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { cuentas, desconexiones, enPausa, catDe, hhmm } from "../assets/panel-vivo.js?v=20261226a";
+
+        // =====================================================================
+        // MI TIEMPO: el tiempo del supervisor cuando pone su ID (17620) en la extensión.
+        // La extensión lo guarda igual que el de un asesor, pero sin límites ni desconexión automática,
+        // y el resto del panel lo deja fuera para que no se mezcle con el de los asesores.
+        //  - Entrada: primera vez que entró a Touchpoint ese día.
+        //  - Salida: la última vez que cerró sesión (o cerró Touchpoint) y ya no volvió.
+        //  - Fuera de Touchpoint: los ratos entre cerrar sesión y volver a entrar.
+        // =====================================================================
+        const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
+        const db = getFirestore(app), auth = getAuth(app);
+        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site', MI_ID = '17620', OCHO = 8 * 3600;
+        const SIN_LIMITES = { limites: { bano: 0, comida: 0 } };
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const pad = (n) => String(n).padStart(2, '0');
+        const isoDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const dur = (s) => { if (s === null || s === undefined) return '—'; s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${pad(m)} min` : `${m} min`; };
+        const durNum = (s) => { if (s === null || s === undefined) return '—'; s = Math.max(0, Math.round(s)); return `${Math.floor(s / 3600)}<small>h</small>${pad(Math.floor(s % 3600 / 60))}<small>min</small>`; };
+        const finDe = (r) => r.fin || r.fecha?.toDate?.().getTime() || 0;
+        const DE = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
+
+        let regs = [], ses = null, ext = null, listo = { regs: false, ses: false };
+
+        onAuthStateChanged(auth, (u) => {
+            if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
+            document.body.classList.remove('auth-pending');
+            if (arrancar.ya) return; arrancar.ya = true; arrancar();
+        });
+        window.cerrarSesionSuper = async () => { await signOut(auth); location.replace('../index.html'); };
+
+        function arrancar() {
+            const hoy = new Date(), antes = new Date(); antes.setDate(antes.getDate() - 30);
+            $('hasta').value = isoDe(hoy); $('desde').value = isoDe(antes);
+            const falla = (e) => { console.error(e); $('ahora').textContent = 'No se pudo leer tu tiempo. Recarga la página.'; };
+            // Solo tus registros (por tu ID): pocos por día, así que se leen todos y se separan aquí
+            onSnapshot(query(collection(db, 'registros_tiempos'), where('asesor_id', '==', MI_ID)), (s) => {
+                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin) regs.push(r); });
+                regs.sort((a, b) => a.fin - b.fin); listo.regs = true; pintar();
+            }, falla);
+            onSnapshot(doc(db, 'sesiones_activas', MI_ID), (d) => { ses = d.exists() ? d.data() : null; listo.ses = true; pintar(); }, falla);
+            onSnapshot(doc(db, 'extension_estado', MI_ID), (d) => { ext = d.exists() ? d.data() : null; ExtEstado.registrar(MI_ID, ext); pintar(); }, (e) => console.warn('extension_estado', e));
+            setInterval(pintarHoy, 30000);
+        }
+
+        const porDia = () => { const o = {}; regs.forEach(r => { const k = isoDe(new Date(r.fin)); (o[k] = o[k] || []).push(r); }); return o; };
+        const sesDeHoy = () => ses && ses.primeraConexion && isoDe(new Date(ses.primeraConexion)) === isoDe(new Date()) ? ses : null;
+
+        /** El día armado: entrada, salida, total, ratos fuera de Touchpoint y pausas */
+        function armarDia(L, { hoy = false, s = null, ahora = Date.now() } = {}) {
+            if (!L.length && !s) return null;
+            const e = hoy ? ExtEstado.ver(MI_ID, s) : null, dentro = !!(e && e.touchpoint && ahora - e.ultimoPulso < ExtEstado.LIMITE);
+            const login = L.find(r => r.tipo_evento === 'LOGIN'), entrada = s?.primeraConexion || login?.fin || L[0].inicio || L[0].fin;
+            const desc = desconexiones(L, { ses: s, hoy, dentro, ahora });
+            const sigue = hoy && (dentro || enPausa(s));
+            // La salida: el último cierre de sesión del que ya no volvió
+            let ultima = null; for (let i = desc.length - 1; i >= 0; i--) { const d = desc[i]; if (!d.cat && (d.salida || d.sigue) && !d.fin) { ultima = d; break; } if (d.fin) break; }
+            let salida = null, aprox = false;
+            if (sigue) salida = null;
+            else if (ultima) salida = ultima.ini;
+            else if (!hoy) { salida = L[L.length - 1].fin; aprox = true; } // no quedó registrado que cerrara sesión (apagó la PC, por ejemplo)
+            const fin = salida || ahora;
+            const ratos = desc.filter(d => d !== ultima && d.ini >= entrada && d.ini < fin);
+            const fuera = ratos.reduce((a, d) => a + (d.seg || (d.sigue ? Math.round((ahora - d.ini) / 1000) : 0)), 0);
+            const total = Math.max(0, Math.round((fin - entrada) / 1000));
+            // Pausas: hoy, lo que lleva la sesión (con la que está corriendo); otro día, lo que dicen sus registros
+            let usado = { bath: 0, food: 0, quality: 0 };
+            const pausas = L.filter(r => r.tipo_evento === 'FIN_BREAK' && catDe(r)).map(r => ({ cat: catDe(r), ini: r.inicio, fin: r.fin, seg: r.duracion_segundos || 0 }));
+            if (s) usado = cuentas({ id: MI_ID }, s, SIN_LIMITES, ahora).usado;
+            else pausas.forEach(p => usado[p.cat] += p.seg);
+            if (s && enPausa(s) && DE[s.estadoActivo]) pausas.push({ cat: s.estadoActivo, ini: s.tiempoInicioEstado, fin: null, seg: Math.round((ahora - s.tiempoInicioEstado) / 1000) });
+            return { entrada, salida, aprox, sigue, dentro, total, fuera, enTP: Math.max(0, total - fuera), usado, ratos, pausas, ultima };
+        }
+
+        function pintar() { if (!listo.regs || !listo.ses) return; pintarHoy(); pintarTabla(); }
+
+        function pintarHoy() {
+            if (!listo.regs || !listo.ses) return;
+            const ahora = Date.now(), k = isoDe(new Date()), s = sesDeHoy(), D = armarDia(porDia()[k] || [], { hoy: true, s, ahora });
+            $('hoy-t').textContent = 'Hoy, ' + new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+            if (!D) {
+                $('ahora').innerHTML = '<i class="ph-bold ph-info"></i><span>Hoy la extensión todavía no cuenta tu tiempo. En tu PC, pícale al icono de la extensión, escribe <b>17620</b> y entra a Touchpoint.</span>';
+                ['n-entrada', 'n-salida', 'n-total', 'n-tp'].forEach(i => $(i).textContent = '—'); $('mas').innerHTML = ''; $('dia').innerHTML = ''; return;
+            }
+            const enP = enPausa(s) && DE[s.estadoActivo];
+            $('ahora').innerHTML = enP ? `<i class="ph-fill ph-pause-circle"></i><span>En ${DE[s.estadoActivo].toLowerCase()} desde las ${hhmm(s.tiempoInicioEstado)}</span>`
+                : D.sigue ? `<i class="ph-fill ph-check-circle c-ok"></i><span>Estás en Touchpoint${ext?.estadoTP ? ` · ${esc(ext.estadoTP)}` : ''}</span>`
+                : `<i class="ph-fill ph-sign-out"></i><span>Fuera de Touchpoint desde las ${hhmm(D.ultima?.ini || D.salida || ahora)}</span>`;
+            $('n-entrada').textContent = hhmm(D.entrada);
+            $('n-salida').textContent = D.salida ? hhmm(D.salida) : '—'; $('t-salida').textContent = D.salida ? 'salida (si ya no vuelves)' : 'salida: sigues dentro';
+            $('n-total').innerHTML = durNum(D.total); $('n-tp').innerHTML = durNum(D.enTP);
+            const falta = OCHO - D.total;
+            $('mas').innerHTML = [
+                falta > 60 ? `Para 8 horas desde tu entrada: <b>${hhmm(D.entrada + OCHO * 1000)}</b>` : `<b>8 horas cumplidas</b>${D.total - OCHO >= 60 ? ` · ${dur(D.total - OCHO)} de más` : ''}`,
+                `Fuera de Touchpoint: <b>${dur(D.fuera)}</b>${D.ratos.length ? ` (${D.ratos.length} ${D.ratos.length === 1 ? 'vez' : 'veces'})` : ''}`,
+                `Comida: <b>${dur(D.usado.food)}</b>`, `Baño: <b>${dur(D.usado.bath)}</b>`, ...(D.usado.quality ? [`Calidad: <b>${dur(D.usado.quality)}</b>`] : [])
+            ].map(x => `<span>${x}</span>`).join('');
+            $('dia').innerHTML = filasDia(D, ahora);
+        }
+
+        /** El día en orden: entrada, pausas, ratos fuera y salida */
+        function filasDia(D, ahora) {
+            const L = [{ t: D.entrada, h: hhmm(D.entrada), q: '<i class="ph-bold ph-sign-in"></i> Entraste a Touchpoint', v: '' }];
+            D.pausas.forEach(p => L.push({ t: p.ini, h: `${hhmm(p.ini)} a ${p.fin ? hhmm(p.fin) : 'ahora'}`, q: `<i class="ph-bold ph-pause"></i> ${DE[p.cat]}`, v: dur(p.seg) }));
+            D.ratos.forEach(d => L.push({ t: d.ini, h: `${hhmm(d.ini)} a ${d.fin ? hhmm(d.fin) : 'ahora'}`, q: `<i class="ph-bold ph-sign-out"></i> Fuera de Touchpoint${d.cat ? ` (en ${DE[d.cat].toLowerCase()})` : ''}`, v: dur(d.seg ?? (ahora - d.ini) / 1000) }));
+            if (D.salida) L.push({ t: D.salida, h: hhmm(D.salida), q: `<i class="ph-bold ph-door-open"></i> ${D.aprox ? 'Última señal (no se registró que cerraras sesión)' : 'Cerraste sesión'}`, v: '' });
+            return L.sort((a, b) => a.t - b.t).map(x => `<li><span>${x.h}</span><span>${x.q}</span><span>${x.v}</span></li>`).join('');
+        }
+
+        let filasCSV = [];
+        window.pintarTabla = function () {
+            if (!listo.regs || !listo.ses) return;
+            const de = $('desde').value, a = $('hasta').value, P = porDia(), hoy = isoDe(new Date()), s = sesDeHoy(), ahora = Date.now();
+            if (s && !P[hoy]) P[hoy] = [];
+            const dias = Object.keys(P).filter(k => (!de || k >= de) && (!a || k <= a)).sort().reverse();
+            filasCSV = [];
+            $('tabla').innerHTML = dias.length ? dias.map(k => {
+                const D = armarDia(P[k], { hoy: k === hoy, s: k === hoy ? s : null, ahora }); if (!D) return '';
+                const f = new Date(k + 'T12:00:00'), nom = f.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+                const sal = D.salida ? hhmm(D.salida) + (D.aprox ? ' ≈' : '') : (k === hoy ? 'sigues' : '—');
+                filasCSV.push([k, hhmm(D.entrada), D.salida ? hhmm(D.salida) : '', Math.round(D.total / 60), Math.round(D.enTP / 60), Math.round(D.fuera / 60), Math.round(D.usado.food / 60), Math.round(D.usado.bath / 60)]);
+                return `<tr><td><b>${esc(nom)}</b></td><td>${hhmm(D.entrada)}</td><td title="${D.aprox ? 'No quedó registrado que cerraras sesión: es la última señal de la extensión' : ''}">${sal}</td><td>${dur(D.total)}</td><td>${dur(D.enTP)}</td><td>${dur(D.fuera)}</td><td>${dur(D.usado.food)}</td><td>${dur(D.usado.bath)}</td></tr>`;
+            }).join('') : '<tr><td colspan="8" class="empty">No hay días con tu tiempo en esas fechas. Empieza a contar el día en que pongas tu ID 17620 en la extensión.</td></tr>';
+        };
+
+        window.exportarCSV = function () {
+            if (!filasCSV.length) return;
+            const filas = [['Día', 'Entrada', 'Salida', 'Total (min)', 'En Touchpoint (min)', 'Fuera de Touchpoint (min)', 'Comida (min)', 'Baño (min)'], ...filasCSV];
+            const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+            link.download = `mi_tiempo_${$('desde').value}_a_${$('hasta').value}.csv`; document.body.appendChild(link); link.click(); link.remove();
+        };
+    </script>
+</body>
+</html>

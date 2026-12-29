@@ -35,6 +35,7 @@
                 <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
                 <a href="agentes.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span><span class="nav-marca"></span></a>
                 <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span></a>
                 <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
                 <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
             </nav>
@@ -128,6 +129,7 @@
         <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
         <a href="agentes.html" class="active" aria-current="page"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
         <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
     </nav>
@@ -380,7 +382,7 @@
 
             onSnapshot(collection(db, "sesiones_activas"), (snap) => {
                 App.state.sesiones = {};
-                snap.forEach(d => { if (Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
+                snap.forEach(d => { if (d.id !== '17620' && Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
             });
         }
 

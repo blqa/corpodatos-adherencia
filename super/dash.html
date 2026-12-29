@@ -89,6 +89,7 @@
                 <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
                 <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
                 <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span></a>
                 <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
                 <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
             </nav>
@@ -197,6 +198,7 @@
         <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
         <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
         <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
     </nav>
@@ -316,6 +318,7 @@
 
         // Solo el supervisor (sesión de Firebase) puede ver esta página
         const SUPERVISOR_EMAIL = '17620@omt.godsplan.site';
+        const MI_ID = '17620'; // tu ID: si lo pones en la extensión, tu tiempo se ve en Mi tiempo y no se mezcla con el de los asesores
         const auth = getAuth(app);
         onAuthStateChanged(auth, (u) => {
             if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
@@ -626,7 +629,7 @@
 
         App.Firebase = {
             escuchar: (dia, fn) => onSnapshot(query(collection(window.db, "registros_tiempos"), where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')), orderBy("fecha", "desc")), (snap) => {
-                const L = []; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.fecha) L.push(r); }); fn(L);
+                const L = []; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.fecha && r.asesor_id !== MI_ID) L.push(r); }); fn(L); // tu propio tiempo va aparte (Mi tiempo)
             }, (error) => console.error("Error escuchando los registros", error)),
             // Lo de hoy se escucha siempre: de ahí salen las rayitas, las desconexiones y las 8 horas
             escucharHoy: () => App.Firebase.escuchar(App.state.hoy, (L) => {
@@ -653,7 +656,7 @@
 
                 onSnapshot(collection(window.db, "extension_estado"), (snap) => {
                     App.state.extension = {};
-                    snap.forEach(d => { App.state.extension[d.id] = d.data(); ExtEstado.registrar(d.id, d.data()); });
+                    snap.forEach(d => { if (d.id === MI_ID) return; App.state.extension[d.id] = d.data(); ExtEstado.registrar(d.id, d.data()); });
                     App.UI.renderMonitor();
                 }, (err) => console.error("extension_estado (¿falta en las reglas?)", err));
 
@@ -674,7 +677,7 @@
                 onSnapshot(collection(window.db, "sesiones_activas"), (snap) => {
                     App.state.sesiones = {};
                     // Acepta la fecha en formato local (extensión) o ISO (web del asesor)
-                    snap.forEach(d => { const s = d.data(); if (!Utils.esHoy(s.fecha)) return; if (META[s.estadoActivo]) s.estadoActivo = META[s.estadoActivo].k; App.state.sesiones[d.id] = s; });
+                    snap.forEach(d => { const s = d.data(); if (d.id === MI_ID || !Utils.esHoy(s.fecha)) return; if (META[s.estadoActivo]) s.estadoActivo = META[s.estadoActivo].k; App.state.sesiones[d.id] = s; });
                     App.state.listo.sesiones = true; App.state.cambio++;
                     App.UI.renderMonitor(); App.UI.renderLinea(); App.Plan.pintar();
                 });

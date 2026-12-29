@@ -98,8 +98,8 @@
             document.body.classList.remove('espera'); if (ya) return; ya = true;
             const falla = (e) => { console.error(e); if (!E.gente || !E.ses) $('equipo').innerHTML = '<p class="empty">No se pudieron cargar los tiempos. Recarga la página.</p>'; };
             onSnapshot(collection(db, 'operadores'), (s) => { E.gente = {}; s.forEach(d => { const o = d.data(); E.gente[d.id] = o.nombreCorto || o.nombre || 'Asesor'; }); pintar(); }, falla);
-            onSnapshot(collection(db, 'sesiones_activas'), (s) => { E.ses = {}; s.forEach(d => { if (esHoy(d.data().fecha)) E.ses[d.id] = d.data(); }); pintar(); }, falla);
-            onSnapshot(collection(db, 'extension_estado'), (s) => { s.forEach(d => window.ExtEstado.registrar(d.id, d.data())); pintar(); }, falla);
+            onSnapshot(collection(db, 'sesiones_activas'), (s) => { E.ses = {}; s.forEach(d => { if (d.id !== '17620' && esHoy(d.data().fecha)) E.ses[d.id] = d.data(); }); pintar(); }, falla);
+            onSnapshot(collection(db, 'extension_estado'), (s) => { s.forEach(d => { if (d.id !== '17620') window.ExtEstado.registrar(d.id, d.data()); }); pintar(); }, falla);
             setInterval(tic, 1000); tic();
         });
         $('salir').addEventListener('click', async () => { marcarSoloTiempos(false); await signOut(auth); location.replace('../index.html'); });

@@ -10,6 +10,7 @@ const VERSION = chrome.runtime.getManifest().version, L = chrome.storage.local, 
 const vivo = () => !!chrome.runtime?.id; // false: la extensión se actualizó y este script ya no sirve (ya entró el nuevo)
 const enviar = async (m) => { try { return await chrome.runtime.sendMessage(m); } catch (e) { return null; } };
 const { hhmm, durTxt } = OMT;
+const SUPER = '17620', esSuper = () => miId === SUPER; // el supervisor: se cuenta su tiempo, sin turnos de pausa, sin preguntas al salir y sin avisos de encuestas
 
 // undefined (y no null): así el primer estado, aunque sea "Disponible", SÍ se envía y queda registrada la primera conexión del día
 let ultimo, miId = null, mia = null, espera = null, red = true, act = null, turnosActivo = true, sinId = false; // sinId: en esta PC no hace falta (la de un supervisor, por ejemplo)
@@ -142,6 +143,7 @@ async function avisame(cat) {
 }
 /** ¿Debe tiempo? La pregunta antes de cerrar sesión, o null si ya puede irse */
 function preguntaSalida() {
+    if (esSuper()) return null;
     const d = datos(); if (!d || d.sinId || !d.dentro) return null; const { m, ahora, dia: { enP, c, J } } = d;
     const botones = [{ v: 'si', t: 'Salir de todos modos' }, { v: 'no', t: 'Quedarme', pri: true }];
     if (enP) return { icono: 'salir', tono: 'danger', titulo: `Estás en ${{ bath: 'baño', food: 'comida', quality: 'calidad' }[c.activo]}`, texto: 'Si cierras sesión, el tiempo de tu pausa sigue contando hasta que vuelvas a entrar.', botones };
@@ -158,7 +160,7 @@ function repetirClic(que, e, x, y) {
 }
 function interceptar(e) {
     if (!vivo() || saliendo || e.target.id === 'tracker-omt') return;
-    const salir = e.target.closest?.(LOGOUT), cat = salir || !turnosActivo ? null : opcionTocada(e.target), pregunta = salir && preguntaSalida();
+    const salir = e.target.closest?.(LOGOUT), cat = salir || !turnosActivo || esSuper() ? null : opcionTocada(e.target), pregunta = salir && preguntaSalida();
     if (Date.now() < pasa.hasta && pasa.que === (salir ? 'salir' : cat)) return;
     if (salir ? !pregunta && !revisando : !cat || cat === ultimo) return; // no es de lo nuestro, o ya está en esa pausa
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
@@ -181,6 +183,7 @@ function interceptar(e) {
 // Red de seguridad: si Touchpoint cambió a comida o baño sin pasar por la revisión (por ejemplo con otro botón),
 // se revisa, se le avisa y queda registrado para el supervisor.
 async function revisarDespues(cat) {
+    if (esSuper()) return;
     if ((cat !== 'food' && cat !== 'bath') || (permiso.cat === cat && Date.now() - permiso.ts < 15000)) return;
     const p = evaluar(cat, await pedirOcupacion()); if (!p?.lleno || ultimo !== cat) return;
     enviar({ action: 'PAUSA_NO_PERMITIDA', agenteId: miId, estado: cat });
@@ -214,6 +217,7 @@ function faltaEnc() {
     return !encFue && !huboLlamada && recienEntro() ? 'inicio' : enc === false ? 'ya' : '';
 }
 function vigilarEncuestas() {
+    if (esSuper()) return;
     if (!estadoTP() || saliendo) { enc = null; encFue = encDicho = false; encYa = 0; return; }
     const ahora = Date.now(), a = pestanaEnc() ? true : encSirve ? false : null;
     if (a !== enc) { enc = a; encDesde = ahora; encDicho = false; if (a) B.quitarAviso('encuestas'); }
@@ -225,6 +229,7 @@ function vigilarEncuestas() {
         texto: encFue ? 'Ábrelo otra vez y déjalo abierto todo el turno.' : `${falta === 'inicio' ? 'Antes de tu primera llamada. ' : ''}Se queda abierto todo el turno, no lo cierres.` });
 }
 function vigilarLlamada() {
+    if (esSuper()) return;
     const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; }
     if (hay && !llamada) { llamada = Date.now(); huboLlamada = true; B.quitarAviso('llamada'); }
     if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; if (duro < 5000) return; // timbró y no entró

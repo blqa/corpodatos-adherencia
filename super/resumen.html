@@ -29,6 +29,7 @@
                 <a href="resumen.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span><span class="nav-marca"></span></a>
                 <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
                 <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span></a>
                 <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
                 <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
             </nav>
@@ -79,6 +80,7 @@
         <a href="resumen.html" class="active" aria-current="page"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
         <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
         <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
         <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
         <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
     </nav>
@@ -158,7 +160,7 @@
                 orderBy("fecha", "asc"));
             const snap = await getDocs(q); if (pedido !== pedidos) return;
             const crudos = [];
-            snap.forEach(docu => { const r = docu.data(); crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
+            snap.forEach(docu => { const r = docu.data(); if (r.asesor_id === '17620') return; crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
 
             // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior, de la extensión 1.7 y anteriores
             datosDia = crudos.filter((d, i) => {
@@ -171,7 +173,7 @@
 
             sesionesHoy = [];
             if (fechaStr === getFechaISO(new Date())) {
-                try { const ss = await getDocs(collection(db, 'sesiones_activas')); ss.forEach(d => sesionesHoy.push({ id: d.id, ...d.data() })); } catch (e) {}
+                try { const ss = await getDocs(collection(db, 'sesiones_activas')); ss.forEach(d => { if (d.id !== '17620') sesionesHoy.push({ id: d.id, ...d.data() }); }); } catch (e) {}
             }
 
             pintarTitulo(fechaStr);

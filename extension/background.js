@@ -13,13 +13,15 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '1.9';
+const VERSION = '2.0';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
 const DE = { bath: 'baño', food: 'comida', quality: 'calidad' };
 const L = chrome.storage.local, S = chrome.storage.session;
 const lee = async (k, def = null, donde = L) => (await donde.get(k))[k] ?? def;
+// El supervisor también puede poner su ID: se le cuenta su tiempo, pero sin límites, sin desconectarlo y sin contarlo con los asesores
+const SUPER = '17620', SUPER_TURNO = { entrada: 7 * 60, salida: 15 * 60 }; // su turno: de 7:00 a 15:00 (si el ROL no dice otra cosa)
 if (ATRASADO) recargar(); // antes que nada: si la otra versión no tiene los mismos permisos, algo de abajo puede tronar
 
 // =====================================================================
@@ -231,6 +233,7 @@ async function guardar(ses, regs) {
     return null;
 }
 async function nombreDe(id) {
+    if (id === SUPER) return 'Supervisor';
     const c = await lee('cache', {}); if (c.operadorId === id && c.operador?.nombre) return c.operador.nombre;
     const o = await getDoc('operadores', id); return o.error ? null : (o.exists && o.datos.nombre) || 'Desconocido';
 }
@@ -249,7 +252,12 @@ async function ponerEspejo(m) {
     m.ag = { id: m.id, nombre: op.nombreCorto || op.nombre || '', limites: op.limites || null, horarios: op.horarios || null };
     m.cfg = { limites: { bano: 15, comida: 30, ...(g.limites || {}) }, expulsa: g.autoExpulsion !== false, turnos: { ...TURNOS_DEF, ...(g.turnos || {}) } };
     m.turno = null; m.comida = null;
-    if (c.rol) {
+    if (m.id === SUPER) {
+        // Sin límites de pausa (nunca se le desconecta ni se le cuentan excedentes) y sin hora de comida ni avisos de comer
+        m.ag = { ...m.ag, nombre: 'Supervisor', limites: null, horarios: null }; m.cfg = { ...m.cfg, limites: { bano: 0, comida: 0, calidad: 0 }, expulsa: false }; m.super = true;
+        if (c.rol) { OMT.usarRol(c.rol); const h = OMT.horarioDe(m.ag, hoy); if (h) m.turno = { entrada: h.entrada, salida: h.salida, descanso: !!h.descanso }; }
+        if (!m.turno) { const b = new Date(hoy).setHours(0, 0, 0, 0); m.turno = { entrada: b + SUPER_TURNO.entrada * MIN, salida: b + SUPER_TURNO.salida * MIN, descanso: false }; }
+    } else if (c.rol) {
         OMT.usarRol(c.rol); const h = OMT.horarioDe(m.ag, hoy); if (h) m.turno = { entrada: h.entrada, salida: h.salida, descanso: !!h.descanso };
         const { gente } = OMT.datosDia([m.ag], hoy, { limites: m.cfg.limites, nombre: () => '' }), x = OMT.comidasPuestas(gente, c.comidas || {}, m.dia).puestas[m.id];
         if (x !== undefined) { const b = new Date(hoy).setHours(0, 0, 0, 0); m.comida = { ini: b + x * MIN, fin: b + (x + gente[0].dur) * MIN }; }
@@ -295,6 +303,7 @@ async function registrosViejos(id, dia) {
 
 /** Segundos que le quedan de la pausa en curso. null si no está en una pausa con límite */
 function resta(m, ahora = Date.now()) {
+    if (m?.id === SUPER) return null; // el supervisor no tiene límite
     const s = m?.ses, k = OMT.enPausa(s) ? s.estadoActivo : null, lim = k && +(m.ag.limites?.[LIM[k]] || m.cfg.limites[LIM[k]] || 0) * 60;
     return lim && s.tiempoInicioEstado ? lim - (s.tiemposAcumulados?.[k] || 0) - (ahora - s.tiempoInicioEstado) / 1000 : null;
 }
@@ -305,6 +314,7 @@ function resta(m, ahora = Date.now()) {
 const yaAvise = (m, k) => m.avisado?.[k.split('|')[0]] === k;
 const claves = (m) => ({ dosmin: `dosmin|${m.ses?.tiempoInicioEstado}`, limite: `limite|${m.ses?.tiempoInicioEstado}|${Math.round((resta(m, m.ses?.tiempoInicioEstado) || 0))}`, comer: `comer|${m.comida?.ini}` });
 async function ponerAlarmas(m) {
+    if (m.id === SUPER) { await Promise.all(['limite', 'dosmin', 'comer'].map(n => chrome.alarms.clear(n))); return; }
     const t = Date.now(), r = m.ses?.desconectadoEn ? null : resta(m, t), k = claves(m);
     const pon = (n, ms) => ms === null ? chrome.alarms.clear(n) : chrome.alarms.create(n, { when: Math.max(t + 300, ms) });
     await pon('limite', r === null || yaAvise(m, k.limite) ? null : t + Math.max(0, r) * 1000);
@@ -328,6 +338,7 @@ chrome.alarms.onAlarm.addListener(async (a) => {
     }
 });
 async function seAcabo(id) {
+    if (id === SUPER) return; // nunca se desconecta al supervisor
     // Si el supervisor ya terminó la pausa o le dio más tiempo, aquí se nota antes de sacarlo
     const t = Date.now(), r = await leerVarios([`sesiones_activas/${id}`, 'config/global', `operadores/${id}`]);
     if (r) await enSerie(async () => {
@@ -341,6 +352,7 @@ async function seAcabo(id) {
     else avisar('limite', `Se acabó tu tiempo de ${de}`, 'Vuelve a ponerte Disponible.', 'danger', true);
 }
 async function expulsar(id) {
+    if (id === SUPER) return;
     anotar(id, null, 'EXPULSION_SISTEMA');
     const orden = (t) => chrome.tabs.sendMessage(t, { action: 'FORZAR_LOGOUT' });
     const todas = async () => (await chrome.tabs.query({ url: SITIOS })).forEach(t => orden(t.id).catch(() => {}));
@@ -377,7 +389,7 @@ async function ocupacion(yo) {
     const [sesiones, cat, cfgSnap] = await Promise.all([listar('sesiones_activas'), catalogo(), getDoc('config', 'global')]);
     const cfg = cfgSnap.exists ? cfgSnap.datos : {}, limites = cfg.limites || {}, t = { ...TURNOS_DEF, ...(cfg.turnos || {}) }, ahora = Date.now(), fuera = { food: [], bath: [], quality: [] };
     sesiones.forEach(s => {
-        const k = s.estadoActivo; if (s.id === yo || !esDe(s.fecha) || !fuera[k] || !s.tiempoInicioEstado) return;
+        const k = s.estadoActivo; if (s.id === yo || s.id === SUPER || !esDe(s.fecha) || !fuera[k] || !s.tiempoInicioEstado) return;
         const op = cat.ops[s.id] || { nombre: s.id, limites: {} }, corre = Math.floor((ahora - s.tiempoInicioEstado) / 1000);
         const p = { nombre: op.corto || nombreCorto(op.nombre), inicio: s.tiempoInicioEstado, restanSeg: +(op.limites[LIM[k]] || limites[LIM[k]] || (k === 'food' ? 30 : 15)) * 60 - (s.tiemposAcumulados?.[k] || 0) - corre };
         if (k === 'food' ? p.restanSeg > t.margenComida * 60 : corre < VIGENTE_MIN[k] * 60) fuera[k].push(p); // si le quedan pocos minutos de comida ya no cuenta
@@ -438,7 +450,7 @@ async function enviarPulso(agenteId, diag, forzar = false) {
 const HACER = {
     CAMBIAR: (q, tab) => { if (tab) guardarTab(q.agenteId, tab.id); return anotar(q.agenteId, q.estado, 'NORMAL', q.ts); },
     SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts); },
-    PAUSA_NO_PERMITIDA: (q) => { const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
+    PAUSA_NO_PERMITIDA: (q) => { if (q.agenteId === SUPER) return; const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
     PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id)
 };
 const PREGUNTAR = {
@@ -447,7 +459,7 @@ const PREGUNTAR = {
     ESPERAR: async (q) => { chrome.notifications?.clear('t-lugar'); await esperar(q.cat || null); return true; },
     REFRESCAR: async (q) => { await refrescar(q.nivel || 1); return true; },
     ACTUALIZAR: () => revisarActualizacion(true),
-    VALIDAR: async (q) => { const o = await getDoc('operadores', q.id); return o.error ? 'sin_red' : (o.exists ? 'ok' : 'no'); }
+    VALIDAR: async (q) => { if (q.id === SUPER) return 'ok'; const o = await getDoc('operadores', q.id); return o.error ? 'sin_red' : (o.exists ? 'ok' : 'no'); }
 };
 chrome.runtime.onMessage.addListener((q, de, responder) => {
     if (HACER[q.action]) { responder(true); HACER[q.action](q, de.tab); return; }

@@ -27,7 +27,7 @@ return { usarRol, horarioDe, datosDia, comidasPuestas, isoDe, deMin };
 // ---------- assets/panel-vivo.js: cuentas y desconexiones ----------
 const Regresos = { ver: () => null, poner() {} }; // en la extensión la hora de regreso ya queda registrada
 ${trozo('assets/panel-vivo.js', 'export const enPausa', '/** Horario de hoy según el ROL')}
-${trozo('assets/panel-vivo.js', 'const NORM = {', '// ---------- Línea del día')}
+${trozo('assets/panel-vivo.js', 'const NORM = {', '// ---------- Letrero al pasar el mouse')}
 
 // ---------- assets/jornada.js ----------
 const jornada = (() => {
