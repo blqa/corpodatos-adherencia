@@ -44,7 +44,7 @@
         .aviso.on{opacity:1;transform:none;pointer-events:auto}
         .aviso img,.aviso .ic{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
         .aviso .ic svg{width:17px;height:17px;fill:#fff} .aviso>div{flex:1;min-width:0} .aviso b{display:block;font-size:13.5px;margin-bottom:2px}
-        .aviso div span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#e3e7e7}
+        .aviso .msg{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#e3e7e7}
         .aviso small{display:block;margin-top:6px;color:#fda4af;font-weight:700;font-size:12px}
         .aviso .cerrar-av{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:7px;color:#9aa3a3;background:none;display:grid;place-items:center} .aviso .cerrar-av svg{width:12px;height:12px;fill:currentColor}
         @media (max-width:767px){.caja{inset:0;width:auto;height:auto;border-radius:0}.caja.on~.bola{display:none}.aviso{left:12px;right:12px;width:auto}}
@@ -82,9 +82,9 @@
     function mostrarAviso(m) {
         pendientes++;
         if (!abierto) {
-            aviso.innerHTML = `${m.foto && /^data:image\//.test(m.foto) ? '<img alt="">' : `<span class="ic">${svg(m.a === 'avisos' ? 'megafono' : 'chat')}</span>`}<div><b></b><span></span>${pendientes > 1 ? `<small>+${pendientes - 1} más sin leer</small>` : ''}</div><button class="cerrar-av" aria-label="Ocultar">${svg('x')}</button>`;
+            aviso.innerHTML = `${m.foto && /^data:image\//.test(m.foto) ? '<img alt="">' : `<span class="ic">${svg(m.a === 'avisos' ? 'megafono' : 'chat')}</span>`}<div><b></b><span class="msg"></span>${pendientes > 1 ? `<small>+${pendientes - 1} más sin leer</small>` : ''}</div><button class="cerrar-av" aria-label="Ocultar">${svg('x')}</button>`;
             if (aviso.querySelector('img')) aviso.querySelector('img').src = m.foto;
-            aviso.querySelector('b').textContent = m.titulo || 'Mensaje nuevo'; aviso.querySelector('div span').textContent = m.texto || '';
+            aviso.querySelector('b').textContent = m.titulo || 'Mensaje nuevo'; aviso.querySelector('.msg').textContent = m.texto || '';
             aviso.onclick = (e) => { if (e.target.closest('.cerrar-av')) { aviso.classList.remove('on'); return; } abrir(m.a, m.sala); };
             aviso.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => aviso.classList.remove('on'), 12000);
             bola.classList.remove('late'); void bola.offsetWidth; bola.classList.add('late');
