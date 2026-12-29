@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229e';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229e';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261229f';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261229f';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -190,8 +190,10 @@ function sinPermiso(e) {
     $app.innerHTML = `<div class="ct-pant"><div class="caja" style="max-width:560px">${avIco('lock-key', 'grande')}<h1>Falta un permiso en Firebase</h1>
         <p class="lead">El chat guarda conversaciones privadas, así que Firebase no lo abre hasta que pegues sus reglas. Se hace una sola vez:</p>
         <ol style="padding-left:20px;line-height:1.6"><li><a href="https://console.firebase.google.com/project/tratocom-d38e7/firestore/rules" target="_blank" rel="noopener">Abre las reglas de Firestore</a>.</li>
-        <li>Busca la línea <code>match /databases/{database}/documents {</code> y pega las reglas justo debajo, sin borrar nada.</li><li>Pulsa <b>Publicar</b>, espera un minuto y revisa otra vez.</li></ol>
-        <div class="fila-bt" style="justify-content:flex-start;margin-top:14px"><button class="bt pri" id="copiar-reglas"><i class="ph-bold ph-copy"></i>Copiar las reglas</button><button class="bt" onclick="location.reload()">Revisar otra vez</button></div>
+        <li>Pícale <b>Copiar las reglas del chat</b> aquí abajo.</li>
+        <li>En Firebase no borres nada. Baja hasta el final de tus reglas: las dos últimas líneas solo tienen <code>}</code>. Pega lo copiado justo <b>antes</b> de esas dos líneas.</li>
+        <li>Pulsa <b>Publicar</b>, espera un minuto y revisa otra vez.</li></ol>
+        <div class="fila-bt" style="justify-content:flex-start;margin-top:14px"><button class="bt pri" id="copiar-reglas"><i class="ph-bold ph-copy"></i>Copiar las reglas del chat</button><button class="bt" onclick="location.reload()">Revisar otra vez</button></div>
         <p class="nota" id="copiado"></p></div></div>`;
     $('#copiar-reglas').onclick = async () => { try { const t = await (await fetch('reglas.txt', { cache: 'no-store' })).text(); await navigator.clipboard.writeText(t); $('#copiado').textContent = 'Copiadas. Ahora pégalas en Firebase.'; } catch (x) { $('#copiado').innerHTML = 'No se pudieron copiar. Ábrelas aquí: <a href="reglas.txt" target="_blank">reglas.txt</a>'; } };
 }

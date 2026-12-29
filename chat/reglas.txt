@@ -1,3 +1,5 @@
+// Bloque del chat. No va solo: se pega DENTRO de "match /databases/{database}/documents { ... }",
+// justo antes de las dos últimas líneas que solo tienen }.
 // ===== Chat interno OMT (omt.godsplan.dev/chat) =====
 // Quién es quién:
 //   - Supervisor: la cuenta 17620@omt.godsplan.site (la misma del panel). Ve todo.
