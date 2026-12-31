@@ -329,7 +329,7 @@ html.pocas .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); }
 .ct-acc-barra .crece b { font-weight: 700; } .ct-acc-barra .crece span { color: var(--t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-menc { position: absolute; left: 10px; right: 10px; bottom: calc(100% - 4px); z-index: 6; background: var(--papel); border: 1px solid var(--borde2); border-radius: 12px; padding: 4px; box-shadow: var(--sombra); max-width: 340px; }
 .ct-menc button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 13.5px; }
-.ct-menc button.on, .ct-menc button:hover { background: var(--s2); } .ct-menc button span { flex: 1; }
+.ct-menc button.on, .ct-menc button:hover { background: var(--s2); } .ct-menc button > span:not(.av) { flex: 1; }
 
 /* Ventanitas: reacciones y "Más" */
 .ct-pop { position: fixed; z-index: 40; background: var(--papel); border: 1px solid var(--borde2); border-radius: 14px; box-shadow: var(--sombra); padding: 4px; }
@@ -340,3 +340,5 @@ html.pocas .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); }
 .cuenta.arroba { background: var(--acento); }
 @media (prefers-reduced-motion: no-preference) { .ct-pop { animation: sube .12s ease-out; } @keyframes sube { from { opacity: 0; transform: translateY(4px); } } }
 @media (max-width: 719px) { .ct-m .cu { max-width: 84%; } .ct-m .acc { position: absolute; top: -32px; z-index: 4; } .ct-m:not(.mio) .acc { left: 36px; } .ct-m.mio .acc { right: 0; } }
+
+.ct-cab small.eti { display: inline-block; margin-top: 3px; }

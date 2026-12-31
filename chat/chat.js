@@ -6,7 +6,7 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat2';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat3';
 import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
@@ -255,7 +255,9 @@ function sinPermiso(e) {
 // DATOS QUE LLEGAN
 // =====================================================================
 function alCambiarSalas(salas) {
-    const antes = E.conocidos; E.salas = salas;
+    const antes = E.conocidos, k0 = E.salaOida, firma = (x) => JSON.stringify([x?.vistos || null, x?.fijado || null]);
+    const cambioAbierta = k0 && E.vista.t === 'sala' && firma(E.salas[k0]) !== firma(salas[k0]); // el "Visto" o lo fijado de la conversación abierta
+    E.salas = salas;
     const ahora = {}; Object.entries(salas).forEach(([k, s]) => ahora[k] = s.ultimo?.ts || 0);
     if (antes) Object.entries(salas).forEach(([k, s]) => {
         const u = s.ultimo; if (!u || !u.ts || u.ts <= (antes[k] || 0) || u.ts <= (E.lect[k] || 0) || u.de === E.yo.id || !meToca(k)) return;
@@ -265,6 +267,7 @@ function alCambiarSalas(salas) {
     });
     E.conocidos = ahora; E.listo = true;
     pintarLista(); avisarEstado();
+    if (cambioAbierta && $('#vista')) pintarSala($('#vista'));
     if (E.vista.t === 'sala' && E.vista.sala === 'general' && !salas.general && !E.yo.esSuper) pintarVista();
 }
 function alCambiarDifusiones(difs) {
@@ -606,6 +609,7 @@ function pintarAccion() {
         <button type="button" class="bt-i chico" id="acc-x" title="Cancelar (Esc)" aria-label="Cancelar"><i class="ph-bold ph-x"></i></button></div>`;
     if (a) { $('#acc-x').onclick = cancelarAccion; $('[data-ir-m]', A).onclick = () => irAMensaje(a.m.id); }
     if (env) env.innerHTML = `<i class="ph-${a?.tipo === 'editar' ? 'bold ph-check' : 'fill ph-paper-plane-right'}"></i>`;
+    const M = $('#msgs'); if (M && M.scrollHeight - M.scrollTop - M.clientHeight < 160) M.scrollTop = M.scrollHeight; // la barrita no tapa lo último
 }
 function responder(id) { const m = msgPorId(id); if (!m || !E.v2) return; E.accion = { tipo: 'resp', m }; pintarAccion(); const ta = $('#escribe textarea'); ta?.focus(); }
 function editarMensaje(m) {
