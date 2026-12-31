@@ -1,0 +1,17 @@
+/* Dónde se paran las piezas de React Bits. Si se borra assets/rb/, la página queda como estaba */
+.rb-capa { position: absolute; inset: 0; display: block; border-radius: inherit; pointer-events: none; overflow: visible; }
+.rb-capa * { pointer-events: none !important; }
+.rb-fondo { z-index: -1; overflow: hidden; animation: rbEntra 1.4s ease both; } @keyframes rbEntra { from { opacity: 0; } }
+.rb-fondo > *, .rb-fondo canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.en { isolation: isolate; } .pc-fondo, .pn-fondo { overflow: hidden; } .rb-lejos { -webkit-mask-image: linear-gradient(105deg, rgb(0 0 0 / .25) 20%, #000 75%); mask-image: linear-gradient(105deg, rgb(0 0 0 / .25) 20%, #000 75%); }
+.campo { position: relative; isolation: isolate; } .rb-derecha { -webkit-mask-image: linear-gradient(90deg, transparent 32%, #000 80%); mask-image: linear-gradient(90deg, transparent 32%, #000 80%); } @media (max-width: 767px) { .rb-derecha { opacity: .5; } }
+.cu-lado, .sidebar { isolation: isolate; } .rb-abajo { inset: auto 0 0; height: 62%; -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+.rb-hero { position: relative; isolation: isolate; overflow: hidden; }
+.auth-wrap > .rb-fondo { z-index: -1; }
+.rb-chispas { position: fixed; inset: 0; z-index: 9000; pointer-events: none; } .rb-chispas * { pointer-events: none !important; }
+.rb-luz { position: fixed; left: 0; top: 0; z-index: 8000; pointer-events: none; opacity: 0; transition: opacity .25s; } .rb-luz * { pointer-events: none !important; }
+.rb-pix { z-index: -1; overflow: hidden; } .rb-pix ~ * { position: relative; } :has(> .rb-pix) { isolation: isolate; }
+.rb-cinta { margin: 6px 0 -8px; overflow: hidden; } .rb-cinta .curved-loop-jacket { min-height: 0 !important; height: auto !important; }
+.rb-rayo { z-index: 0; }
+.fx-off :is(.rb-capa, .rb-luz, .rb-chispas) { display: none; }
+@media print { .rb-capa, .rb-luz, .rb-chispas, .rb-cinta { display: none !important; } }
