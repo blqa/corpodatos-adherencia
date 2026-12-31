@@ -11,6 +11,15 @@
     function vivo() { try { var a = localStorage.getItem('fxAnim'); return a !== 'pocas' && (!reduce || a === 'todas'); } catch (e) { return !reduce; } }
     var CSS = `
 html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-fx-tb] i { display: inline-block; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+[data-fx-tb]:hover i { transform: rotate(-18deg) scale(1.15); }
+.fx-tb-meneo i { animation: fxtbMeneo .9s ease both; } @keyframes fxtbMeneo { 0%,100% { transform: none; } 15% { transform: rotate(-18deg); } 30% { transform: rotate(15deg); } 45% { transform: rotate(-10deg); } 60% { transform: rotate(7deg); } 75% { transform: rotate(-3deg); } }
+.fx-tb-salto i { animation: fxtbSalto .85s cubic-bezier(.3,0,.3,1) both; } @keyframes fxtbSalto { 0%,100% { transform: none; } 30% { transform: translateY(-7px) scale(1.1, .92); } 50% { transform: translateY(0) scale(.92, 1.08); } 65% { transform: translateY(-3px); } }
+.fx-tb-gira i { animation: fxtbGira 1s cubic-bezier(.5,0,.2,1) both; } @keyframes fxtbGira { to { transform: rotate(360deg); } }
+.fx-tb-brillo { animation: fxtbBrillo 1.25s ease both; } @keyframes fxtbBrillo { 0%,100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand, #6366f1) 30%, transparent), 0 0 18px 2px color-mix(in srgb, var(--brand, #6366f1) 45%, transparent); } }
+.fx-tb-chispa i { animation: fxtbSalto .7s ease both; }
+.fx-chispa { position: fixed; z-index: 2147482000; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none; background: var(--brand, #f5c542); animation: fxChispa .8s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes fxChispa { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
 .fx-tema-capa { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; }
 .fxg { position: absolute; left: 0; top: calc(var(--h) * -.3); height: calc(var(--h) * 1.6); will-change: transform; }
 .fxg-salta { position: absolute; inset: 0; animation: fxgSalta .28s ease-in-out infinite alternate; }
@@ -41,13 +50,15 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
 `;
     // ---------- Cambio de tema con efecto: tinta, gato, círculo o sorpresa ----------
     // Se elige en Ajustes (página del asesor) o con clic derecho sobre el botón de tema. Se guarda en esta computadora.
-    var CLAVE_EF = 'fxTema', EFECTOS = { tinta: 'Tinta', gato: 'Gato', circulo: 'Círculo', sorpresa: 'Sorpresa' }, ultimoEf = '';
+    var pasando = false, ocupado = false;
+    var CLAVE_EF = 'fxTema', EFECTOS = { tinta: 'Tinta', gato: 'Gato', rasguno: 'Rasguño', pixeles: 'Píxeles', ola: 'Ola', persiana: 'Persiana', circulo: 'Círculo', sorpresa: 'Sorpresa' }, ultimoEf = '';
     function efectoElegido() { try { var v = localStorage.getItem(CLAVE_EF); return EFECTOS[v] ? v : 'sorpresa'; } catch (e) { return 'sorpresa'; } }
     function efectoDeHoy() {
         var v = efectoElegido(); if (v !== 'sorpresa') return v;
-        var op = ['tinta', 'gato', 'circulo'].filter(function (x) { return x !== ultimoEf; });
+        var op = Object.keys(EFECTOS).filter(function (x) { return x !== 'sorpresa'; }).filter(function (x) { return x !== ultimoEf; });
         return (ultimoEf = op[Math.floor(Math.random() * op.length)]);
     }
+    window.fxEfectosTema = EFECTOS;
     window.fxEfectoTema = function (v) { if (EFECTOS[v]) { try { localStorage.setItem(CLAVE_EF, v); } catch (e) {} } pintarEfectos(); };
     function pintarEfectos() { $$('[data-fx-tema]').forEach(function (b) { var on = b.dataset.fxTema === efectoElegido(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); }); }
 
@@ -253,6 +264,107 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         vt.finished.finally(fin);
     }
 
+    // ---------- Más efectos con una capa del color del tema nuevo ----------
+    // dibujo(g, fase, p, W, H): fase 'cubre' (p de 0 a 1, al final tapa todo) y 'abre' (p de 0 a 1, al final no queda nada)
+    function capaLienzo(oscuro, Tc, Ta, dibujo, cambiar, fin) {
+        var col = coloresDe(oscuro), W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
+        var cv = document.createElement('canvas'); cv.className = 'fx-tema-capa'; cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv);
+        var g = cv.getContext('2d'); g.scale(dpr, dpr);
+        var t0 = performance.now(), cambiado = false;
+        function cuadro(ahora) {
+            var t = ahora - t0; g.clearRect(0, 0, W, H); g.fillStyle = col.bg; g.strokeStyle = col.bg;
+            if (t < Tc) { dibujo(g, 'cubre', t / Tc, W, H, col); return requestAnimationFrame(cuadro); }
+            if (!cambiado) { cambiado = true; g.fillRect(0, 0, W, H); cambiar(); return requestAnimationFrame(cuadro); }
+            var q = (t - Tc) / Ta; if (q >= 1) { cv.remove(); return fin(); }
+            dibujo(g, 'abre', q, W, H, col); requestAnimationFrame(cuadro);
+        }
+        requestAnimationFrame(cuadro);
+    }
+    var suave = function (p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+
+    // Rasguño: tres zarpazos cruzan la pantalla y se abren hasta taparla; luego se desvanecen
+    function rasguno(oscuro, cambiar, fin) {
+        var rnd = Math.random, inv = rnd() < .5;
+        capaLienzo(oscuro, 900, 420, function (g, fase, p, W, H) {
+            if (fase === 'abre') { g.globalAlpha = 1 - suave(p); g.fillRect(0, 0, W, H); g.globalAlpha = 1; return; }
+            var D = Math.hypot(W, H), ang = Math.atan2(H, W) * (inv ? -1 : 1) + .15, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
+            for (var k = 0; k < 3; k++) {
+                var ini = k * .09, dib = Math.min(1, Math.max(0, (p - ini) / .32)); if (dib <= 0) continue;
+                var ab = Math.max(0, (p - .38) / .62), w = 3 + 22 * dib + ab * ab * D * .42;
+                var off = (k - 1) * Math.min(W, H) * .16 * (1 - ab * .6), cx = W / 2 + nx * off, cy = H / 2 + ny * off, L = D * .62, n = 28;
+                g.beginPath();
+                for (var i = 0; i <= n; i++) { var s = i / n * dib, l = -L + 2 * L * s, ww = w * Math.pow(Math.sin(Math.PI * Math.min(1, i / n)), .6) * (1 + .06 * Math.sin(i * 2.7 + k)); g[i ? 'lineTo' : 'moveTo'](cx + ux * l + nx * ww, cy + uy * l + ny * ww); }
+                for (var j = n; j >= 0; j--) { var s2 = j / n * dib, l2 = -L + 2 * L * s2, w2 = w * Math.pow(Math.sin(Math.PI * Math.min(1, j / n)), .6) * (1 + .06 * Math.sin(j * 3.1 + k)); g.lineTo(cx + ux * l2 - nx * w2, cy + uy * l2 - ny * w2); }
+                g.closePath(); g.fill();
+            }
+            if (p > .86) { g.globalAlpha = (p - .86) / .14; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+        }, cambiar, fin);
+    }
+
+    // Píxeles: la pantalla se llena de cuadritos y luego se van en otro orden
+    function pixeles(oscuro, cambiar, fin) {
+        var W = innerWidth, H = innerHeight, lado = W < 700 ? 34 : 54, cols = Math.ceil(W / lado), filas = Math.ceil(H / lado), cel = [], rnd = Math.random;
+        var ox = rnd() * W, oy = rnd() * H, Dm = Math.hypot(W, H);
+        for (var r = 0; r < filas; r++) for (var c = 0; c < cols; c++) { var dd = Math.hypot(c * lado - ox, r * lado - oy) / Dm; cel.push({ x: c * lado, y: r * lado, a: dd * .55 + rnd() * .3, b: rnd() * .75 }); }
+        capaLienzo(oscuro, 760, 620, function (g, fase, p) {
+            cel.forEach(function (o) {
+                var k = fase === 'cubre' ? (p - o.a) / .15 : 1 - (p - o.b) / .25; k = Math.max(0, Math.min(1, k)); if (!k) return;
+                var s = lado * k, m = (lado - s) / 2; g.fillRect(o.x + m, o.y + m, s + .6, s + .6);
+            });
+        }, cambiar, fin);
+    }
+
+    // Ola: sube una ola desde abajo, tapa todo y sigue de largo hacia arriba
+    function ola(oscuro, cambiar, fin) {
+        var A = Math.max(24, innerHeight * .05);
+        function linea(g, W, y, t, sube) {
+            g.beginPath(); g.moveTo(0, sube ? innerHeight + 2 : -2);
+            for (var x = 0; x <= W + 20; x += 20) g.lineTo(x, y + Math.sin(x * .012 + t * 9) * A + Math.sin(x * .031 - t * 13) * A * .35);
+            g.lineTo(W, sube ? innerHeight + 2 : -2); g.closePath(); g.fill();
+        }
+        capaLienzo(oscuro, 950, 850, function (g, fase, p, W, H) {
+            var e = suave(p), y = H + A * 2 - e * (H + A * 4);
+            if (fase === 'cubre') { g.globalAlpha = .45; linea(g, W, y - A * .9, p + .2, true); g.globalAlpha = 1; linea(g, W, y, p, true); }
+            else { linea(g, W, y, p + 1, false); g.globalAlpha = .45; linea(g, W, y + A * .9, p + 1.2, false); g.globalAlpha = 1; }
+        }, cambiar, fin);
+    }
+
+    // Persiana: tiras horizontales que se cierran una tras otra y luego se abren
+    function persiana(oscuro, cambiar, fin) {
+        var n = innerWidth < 700 ? 8 : 12;
+        capaLienzo(oscuro, 650, 600, function (g, fase, p, W, H) {
+            var h = H / n;
+            for (var i = 0; i < n; i++) {
+                var k = Math.max(0, Math.min(1, (p - i / n * .5) / .5)); k = suave(k);
+                var alto = fase === 'cubre' ? h * k : h * (1 - k);
+                if (alto > 0) g.fillRect(0, i * h + (fase === 'cubre' ? 0 : h - alto), W, alto + .8);
+            }
+        }, cambiar, fin);
+    }
+
+    // ---------- El botón de tema invita a picarle (de vez en cuando, cortito) ----------
+    var BURLAS = ['fx-tb-meneo', 'fx-tb-salto', 'fx-tb-gira', 'fx-tb-brillo', 'fx-tb-chispa'], burlaT = 0;
+    function chispas(b) {
+        var r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        for (var i = 0; i < 7; i++) {
+            var s = document.createElement('span'), a = i / 7 * 6.283 + Math.random() * .4, d = 22 + Math.random() * 16;
+            s.className = 'fx-chispa'; s.style.left = cx + 'px'; s.style.top = cy + 'px';
+            s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+            document.body.appendChild(s); setTimeout(function (x) { x.remove(); }.bind(null, s), 900);
+        }
+    }
+    function burla() {
+        clearTimeout(burlaT); burlaT = setTimeout(burla, 22000 + Math.random() * 33000);
+        if (!vivo() || document.hidden || ocupado || document.querySelector('.fx-ef-menu')) return;
+        var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+        var bs = $$('[data-fx-tb]').filter(function (b) { var r = b.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && !b.closest('[hidden]'); });
+        if (!bs.length) return;
+        var b = bs[Math.floor(Math.random() * bs.length)], cl = BURLAS[Math.floor(Math.random() * BURLAS.length)];
+        b.classList.remove.apply(b.classList, BURLAS); void b.offsetWidth; b.classList.add(cl);
+        if (cl === 'fx-tb-chispa') chispas(b);
+        setTimeout(function () { b.classList.remove(cl); }, 1300);
+    }
+
     // Menú para elegir el efecto (clic derecho sobre el botón de tema)
     function menuEfectos(b, e) {
         cerrarMenuEf();
@@ -273,7 +385,9 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
     var SEL_TEMA = '[onclick*="toggleTheme"], [data-a="tema"], [data-x="tema"], [data-pref="tema"] button';
     function avisoClicDerecho() {
         $$(SEL_TEMA).forEach(function (b) {
-            if (b.__fxT || b.closest('[data-pref="tema"]')) return; b.__fxT = 1;
+            if (b.closest('[data-pref="tema"]')) return;
+            if (!b.hasAttribute('data-fx-tb')) b.setAttribute('data-fx-tb', '');
+            if (b.__fxT || /Clic derecho/.test(b.title)) return; b.__fxT = 1;
             b.title = (b.title ? b.title + '. ' : '') + 'Clic derecho: elegir el efecto';
         });
     }
@@ -282,7 +396,9 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
     var SEL_TEMA = '[onclick*="toggleTheme"], [data-a="tema"], [data-x="tema"], [data-pref="tema"] button';
     function avisoClicDerecho() {
         $$(SEL_TEMA).forEach(function (b) {
-            if (b.__fxT || b.closest('[data-pref="tema"]')) return; b.__fxT = 1;
+            if (b.closest('[data-pref="tema"]')) return;
+            if (!b.hasAttribute('data-fx-tb')) b.setAttribute('data-fx-tb', '');
+            if (b.__fxT || /Clic derecho/.test(b.title)) return; b.__fxT = 1;
             b.title = (b.title ? b.title + '. ' : '') + 'Clic derecho: elegir el efecto';
         });
     }
@@ -290,7 +406,10 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
         avisoClicDerecho(); setTimeout(avisoClicDerecho, 1500); setTimeout(avisoClicDerecho, 5000);
         pintarEfectos();
+        new MutationObserver(function () { clearTimeout(marcarT); marcarT = setTimeout(avisoClicDerecho, 300); }).observe(document.body, { childList: true, subtree: true });
+        burlaT = setTimeout(burla, 9000 + Math.random() * 12000);
     }
+    var marcarT = 0;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
     document.addEventListener('contextmenu', function (e) {
@@ -299,7 +418,6 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         e.preventDefault(); menuEfectos(b, e);
     });
     // Se escucha en captura, antes que el botón: se pausa el clic, corre el efecto y a la mitad se deja pasar el clic
-    var pasando = false, ocupado = false;
     document.addEventListener('click', function (e) {
         if (pasando || !vivo()) return;
         var b = e.target.closest && e.target.closest(SEL_TEMA); if (!b || b.disabled) return;
@@ -315,6 +433,10 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         try {
             if (ef === 'tinta') tinta(x, y, va, cambiar, fin);
             else if (ef === 'gato') gato(va, cambiar, fin);
+            else if (ef === 'rasguno') rasguno(va, cambiar, fin);
+            else if (ef === 'pixeles') pixeles(va, cambiar, fin);
+            else if (ef === 'ola') ola(va, cambiar, fin);
+            else if (ef === 'persiana') persiana(va, cambiar, fin);
             else circulo(x, y, cambiar, fin);
         } catch (err) { fin(); cambiar(); }
     }, true);

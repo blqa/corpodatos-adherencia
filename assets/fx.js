@@ -118,8 +118,8 @@
             panel.insertBefore(fila, ult);
             // Opción en "Ajustes": efecto al cambiar de tema (vive en tema-fx.js)
             if (window.fxEfectoTema) {
-                var ef = { tinta: 'Tinta', gato: 'Gato', circulo: 'Círculo', sorpresa: 'Sorpresa' }, fila2 = document.createElement('div'); fila2.className = 'pref-row';
-                fila2.innerHTML = '<p class="label">Efecto al cambiar de tema</p><div class="segmented w-full">' + Object.keys(ef).map(function (k) { return '<button data-fx-tema="' + k + '">' + ef[k] + '</button>'; }).join('') + '</div><p class="hint">«Sorpresa» cambia cada vez. También puedes darle clic derecho al botón de tema.</p>';
+                var ef = window.fxEfectosTema || { tinta: 'Tinta', gato: 'Gato', circulo: 'Círculo', sorpresa: 'Sorpresa' }, fila2 = document.createElement('div'); fila2.className = 'pref-row';
+                fila2.innerHTML = '<p class="label">Efecto al cambiar de tema</p><div class="segmented w-full" style="flex-wrap:wrap;height:auto;gap:4px">' + Object.keys(ef).map(function (k) { return '<button data-fx-tema="' + k + '" style="flex:1 0 30%">' + ef[k] + '</button>'; }).join('') + '</div><p class="hint">«Sorpresa» cambia cada vez. También puedes darle clic derecho al botón de tema.</p>';
                 panel.insertBefore(fila2, ult);
                 fila2.addEventListener('click', function (e) { var b = e.target.closest('[data-fx-tema]'); if (b) window.fxEfectoTema(b.dataset.fxTema); });
                 window.fxEfectoTema();

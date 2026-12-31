@@ -149,7 +149,7 @@ export function crearPcAsesor(d) {
         if (q.textContent !== nom) q.textContent = nom; if ($('.pc-yo small').textContent !== f) $('.pc-yo small').textContent = f; if ($('.pc-ini').textContent !== ini) $('.pc-ini').textContent = ini;
         const id = `ID ${d.yo().id}`; if ($('.pc-menu-id').textContent !== id) $('.pc-menu-id').textContent = id;
         const b = $('[data-a="avisos"]'), on = d.avisos.on; if (b.getAttribute('aria-pressed') !== String(on)) { b.setAttribute('aria-pressed', on); b.title = on ? 'Avisos prendidos: te suena 2 minutos antes' : 'Avísame antes de que se acabe mi tiempo'; b.innerHTML = `<i class="${on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`; }
-        const osc = document.documentElement.classList.contains('dark'), tm = $('[data-a="tema"]'), tt = `<i class="ph-bold ${osc ? 'ph-sun' : 'ph-moon'}"></i>${osc ? 'Tema claro' : 'Tema oscuro'}`; if (tm.__h !== tt) { tm.__h = tt; tm.innerHTML = tt; }
+        const osc = document.documentElement.classList.contains('dark'), tm = $('[data-a="tema"]'), tt = `<i class="ph-bold ${osc ? 'ph-sun' : 'ph-moon'}"></i>`; if (tm.__h !== tt) { tm.__h = tt; tm.innerHTML = tt; tm.title = (osc ? 'Pasar a tema claro' : 'Pasar a tema oscuro') + '. Clic derecho: elegir el efecto'; }
         // Aviso grande solo cuando de verdad falta algo
         const al = $('.pc-alerta'), ver = x.nivel !== 'ok' && toca && !m.msj; if (al.hidden === ver) al.hidden = !ver;
         if (ver) { const h2 = `<i class="ph-fill ph-plugs"></i><div><h2>${esc(x.titulo)}</h2><p>${esc(x.det)}</p></div>${x.nivel === 'warn' ? '' : '<ol><li>Abre Touchpoint en Chrome e inicia sesión.</li><li>Revisa que «Tracker Agentes» esté prendida en <kbd>chrome://extensions</kbd>.</li><li>Pícale al icono de la extensión: ahí te dice qué falta.</li></ol>'}`; if (al.__h !== h2) { al.__h = h2; al.innerHTML = h2; } al.dataset.n = x.nivel; }
@@ -202,9 +202,9 @@ export function crearPcAsesor(d) {
             <header class="pc-cab pc-ancho">${MARCA}<div class="pc-yo"><b></b><small></small></div>
                 <span class="pc-ext" data-n="none"></span>
                 <a class="pc-doc" href="documento.html"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
-                <button type="button" class="pc-ib" data-a="avisos" aria-label="Avisos con sonido"></button>
+                <button type="button" class="pc-ib fx-tema-btn" data-a="tema" aria-label="Cambiar tema"></button><button type="button" class="pc-ib" data-a="avisos" aria-label="Avisos con sonido"></button>
                 <div class="pc-menu-c"><button type="button" class="pc-ini" data-a="menu" aria-expanded="false" aria-haspopup="true" aria-label="Tu menú" title="Tu menú"></button>
-                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="chat" data-chat-num><i class="ph-bold ph-chats-circle"></i>Chat del equipo</button><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tema"></button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
+                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="chat" data-chat-num><i class="ph-bold ph-chats-circle"></i>Chat del equipo</button><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
             <div class="pc-arriba pc-ancho"><div class="pc-izq"><div class="pc-reloj pc-grande"></div><div class="pc-debe-caja"></div></div><div class="pc-rels"></div></div>
             <div class="pc-ancho"><div class="pc-regla" role="group"></div></div></section>
             <section class="pc-alerta pc-ancho" hidden></section>

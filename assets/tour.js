@@ -14,7 +14,8 @@
         { el: '#pc [data-a="avisos"]', t: 'Que no se te pase el tiempo', d: 'Prende la campana y te suena cuando te toca comer y 2 minutos antes de que se acabe tu baño o tu comida.' },
         { el: '.pc-ext', t: 'Estado de la extensión', d: 'En verde, tus pausas se están registrando. Si se queda en rojo, avísale a tu supervisor.' },
         { el: '.pc-doc', t: 'Documento OMT', d: 'Entra desde aquí a la información de la campaña.' },
-        { nuevo: 1, el: '.pc-ini', t: 'Tu menú', d: 'Aquí están los ajustes, el tema oscuro, este tour y cerrar sesión.' }
+        { el: '#pc [data-a="tema"]', t: 'Claro u oscuro', d: 'Cambia el color de la página con una animación. Con clic derecho eliges cuál: tinta, gato, rasguño, píxeles y más.' },
+        { nuevo: 1, el: '.pc-ini', t: 'Tu menú', d: 'Aquí están los ajustes, el chat, este tour y cerrar sesión.' }
     ];
     function visible(s) { var e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }
     var activo = null;
