@@ -106,6 +106,12 @@ html.dark { --jefe: #f19aa5; --jefe-s: #2a1619; }
 .ct-m.jefe .gl { background: var(--jefe-s); box-shadow: inset 0 0 0 1.5px var(--jefe); }
 .ct-m.jefe .quien { color: var(--jefe); font-weight: 750; }
 .ct-m.jefe .quien small { font-weight: 600; font-size: 11px; opacity: .8; }
+/* Y el supervisor también ve los suyos en rojo oscuro, en lugar de negro */
+.ct-m.jefe-yo .gl { background: var(--jefe); color: #fff; }
+html.dark .ct-m.jefe-yo .gl { color: #1a0a0c; }
+.ct-m.jefe-yo .hora { color: rgb(255 255 255 / .72); }
+html.dark .ct-m.jefe-yo .hora { color: rgb(26 10 12 / .7); }
+.ct-m.jefe-yo .fmt a { color: inherit; }
 .ct-m.mio .gl { background: var(--mio); color: var(--mio-t); border-radius: 16px 16px 5px 16px; }
 .ct-m .hora { font-size: 10.5px; color: var(--t3); margin-left: 6px; float: right; margin-top: 5px; line-height: 1; }
 .ct-m.mio .hora { color: color-mix(in srgb, var(--mio-t) 65%, transparent); }

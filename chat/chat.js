@@ -6,8 +6,8 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261230a';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261230a';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231a';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231a';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -369,7 +369,7 @@ function pintarMensajes(llegan) {
         if (!antes || !mismoDia(antes.ts, m.ts)) { h += `<div class="ct-dia">${esc(diaTxt(m.ts))}</div>`; antes = null; }
         const mio = m.de === E.yo.id && !ver, junto = antes && antes.de === m.de && m.ts - antes.ts < 5 * 60000, sig = E.msgs[i + 1];
         const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts));
-        h += `<div class="ct-m${mio ? ' mio' : ''}${!mio && m.de === SUPER ? ' jefe' : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
+        h += `<div class="ct-m${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
             ${!mio ? (ultimoDelBloque ? av(m.de, 'chico') : '<span class="hueco"></span>') : ''}
             <div class="gl">${!mio && !junto && (grupo || ver) ? `<span class="quien">${esc(nombre(m.de))}${m.de === SUPER ? ' <small>· Supervisor</small>' : ''}</span>` : ''}<div class="fmt">${formatear(m.texto)}</div><span class="hora">${hora(m.ts)}</span></div>
             ${E.yo.esSuper ? `<button class="borrar" data-borrar="${esc(m.id)}" title="Borrar mensaje" aria-label="Borrar mensaje"><i class="ph-bold ph-trash"></i></button>` : ''}</div>`;
