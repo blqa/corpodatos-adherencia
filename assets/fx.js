@@ -73,25 +73,18 @@
     }
     window.fxConfeti = confeti;
 
-    // ---------- Cambios de tema y de acomodo con transición fluida ----------
+    // ---------- Cambios de acomodo con transición fluida (el tema lo maneja tema-fx.js) ----------
     function transiciones() {
         if (!document.startViewTransition) return;
         var pasando = false;
         document.addEventListener('click', function (e) {
             if (pasando || !vivo()) return;
-            var tema = e.target.closest('[onclick*="toggleTheme"], [data-a="tema"], [data-pref="tema"] button');
-            var otro = !tema && e.target.closest('[data-pref="primero"] button, [data-pref="densidad"] button');
-            var b = tema || otro; if (!b || b.disabled) return;
+            var b = e.target.closest('[data-pref="primero"] button, [data-pref="densidad"] button');
+            if (!b || b.disabled) return;
             e.preventDefault(); e.stopImmediatePropagation();
-            var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-            root.classList.add(tema ? 'fx-vt-tema' : 'fx-vt-cards');
+            root.classList.add('fx-vt-cards');
             var vt = document.startViewTransition(function () { pasando = true; try { b.click(); } finally { pasando = false; } });
-            if (tema) vt.ready.then(function () {
-                var R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-                root.animate({ clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
-                    { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
-            }).catch(function () {});
-            vt.finished.finally(function () { root.classList.remove('fx-vt-tema', 'fx-vt-cards'); });
+            vt.finished.finally(function () { root.classList.remove('fx-vt-cards'); });
         }, true);
     }
 
@@ -123,6 +116,14 @@
             var fila = document.createElement('div'); fila.className = 'pref-row';
             fila.innerHTML = '<p class="label">Animaciones</p><div class="segmented w-full" id="fx-seg"><button data-fx="todas">Todas</button><button data-fx="pocas">Pocas</button></div><p class="hint">Si tu computadora va lenta, ponlas en «Pocas».</p>';
             panel.insertBefore(fila, ult);
+            // Opción en "Ajustes": efecto al cambiar de tema (vive en tema-fx.js)
+            if (window.fxEfectoTema) {
+                var ef = { tinta: 'Tinta', gato: 'Gato', circulo: 'Círculo', sorpresa: 'Sorpresa' }, fila2 = document.createElement('div'); fila2.className = 'pref-row';
+                fila2.innerHTML = '<p class="label">Efecto al cambiar de tema</p><div class="segmented w-full">' + Object.keys(ef).map(function (k) { return '<button data-fx-tema="' + k + '">' + ef[k] + '</button>'; }).join('') + '</div><p class="hint">«Sorpresa» cambia cada vez. También puedes darle clic derecho al botón de tema.</p>';
+                panel.insertBefore(fila2, ult);
+                fila2.addEventListener('click', function (e) { var b = e.target.closest('[data-fx-tema]'); if (b) window.fxEfectoTema(b.dataset.fxTema); });
+                window.fxEfectoTema();
+            }
             function pintar() { $$('#fx-seg button').forEach(function (b) { var on = (b.dataset.fx === 'todas') === animOn(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); }); }
             fila.addEventListener('click', function (e) {
                 var b = e.target.closest('button[data-fx]'); if (!b) return;
