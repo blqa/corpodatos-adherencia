@@ -77,11 +77,10 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         var cv = document.createElement('canvas'); cv.className = 'fx-tema-capa'; cv.width = W * dpr; cv.height = H * dpr;
         document.body.appendChild(cv);
         var g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round';
-        var brillo = oscuro ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.035)';
-        var R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), rnd = Math.random;
+                var R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), rnd = Math.random;
         var brazos = [];
         function brazo(px, py, ang, ancho, vel, hijo) {
-            brazos.push({ x: px, y: py, a: ang, w: ancho, v: vel, f: 2 + rnd() * 5, k: .9 + rnd() * 1.6, fi: rnd() * 6.3, vida: 0, hijo: hijo, rama: hijo ? 9 : .25 + rnd() * .45 });
+            brazos.push({ x: px, y: py, a: ang, w: ancho, v: vel, f: 2 + rnd() * 5, k: .9 + rnd() * 1.6, fi: rnd() * 6.3, vida: 0, c: (rnd() - .5) * 2.6, hijo: hijo, rama: hijo ? 9 : .25 + rnd() * .45 });
         }
         for (var i = 0; i < 26; i++) brazo(x, y, (i / 26) * 6.283 + rnd() * .3, 14 + rnd() * 34, (R / 650) * (.75 + rnd() * .6), false);
         var T1 = 1050, T2 = 560, t0 = performance.now(), prev = t0, cambiado = false;
@@ -97,7 +96,7 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
                 brazos.slice().forEach(function (b) {
                     b.vida += dt / T1;
                     // El brazo se va doblando poco a poco, como tinta que busca camino
-                    b.a += (Math.sin(b.vida * b.f + b.fi) * .9 + (rnd() - .5) * .8) * b.k * dt * .0022;
+                    b.a += (b.c + Math.sin(b.vida * b.f + b.fi) * 1.6 + (rnd() - .5) * 1.2) * b.k * dt * .0016;
                     var nx = b.x + Math.cos(b.a) * b.v * dt, ny = b.y + Math.sin(b.a) * b.v * dt;
                     var w = Math.max(2.5, b.w * (1 - b.vida * .75) * (1 + .22 * Math.sin(b.vida * 23 + b.fi)));
                     // Se dibuja con círculos muy juntos para que se vea continuo aunque la PC vaya lenta
@@ -105,7 +104,6 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
                     for (var s2 = 1; s2 <= n; s2++) {
                         var px = b.x + (nx - b.x) * s2 / n, py = b.y + (ny - b.y) * s2 / n;
                         g.fillStyle = col.bg; g.beginPath(); g.arc(px, py, w / 2, 0, 6.283); g.fill();
-                        g.fillStyle = brillo; g.beginPath(); g.arc(px - w * .16, py - w * .16, w * .1, 0, 6.283); g.fill();
                     }
                     g.fillStyle = col.bg;
                     if (rnd() < .03) { var ang = b.a + (rnd() < .5 ? -1.57 : 1.57), dd = w * (.8 + rnd()); g.beginPath(); g.arc(nx + Math.cos(ang) * dd, ny + Math.sin(ang) * dd, w * (.18 + rnd() * .3), 0, 6.283); g.fill(); }
