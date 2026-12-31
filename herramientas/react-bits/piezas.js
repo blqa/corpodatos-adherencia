@@ -46,7 +46,7 @@ export function proximidad(el, o = {}) {
     texto(el, (t) => h(VariableProximity, { label: t, containerRef: { current: el }, style: { fontFamily: 'inherit' }, fromFontVariationSettings: `'wght' ${g}, 'wdth' ${a}`, toFontVariationSettings: `'wght' ${o.g || 250}, 'wdth' ${o.a || 68}`, radius: o.radio || Math.max(70, parseFloat(c.fontSize) * 2.1), falloff: 'gaussian', smoothing: .16, lift: o.sube || 0, idleWave: !!o.ola }));
 }
 // ---------- ShinyText: un reflejo cruza el texto ----------
-export function reluce(el, o = {}) { if (!el) return; const c = o.color || getComputedStyle(el).color; texto(el, (t) => h(ShinyText, { text: t, color: c, shineColor: o.luz || '#7dd3fc', speed: 3, delay: 5, shineWidth: 30, softness: .9 })); }
+export function reluce(el, o = {}) { texto(el, (t) => h(ShinyText, { text: t, color: getComputedStyle(el).color, shineColor: o.luz || '#7dd3fc', speed: 3, delay: 5, shineWidth: 30, softness: .9 })); }
 
 // ---------- Magnet y Dock, adaptados: usan «translate» y «scale» sueltos para no pelearse con las animaciones que ya había ----------
 const IMANES = new Set(), DOCKS = new Set(); let raton = null, corre = 0;

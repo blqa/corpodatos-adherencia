@@ -16,6 +16,7 @@ if ($('#login-view')) {
     cada('.en-ir', (b) => { iman(b, 4, 90); estrella(b); });
     conFondo((F) => { if (L.offsetParent !== null) F.seda(L, 'var(--c-ok)', { op: .6, escala: .62 }); });
     cada('#pc .pc-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .55, clase: 'rb-lejos' })));
+    cada('#cel .cel-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .5 })));
     cada('#pc .pc-sec > h2, #pc .pc-sec > header > h2', (e) => proximidad(e));
     cada('#pc .pc-cab', (e) => dock(e, '.pc-ib, .pc-ini'));
     cada('#pc .pc-doc', (b) => { iman(b); brillo(b); });
@@ -25,7 +26,7 @@ if ($('#login-view')) {
 // ---------- Panel de supervisor y Operaciones ----------
 if (en('/super/') || en('/operaciones/')) {
     cada('.pn-tit h1, .pn-sec > header > h2, .pn-sec > h2', (e) => proximidad(e));
-    cada('.sidebar-brand b', (e) => reluce(e, { color: '#fff', luz: '#a78bfa' }));
+    cada('.sidebar-brand b', (e) => reluce(e, { luz: '#a78bfa' }));
     cada('.pn-cab-d', (e) => dock(e, '.pc-ib'));
     cada('.sidebar', (e) => conFondo((F) => F.hilos(e)));
     cada('#fondo.pn-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .55, clase: 'rb-lejos rb-baja' })));
@@ -39,7 +40,7 @@ if (en('/super/') || en('/operaciones/')) {
 
 // ---------- Cursos ----------
 if (en('/cursos')) {
-    cada('.cu-marca b', (e) => reluce(e, { color: '#fff', luz: '#a78bfa' }));
+    cada('.cu-marca b', (e) => reluce(e, { luz: '#a78bfa' }));
     cada('.cu-lado', (e) => conFondo((F) => F.hilos(e)));
     cada('.campo', (e) => { conFondo((F) => F.olas(e)); if (e.dataset.e === 'ok' && e.querySelector('.num')) setTimeout(() => fiesta(e), 350); });
     cada('.campo h2:not(.num)', (e) => proximidad(e, { ola: true }));

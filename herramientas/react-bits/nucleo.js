@@ -77,7 +77,7 @@ const TEXTOS = new Map(); // título → { que, t, puesta }
 /** Lo que la página ya quitó se suelta: el navegador solo deja 16 fondos abiertos a la vez */
 function barrer() { ISLAS.forEach((o) => { if (!o.host.isConnected) pintarIsla(o); }); TEXTOS.forEach((o, e) => { if (!e.isConnected) { TEXTOS.delete(e); render(null, e); } }); }
 /** Con «Pocas» el título vuelve a ser texto normal */
-function pintarTextos() { const si = vivo(); TEXTOS.forEach((o, e) => { if (si === o.puesta || !e.isConnected) return; o.puesta = si; if (si) { e.textContent = ''; render(o.que(o.t), e); } else { render(null, e); e.textContent = o.t; } }); }
+function pintarTextos() { const si = vivo(); TEXTOS.forEach((o, e) => { if (!e.isConnected || (!si && !o.puesta)) return; if (si) { if (!o.puesta) e.textContent = ''; o.puesta = true; render(o.que(o.t), e); } else { o.puesta = false; render(null, e); e.textContent = o.t; } }); }
 /** Cambia el texto de un título por una pieza que lo escribe igual */
 export function texto(el, que) {
     if (!el || el.__rbt) return; const t = el.textContent.trim(); if (!t || el.children.length) return;
@@ -90,5 +90,8 @@ addEventListener('storage', (e) => { if (e.key === 'fxAnim') repintar(); });
 const BUSCA = []; let pend = 0;
 const buscar = () => { pend = 0; barrer(); BUSCA.forEach(([s, f]) => document.querySelectorAll(s).forEach((e) => { const k = '__' + s; if (!e[k]) { e[k] = 1; f(e); } })); };
 export function cada(sel, f) { BUSCA.push([sel, f]); if (!pend) pend = setTimeout(buscar, 0); }
-new MutationObserver(() => { if (!pend) pend = setTimeout(buscar, 80); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver((L) => {
+    if (L.some((m) => m.type === 'attributes' && (m.target.id === 'pc' || m.target.id === 'cel'))) requestAnimationFrame(() => repintar(true)); // cambió lo que estás haciendo: la seda toma el color nuevo
+    if (!pend && L.some((m) => m.type === 'childList')) pend = setTimeout(buscar, 80);
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-e'] });
 export { h, render };
