@@ -146,13 +146,13 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         ' float v=F(q);float a=smoothstep(.40,.47,v);',
         ' if(a<.002){gl_FragColor=vec4(0.);return;}',
         ' float gx=F(q+vec2(px.x,0.))-F(q-vec2(px.x,0.));float gy=F(q+vec2(0.,px.y))-F(q-vec2(0.,px.y));',
-        ' vec3 n=normalize(vec3(-gx*4.,-gy*4.,1.));',
+        ' vec3 n=normalize(vec3(-gx*13.,-gy*13.,1.));',
         ' vec3 L=normalize(vec3(-.45,.55,.7));float d=max(dot(n,L),0.);',
-        ' float s=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),28.);',
+        ' float s=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),18.);',
         ' float s2=pow(max(dot(reflect(-normalize(vec3(.6,-.3,.75)),n),vec3(0.,0.,1.)),0.),60.);',
         ' float e=1.-n.z;vec3 c;',
-        ' if(osc>.5){c=col+vec3(.16,.18,.24)*e*1.6+vec3(.08,.09,.12)*d*e+vec3(.95)*s*.9+vec3(.55,.6,.75)*s2*.6;}',
-        ' else{c=col*(1.-e*.38)*(.9+.1*d)+vec3(1.)*s*.35;c=mix(c,col*.72,smoothstep(.47,.40,v+.03)*.5);}',
+        ' if(osc>.5){c=col+vec3(.13,.15,.21)*e*1.3+vec3(.1,.11,.15)*d*e+vec3(1.)*s*1.1+vec3(.5,.58,.8)*s2*.8;}',
+        ' else{c=col*(1.-e*.5)*(.86+.14*d)+vec3(1.)*s*.3;c=mix(c,col*.72,smoothstep(.47,.40,v+.03)*.5);}',
         ' gl_FragColor=vec4(c*a,a);}'
     ].join('\n');
     function tinta(x, y, oscuro, cambiar, fin) {
