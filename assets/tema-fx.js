@@ -72,7 +72,7 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
     function capa() { var c = document.createElement('div'); c.className = 'fx-tema-capa'; document.body.appendChild(c); return c; }
 
     // Tinta: brazos de tinta salen del botón, cubren todo, cambia el tema y la tinta se abre desde el mismo punto
-    function tinta(x, y, oscuro, cambiar, fin) {
+    function tintaSimple(x, y, oscuro, cambiar, fin) {
         var col = coloresDe(oscuro), W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
         var cv = document.createElement('canvas'); cv.className = 'fx-tema-capa'; cv.width = W * dpr; cv.height = H * dpr;
         document.body.appendChild(cv);
@@ -119,6 +119,106 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
             g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
             borde(R * 1.15 * (1 - Math.pow(1 - q, 3)), t, 90);
             g.globalCompositeOperation = 'source-over';
+            requestAnimationFrame(cuadro);
+        }
+        requestAnimationFrame(cuadro);
+    }
+
+    // Tinta líquida (WebGL): los brazos se dibujan como un "campo" suave en un lienzo chico y un shader
+    // lo convierte en un líquido con orilla, relieve y brillo (tipo simbionte). Si no hay WebGL, usa la tinta simple.
+    var VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    var FS = [
+        'precision mediump float;varying vec2 uv;uniform sampler2D f;uniform vec2 px;uniform vec3 col;uniform float osc;uniform float t;',
+        'float F(vec2 q){return texture2D(f,q).a;}',
+        'void main(){',
+        ' vec2 q=uv+vec2(sin(uv.y*38.+t*2.7)+sin(uv.y*91.-t*4.1)*.4,cos(uv.x*33.-t*2.2)+cos(uv.x*87.+t*3.3)*.4)*.0016;',
+        ' float v=F(q);float a=smoothstep(.40,.47,v);',
+        ' if(a<.002){gl_FragColor=vec4(0.);return;}',
+        ' float gx=F(q+vec2(px.x,0.))-F(q-vec2(px.x,0.));float gy=F(q+vec2(0.,px.y))-F(q-vec2(0.,px.y));',
+        ' vec3 n=normalize(vec3(-gx*4.,-gy*4.,1.));',
+        ' vec3 L=normalize(vec3(-.45,.55,.7));float d=max(dot(n,L),0.);',
+        ' float s=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),28.);',
+        ' float s2=pow(max(dot(reflect(-normalize(vec3(.6,-.3,.75)),n),vec3(0.,0.,1.)),0.),60.);',
+        ' float e=1.-n.z;vec3 c;',
+        ' if(osc>.5){c=col+vec3(.16,.18,.24)*e*1.6+vec3(.08,.09,.12)*d*e+vec3(.95)*s*.9+vec3(.55,.6,.75)*s2*.6;}',
+        ' else{c=col*(1.-e*.38)*(.9+.1*d)+vec3(1.)*s*.35;c=mix(c,col*.72,smoothstep(.47,.40,v+.03)*.5);}',
+        ' gl_FragColor=vec4(c*a,a);}'
+    ].join('\n');
+    function tinta(x, y, oscuro, cambiar, fin) {
+        var col = coloresDe(oscuro), W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.25);
+        var cv = document.createElement('canvas'), gl = null;
+        try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (e) {}
+        if (!gl) return tintaSimple(x, y, oscuro, cambiar, fin);
+        function sh(tp, src) { var s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+        var pr;
+        try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0; }
+        catch (e) { return tintaSimple(x, y, oscuro, cambiar, fin); }
+        cv.className = 'fx-tema-capa'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        document.body.appendChild(cv);
+        gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(pr);
+        var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        var lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+        var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        // Campo a la mitad de tamaño: barato de dibujar y de subir
+        var K = .5, fw = Math.ceil(W * K), fh = Math.ceil(H * K), fc = document.createElement('canvas'); fc.width = fw; fc.height = fh;
+        var g = fc.getContext('2d');
+        gl.uniform2f(gl.getUniformLocation(pr, 'px'), 1.5 / fw, 1.5 / fh);
+        var hx = function (h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h.slice(0, 6), 16); return isNaN(n) ? null : [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+        var rgb = hx(col.bg) || (oscuro ? [.04, .05, .08] : [.96, .965, .973]);
+        gl.uniform3f(gl.getUniformLocation(pr, 'col'), rgb[0], rgb[1], rgb[2]);
+        gl.uniform1f(gl.getUniformLocation(pr, 'osc'), oscuro ? 1 : 0);
+        var uT = gl.getUniformLocation(pr, 't');
+        // Gota suave que se estampa (los bordes se suman y se funden como metaballs)
+        var sp = document.createElement('canvas'); sp.width = sp.height = 128; var sg = sp.getContext('2d'), rg = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+        rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.62)'); rg.addColorStop(.75, 'rgba(255,255,255,.2)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        sg.fillStyle = rg; sg.fillRect(0, 0, 128, 128);
+        function gota(px2, py2, r) { r *= K; g.drawImage(sp, px2 * K - r, py2 * K - r, r * 2, r * 2); }
+
+        var R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), rnd = Math.random, brazos = [], gotas = [];
+        function brazo(px2, py2, ang, ancho, vel, nivel) {
+            brazos.push({ x: px2, y: py2, a: ang, w: ancho, v: vel, f: 3 + rnd() * 6, k: .8 + rnd() * 1.5, fi: rnd() * 6.3, c: (rnd() - .5) * 3, vida: 0, nivel: nivel, rama: nivel < 2 ? .18 + rnd() * .4 : 9 });
+        }
+        var N = W < 700 ? 16 : 24;
+        for (var i = 0; i < N; i++) brazo(x, y, (i / N) * 6.283 + rnd() * .35, 22 + rnd() * 40, (R / 620) * (.7 + rnd() * .65), 0);
+        var T1 = 1150, T2 = 900, t0 = performance.now(), prev = t0, cambiado = false, huecos = [];
+        g.globalCompositeOperation = 'lighter';
+        function pinta(t) { gl.uniform1f(uT, t / 1000); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fc); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+        function cuadro(ahora) {
+            var t = ahora - t0, dt = Math.min(34, ahora - prev); prev = ahora;
+            if (t < T1) {
+                brazos.slice().forEach(function (b) {
+                    b.vida += dt / T1;
+                    b.a += (b.c + Math.sin(b.vida * b.f + b.fi) * 2.2) * b.k * dt * .0015;
+                    var nx = b.x + Math.cos(b.a) * b.v * dt, ny = b.y + Math.sin(b.a) * b.v * dt;
+                    var w = Math.max(5, b.w * (1 - b.vida * .7) * (1 + .3 * Math.sin(b.vida * 26 + b.fi)));
+                    var d = Math.hypot(nx - b.x, ny - b.y), n = Math.max(1, Math.ceil(d / (w * .3)));
+                    for (var s = 1; s <= n; s++) gota(b.x + (nx - b.x) * s / n, b.y + (ny - b.y) * s / n, w);
+                    if (b.vida > b.rama) { b.rama = b.vida + .25 + rnd() * .3; if (b.nivel < 2) brazo(nx, ny, b.a + (rnd() < .5 ? -1 : 1) * (.45 + rnd() * .7), b.w * .6, b.v * .92, b.nivel + 1); }
+                    if (rnd() < .035) gotas.push({ x: nx, y: ny, vx: Math.cos(b.a + (rnd() - .5) * 1.4) * b.v * (1.2 + rnd()), vy: Math.sin(b.a + (rnd() - .5) * 1.4) * b.v * (1.2 + rnd()), r: w * (.35 + rnd() * .4), vida: 1 });
+                    b.x = nx; b.y = ny;
+                });
+                gotas.forEach(function (o) { if (o.vida <= 0) return; o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= .94; o.vy *= .94; o.vida -= dt / 380; gota(o.x, o.y, o.r); });
+                // La masa del centro crece y al final cubre todo
+                var p = t / T1, rc = R * 1.25 * p * p * (.35 + .65 * p);
+                for (var j = 0; j < 7; j++) { var aa = j / 7 * 6.283 + t * .002; gota(x + Math.cos(aa) * rc * .35, y + Math.sin(aa) * rc * .35, rc * (.9 + .12 * Math.sin(t * .006 + j))); }
+                pinta(t);
+                return requestAnimationFrame(cuadro);
+            }
+            if (!cambiado) {
+                cambiado = true; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, fw, fh); pinta(t); cambiar();
+                g.globalCompositeOperation = 'destination-out';
+                for (var h = 0; h < 16; h++) { var ah = rnd() * 6.283, dh = rnd() * R * .9; huecos.push({ x: x + Math.cos(ah) * dh, y: y + Math.sin(ah) * dh, ini: .08 + rnd() * .45, tam: R * (.12 + rnd() * .35) }); }
+            }
+            var q = (t - T1) / T2;
+            if (q >= 1) { cv.remove(); try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} return fin(); }
+            // La tinta se abre desde el botón y en varios puntos, dejando hilos que se estiran antes de romperse
+            var e = 1 - Math.pow(1 - q, 2.4);
+            gota(x, y, R * 2.6 * e);
+            huecos.forEach(function (o) { if (q > o.ini) { var k2 = (q - o.ini) / (1 - o.ini); gota(o.x, o.y, o.tam * (.3 + 1.7 * k2) * (1 + .1 * Math.sin(t * .01))); } });
+            pinta(t);
             requestAnimationFrame(cuadro);
         }
         requestAnimationFrame(cuadro);
