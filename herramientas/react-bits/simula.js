@@ -1,0 +1,20 @@
+// Pinta index.html con datos inventados y sin tocar Firebase ni lo guardado en el navegador
+export async function simula(sha, { estado = null, min = 5, oscuro = false, entrar = true, tour = 3 } = {}) {
+    let t = await (await fetch('/index.html', { cache: 'no-store' })).text();
+    const hoy = new Date(), iso = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), en = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return +d; };
+    const fb = `
+      const hoy='${iso(hoy)}', T=(ms)=>({toDate:()=>new Date(ms)}), R=(k,a,b,q={})=>({asesor_id:'10231',estado:k,categoria:k,tipo:k,inicio:a,fin:b,duracion_segundos:Math.round((b-a)/1000),fecha:T(b),...q});
+      const noche={}; const H={}; for (const d of ['lunes','martes','miercoles','jueves','viernes','sabado','domingo','lun','mar','mie','jue','vie','sab','dom']) H[d]={entrada:'07:00',salida:'15:00',inicio:'07:00',fin:'15:00',ini:'07:00',activo:true};
+      const D={ operadores:{'10231':{nombre:'Ana Prueba Lopez',nombreCorto:'Ana Prueba',horarios:H,preferencias:{tour:${tour},tema:'${oscuro ? 'oscuro' : 'claro'}',temaV:1,acentoV:1}},'10232':{nombre:'Beto Demo',nombreCorto:'Beto Demo',horarios:H},'10233':{nombre:'Caro Ejemplo',nombreCorto:'Caro Ejemplo',horarios:H}},
+        sesiones_activas:{'10231':{fecha:hoy,primeraConexion:${en(7, 2)},tiemposAcumulados:{bath:310,food:0,quality:0},estadoActivo:${estado ? `'${estado}'` : 'null'},tiempoInicioEstado:${estado ? Date.now() - min * 6e4 : 'null'}}},
+        extension_estado:{'10231':{ultimoPulso:Date.now(),touchpoint:true,botonSalida:true,version:'2.6'}}, config:{global:{limites:{bano:15,comida:45},toleranciaEntrada:5,turnos:{bano:2,comida:1,calidad:0,margenComida:5,activo:true}},comidas:{}}, hoja:{},
+        registros_tiempos:{a:R('bath',${en(9, 10)},${en(9, 15)}),l:{asesor_id:'10231',tipo_evento:'LOGIN',fin:${en(7, 2)},fecha:T(${en(7, 2)})}} };
+      const snapD=(c,id)=>({id,exists:()=>!!D[c]?.[id],data:()=>D[c]?.[id]}), snapC=(c)=>{const L=Object.keys(D[c]||{}).map(id=>snapD(c,id));return {forEach:f=>L.forEach(f),docs:L,size:L.length,empty:!L.length}};
+      export const initializeApp=()=>({}),getFirestore=()=>({}),getAuth=()=>({}),collection=(d,c)=>({c}),doc=(d,c,id)=>({c,id}),query=(r)=>r,where=()=>0,orderBy=()=>0;
+      export const onSnapshot=(r,cb)=>{setTimeout(()=>cb(r.id?snapD(r.c,r.id):snapC(r.c)),60);return()=>{}},getDoc=async r=>snapD(r.c,r.id),getDocs=async r=>snapC(r.c),updateDoc=async()=>{},setDoc=async()=>{};
+      export const onAuthStateChanged=(a,cb)=>setTimeout(()=>cb(null),20),signInWithEmailAndPassword=async()=>{throw{code:'auth/invalid-credential'}},signOut=async()=>{};`;
+    const url = URL.createObjectURL(new Blob([fb], { type: 'text/javascript' })), b = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-', mapa = { imports: { [b + 'app.js']: url, [b + 'firestore.js']: url, [b + 'auth.js']: url } };
+    const cab = `<base href="/"><script type="importmap">${JSON.stringify(mapa)}<\/script><script>(()=>{const m=new Map();const S={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),clear:()=>m.clear()};Object.defineProperty(window,'localStorage',{value:S,configurable:true});Object.defineProperty(window,'sessionStorage',{value:{...S},configurable:true});S.setItem('theme','${oscuro ? 'dark' : 'light'}');S.setItem('fxAnim','todas');window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push('R '+(e.reason?.message||e.reason)));})()<\/script>`;
+    t = t.replace('<head>', '<head>' + cab).replace(/<script src="assets\/chat-burbuja[^>]*><\/script>/, '').replace('</body>', `<script type="module">import('https://cdn.jsdelivr.net/gh/blqa/corpodatos-adherencia@${sha}/assets/rb/omt.js').catch(e=>__err.push('import '+e));${entrar ? "setTimeout(()=>{document.getElementById('input-id').value='10231';iniciarDashboard(new Event('x'))},1500)" : ''}<\/script></body>`);
+    document.open(); document.write(t); document.close();
+}

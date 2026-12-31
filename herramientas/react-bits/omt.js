@@ -15,7 +15,7 @@ if ($('#login-view')) {
     proximidad($('.en-preg'), { ola: true, radio: 230, g: 200 });
     cada('.en-ir', (b) => { iman(b, 4, 90); estrella(b); });
     conFondo((F) => { if (L.offsetParent !== null) F.seda(L, 'var(--c-ok)', { op: .85, escala: .62 }); });
-    cada('#pc .pc-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .5, escala: .55, clase: 'rb-lejos' })));
+    cada('#pc .pc-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .8, escala: .55, clase: 'rb-lejos' })));
     cada('#pc .pc-sec > h2, #pc .pc-sec > header > h2', (e) => proximidad(e));
     cada('#pc .pc-cab', (e) => dock(e, '.pc-ib, .pc-ini'));
     cada('#pc .pc-doc', (b) => { iman(b); brillo(b); });
@@ -28,7 +28,7 @@ if (en('/super/') || en('/operaciones/')) {
     cada('.sidebar-brand b', (e) => reluce(e, { color: '#fff', luz: '#a78bfa' }));
     cada('.pn-cab-d', (e) => dock(e, '.pc-ib'));
     cada('.sidebar', (e) => conFondo((F) => F.hilos(e)));
-    cada('#fondo.pn-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .5, escala: .55, clase: 'rb-lejos' })));
+    cada('#fondo.pn-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .8, escala: .55, clase: 'rb-lejos rb-baja' })));
     cada('.btn.btn-primary', (b) => { iman(b, 6, 40); });
     luz('.kpi-btn, .lu-p, .co, .pn-dias button, .fi-rels > div > *, .card, .kpi, .agent-card, .sidebar .nav-item:not(.active)');
     // ElectricBorder: rayo alrededor del reloj grande solo cuando alguien ya se pasó
