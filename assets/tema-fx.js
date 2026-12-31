@@ -18,15 +18,16 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
 .fxg-cuerpo { position: absolute; top: 0; bottom: 0; left: var(--cola); width: var(--cu); border-radius: calc(var(--h) * .5); box-shadow: inset 0 calc(var(--h) * -.06) calc(var(--h) * .12) rgba(0,0,0,.14); }
 .fxg-cola { position: absolute; left: 0; top: 34%; width: calc(var(--cola) + var(--h) * .3); height: calc(var(--h) * .17); border-radius: calc(var(--h) * .1); transform-origin: 100% 50%; animation: fxgCola .45s ease-in-out infinite alternate; }
 .fxg-cabeza { position: absolute; left: calc(var(--cola) + var(--cu) - var(--h) * .35); top: calc(var(--h) * .42); width: calc(var(--h) * .9); height: calc(var(--h) * .82); border-radius: 50%; box-shadow: 0 calc(var(--h) * .02) calc(var(--h) * .06) rgba(0,0,0,.18); }
-.fxg-cabeza i { position: absolute; display: block; }
-.fxg-oreja { left: 10%; top: -16%; width: 30%; height: 34%; clip-path: polygon(0 100%, 30% 0, 100% 100%); }
-.fxg-oreja.d { left: auto; right: 10%; clip-path: polygon(0 100%, 70% 0, 100% 100%); }
+.fxg-cabeza { isolation: isolate; } .fxg-cabeza i { position: absolute; display: block; } .fxg-cabeza .fxg-oreja { z-index: -1; }
+.fxg-boca { left: 41%; top: 66%; width: 18%; height: 7%; border: 3px solid var(--b); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 0 0 0); background: none !important; }
+.fxg-oreja { left: 8%; top: -14%; width: 32%; height: 40%; clip-path: polygon(0 100%, 30% 0, 100% 100%); }
+.fxg-oreja.d { left: auto; right: 8%; clip-path: polygon(0 100%, 70% 0, 100% 100%); }
 .fxg-ojo { top: 34%; left: 22%; width: 16%; height: 19%; border-radius: 50%; background: var(--o); box-shadow: inset 0 0 0 3px rgba(0,0,0,.25); animation: fxgParpadea 2.2s infinite; }
 .fxg-ojo.d { left: auto; right: 22%; }
 .fxg-ojo::after { content: ''; position: absolute; left: 42%; top: 12%; width: 16%; height: 76%; border-radius: 50%; background: #0b0b0d; }
 .fxg-nariz { left: 45%; top: 58%; width: 10%; height: 7%; background: #f29bb0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.fxg-bigotes { top: 64%; left: -6%; width: 34%; height: 14%; border-top: 3px solid var(--b); border-bottom: 3px solid var(--b); border-radius: 50%; transform: rotate(-6deg); }
-.fxg-bigotes.d { left: auto; right: -6%; transform: rotate(6deg); }
+.fxg-bigotes { top: 60%; left: -14%; width: 40%; height: 13%; background: linear-gradient(var(--b), var(--b)) 0 0 / 100% 3px no-repeat, linear-gradient(var(--b), var(--b)) 0 50% / 100% 3px no-repeat, linear-gradient(var(--b), var(--b)) 0 100% / 100% 3px no-repeat; transform: rotate(-5deg); border-radius: 3px; }
+.fxg-bigotes.d { left: auto; right: -14%; transform: rotate(5deg); }
 @keyframes fxgSalta { from { transform: translateY(0) rotate(-.4deg); } to { transform: translateY(calc(var(--h) * -.025)) rotate(.4deg); } }
 @keyframes fxgCola { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
 @keyframes fxgParpadea { 0%, 88%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.08); } }
@@ -76,7 +77,7 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         var cv = document.createElement('canvas'); cv.className = 'fx-tema-capa'; cv.width = W * dpr; cv.height = H * dpr;
         document.body.appendChild(cv);
         var g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round';
-        var brillo = oscuro ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.05)';
+        var brillo = oscuro ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.035)';
         var R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), rnd = Math.random;
         var brazos = [];
         function brazo(px, py, ang, ancho, vel, hijo) {
@@ -95,15 +96,23 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
                 g.fillStyle = col.bg;
                 brazos.slice().forEach(function (b) {
                     b.vida += dt / T1;
-                    var a = b.a + Math.sin(b.vida * b.f + b.fi) * b.k * .5, nx = b.x + Math.cos(a) * b.v * dt, ny = b.y + Math.sin(a) * b.v * dt;
-                    var w = Math.max(2, b.w * (1 - b.vida * .7));
-                    g.strokeStyle = col.bg; g.lineWidth = w; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(nx, ny); g.stroke();
-                    g.strokeStyle = brillo; g.lineWidth = Math.max(1, w * .22); g.beginPath(); g.moveTo(b.x - w * .18, b.y - w * .18); g.lineTo(nx - w * .18, ny - w * .18); g.stroke();
-                    if (rnd() < .025) { g.beginPath(); g.arc(nx + (rnd() - .5) * w * 3, ny + (rnd() - .5) * w * 3, w * (.25 + rnd() * .5), 0, 6.283); g.fill(); }
-                    if (!b.hijo && b.vida > b.rama) { b.rama = 9; brazo(nx, ny, a + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6), b.w * .55, b.v * .9, true); }
+                    // El brazo se va doblando poco a poco, como tinta que busca camino
+                    b.a += (Math.sin(b.vida * b.f + b.fi) * .9 + (rnd() - .5) * .8) * b.k * dt * .0022;
+                    var nx = b.x + Math.cos(b.a) * b.v * dt, ny = b.y + Math.sin(b.a) * b.v * dt;
+                    var w = Math.max(2.5, b.w * (1 - b.vida * .75) * (1 + .22 * Math.sin(b.vida * 23 + b.fi)));
+                    // Se dibuja con círculos muy juntos para que se vea continuo aunque la PC vaya lenta
+                    var d = Math.hypot(nx - b.x, ny - b.y), paso = Math.max(1.2, w * .28), n = Math.ceil(d / paso);
+                    for (var s2 = 1; s2 <= n; s2++) {
+                        var px = b.x + (nx - b.x) * s2 / n, py = b.y + (ny - b.y) * s2 / n;
+                        g.fillStyle = col.bg; g.beginPath(); g.arc(px, py, w / 2, 0, 6.283); g.fill();
+                        g.fillStyle = brillo; g.beginPath(); g.arc(px - w * .16, py - w * .16, w * .1, 0, 6.283); g.fill();
+                    }
+                    g.fillStyle = col.bg;
+                    if (rnd() < .03) { var ang = b.a + (rnd() < .5 ? -1.57 : 1.57), dd = w * (.8 + rnd()); g.beginPath(); g.arc(nx + Math.cos(ang) * dd, ny + Math.sin(ang) * dd, w * (.18 + rnd() * .3), 0, 6.283); g.fill(); }
+                    if (!b.hijo && b.vida > b.rama) { b.rama = 9; brazo(nx, ny, b.a + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6), b.w * .55, b.v * .9, true); }
                     b.x = nx; b.y = ny;
                 });
-                var p = t / T1; borde(R * 1.12 * p * p * p, t, 90);
+                var p = t / T1; g.fillStyle = col.bg; borde(R * 1.12 * p * p * (.4 + .6 * p), t, 90);
                 return requestAnimationFrame(cuadro);
             }
             if (!cambiado) { cambiado = true; g.fillStyle = col.bg; g.fillRect(0, 0, W, H); cambiar(); }
@@ -125,7 +134,7 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         var c = capa(); c.style.overflow = 'hidden';
         c.innerHTML = '<div class="fxg" style="width:' + total + 'px;--c:' + col.bg + ';--p:' + pelo + ';--o:' + ojo + ';--b:' + bigote + ';--h:' + H + 'px;--cola:' + cola + 'px;--cu:' + cuerpo + 'px">' +
             '<div class="fxg-salta"><div class="fxg-cola"></div><div class="fxg-cuerpo"></div>' +
-            '<div class="fxg-cabeza"><i class="fxg-oreja"></i><i class="fxg-oreja d"></i><i class="fxg-ojo"></i><i class="fxg-ojo d"></i><i class="fxg-nariz"></i><i class="fxg-bigotes"></i><i class="fxg-bigotes d"></i></div></div></div>';
+            '<div class="fxg-cabeza"><i class="fxg-oreja"></i><i class="fxg-oreja d"></i><i class="fxg-ojo"></i><i class="fxg-ojo d"></i><i class="fxg-nariz"></i><i class="fxg-boca"></i><i class="fxg-bigotes"></i><i class="fxg-bigotes d"></i></div></div></div>';
         var el = c.firstChild, dur = Math.max(2200, Math.min(3400, D / 1.9));
         var anim = el.animate({ transform: ['translateX(' + (-total) + 'px)', 'translateX(' + W + 'px)'] }, { duration: dur, easing: 'linear', fill: 'forwards' });
         // El centro del cuerpo pasa por el centro de la pantalla
