@@ -9,7 +9,7 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261231t"></script>
+    <script src="../assets/theme.js?v=20261231u"></script>
     <script src="../assets/tema-fx.js?v=20261231g" defer></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
@@ -37,6 +37,8 @@
         .mt-lapiz { padding: 4px 6px; border-radius: 8px; color: var(--text-2); } .mt-lapiz:hover { background: var(--surface-2); color: var(--text); }
         .mt-sem-nav { display: flex; align-items: center; gap: 8px; } .mt-sem-tot { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 4px 0 6px; font-size: 15px; color: var(--text-2); } .mt-sem-tot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
         .c-ok { color: var(--ok, #059669); } .c-mal { color: var(--danger, #e11d48); }
+        [data-mi-pagina][hidden] { display: none !important; }
+        .mt-tp .mt-hu, .mt-tp .mt-edit, .mt-tp .mt-lapiz { display: none !important; }
         #mt-modal { border: 0; padding: 0; background: transparent; } #mt-modal::backdrop { background: rgba(15, 23, 41, .45); }
         #mt-modal .modal { width: min(420px, calc(100vw - 32px)); padding: 24px; } #mt-modal .modal h3 { margin-bottom: 4px; } #mt-modal .modal > p { margin-bottom: 14px; font-size: 14.5px; }
         @media (max-width: 767px) { .mt-dia li { grid-template-columns: 96px minmax(0, 1fr) auto; } .page-inner { padding-bottom: 110px; } }
@@ -68,8 +70,9 @@
         <main class="flex-1 flex flex-col min-w-0">
             <header class="topbar">
                 <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
-                <div class="pn-tit"><h1>Mi tiempo</h1><p>Lo que contó la extensión con tu ID 17620, junto a tus checadas de huella</p></div>
+                <div class="pn-tit"><h1>Mi tiempo</h1><p id="mt-de">Lo que contó la extensión con tu ID 17620, junto a tus checadas de huella</p></div>
                 <div class="pn-cab-d gap-2">
+                    <a href="/index.html" class="btn btn-secondary md:!hidden" data-mi-pagina hidden title="Mi página de asesor"><i class="ph-bold ph-user-circle"></i>Mi página</a>
                     <button onclick="exportarCSV()" class="btn btn-secondary" title="Exportar CSV"><i class="ph-bold ph-file-csv"></i><span class="hidden sm:inline">Exportar CSV</span></button>
                 </div>
             </header>
@@ -101,7 +104,7 @@
                         <p class="mt-sem-tot" id="sem-tot"></p>
                         <div class="au-tabla">
                             <table class="table">
-                                <thead><tr><th>Día</th><th>Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>Contra 8 h</th><th></th></tr></thead>
+                                <thead><tr><th>Día</th><th class="mt-hu">Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>Contra 8 h</th><th></th></tr></thead>
                                 <tbody id="semana"></tbody>
                             </table>
                         </div>
@@ -117,7 +120,7 @@
                         </header>
                         <div class="au-tabla">
                             <table class="table">
-                                <thead><tr><th>Día</th><th>Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>En Touchpoint</th><th>Fuera de Touchpoint</th><th>Comida</th><th>Baño</th></tr></thead>
+                                <thead><tr><th>Día</th><th class="mt-hu">Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>En Touchpoint</th><th>Fuera de Touchpoint</th><th>Comida</th><th>Baño</th></tr></thead>
                                 <tbody id="tabla"><tr><td colspan="10" class="empty"><span class="spinner"></span></td></tr></tbody>
                             </table>
                         </div>
@@ -158,11 +161,14 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, query, where, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20261231t";
         import { cuentas, desconexiones, enPausa, catDe, hhmm } from "../assets/panel-vivo.js?v=20261231t";
 
         // =====================================================================
-        // MI TIEMPO: el tiempo del supervisor cuando pone su ID (17620) en la extensión.
-        // La extensión lo guarda igual que el de un asesor, pero sin límites ni desconexión automática,
+        // MI TIEMPO: el tiempo de quien entró al panel, con su propio ID.
+        // Supervisor (17620): su tiempo de la extensión, su huella y la entrada que ponga a mano.
+        // Team leader: solo lo que registró Touchpoint (soloTP), sin huella ni entrada a mano.
+        // Lo del supervisor la extensión lo guarda igual que el de un asesor, pero sin límites ni desconexión automática,
         // y el resto del panel lo deja fuera para que no se mezcle con el de los asesores.
         //  - Entrada: primera vez que entró a Touchpoint ese día.
         //  - Salida: la última vez que cerró sesión (o cerró Touchpoint) y ya no volvió.
@@ -170,7 +176,7 @@
         // =====================================================================
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app), auth = getAuth(app);
-        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site', MI_ID = '17620', OCHO = 8 * 3600;
+        const OCHO = 8 * 3600; let MI_ID = SUPERVISOR_ID, soloTP = false;
         const SIN_LIMITES = { limites: { bano: 0, comida: 0 } };
         const $ = (id) => document.getElementById(id);
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -184,7 +190,11 @@
         let regs = [], ses = null, ext = null, listo = { regs: false, ses: false };
 
         onAuthStateChanged(auth, (u) => {
-            if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
+            const c = entrarPanel(u); if (!c) return; MI_ID = c.id; soloTP = c.id !== SUPERVISOR_ID; document.body.classList.toggle('mt-tp', soloTP);
+            if (soloTP) {
+                $('mt-de').textContent = `Lo que registró Touchpoint con tu ID ${MI_ID}`;
+                $('nota').textContent = 'Tu entrada es la primera vez que entraste a Touchpoint ese día y tu salida, cuando cerraste sesión y ya no volviste. Tus 8 horas se cuentan de la entrada a la salida, con comida incluida. Aquí no se suma lo que debas por pasarte de baño o comida: eso sale en Mi página.';
+            }
             document.body.classList.remove('auth-pending');
             if (arrancar.ya) return; arrancar.ya = true; arrancar();
         });
@@ -196,7 +206,7 @@
             const falla = (e) => { console.error(e); $('ahora').textContent = 'No se pudo leer tu tiempo. Recarga la página.'; };
             // Solo tus registros (por tu ID): pocos por día, así que se leen todos y se separan aquí
             onSnapshot(query(collection(db, 'registros_tiempos'), where('asesor_id', '==', MI_ID)), (s) => {
-                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin) regs.push(r); });
+                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin && !(soloTP && ['HUELLA', 'ENTRADA_MANUAL'].includes(r.tipo_evento))) regs.push(r); });
                 regs.sort((a, b) => a.fin - b.fin); listo.regs = true; pintar();
             }, falla);
             onSnapshot(doc(db, 'sesiones_activas', MI_ID), (d) => { ses = d.exists() ? d.data() : null; listo.ses = true; pintar(); }, falla);
@@ -234,7 +244,7 @@
             const total = Math.max(0, Math.round((fin - entrada) / 1000));
             // Pausas: hoy, lo que lleva la sesión (con la que está corriendo); otro día, lo que dicen sus registros
             let usado = { bath: 0, food: 0, quality: 0 };
-            const pausas = L.filter(r => r.tipo_evento === 'FIN_BREAK' && catDe(r)).map(r => ({ cat: catDe(r), ini: r.inicio, fin: r.fin, seg: r.duracion_segundos || 0 }));
+            const pausas = L.filter(r => catDe(r) && (soloTP ? !r.pausa_sigue && r.tipo_evento !== 'PAUSA_NO_PERMITIDA' && r.duracion_segundos : r.tipo_evento === 'FIN_BREAK')).map(r => ({ cat: catDe(r), ini: r.inicio, fin: r.fin, seg: r.duracion_segundos || 0 }));
             if (s) usado = cuentas({ id: MI_ID }, s, SIN_LIMITES, ahora).usado;
             else pausas.forEach(p => usado[p.cat] += p.seg);
             if (s && enPausa(s) && DE[s.estadoActivo]) pausas.push({ cat: s.estadoActivo, ini: s.tiempoInicioEstado, fin: null, seg: Math.round((ahora - s.tiempoInicioEstado) / 1000) });
@@ -262,11 +272,11 @@
                 const k = isoDe(f), nom = f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric' }), futuro = k > hoy;
                 const D = futuro ? null : armarDia(P[k] || [], { hoy: k === hoy, s: k === hoy ? s : null, ahora });
                 const lapiz = futuro ? '' : `<button type="button" class="mt-lapiz" onclick="editarEntrada('${k}')" title="Cambiar la entrada de este día" aria-label="Cambiar la entrada del ${esc(nom)}"><i class="ph-bold ph-pencil-simple"></i></button>`;
-                if (!D) return `<tr><td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td colspan="6"><small>${futuro ? '' : 'Sin registro'}</small></td><td class="!text-right">${lapiz}</td></tr>`;
+                if (!D) return `<tr><td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td colspan="${soloTP ? 5 : 6}"><small>${futuro ? '' : 'Sin registro'}</small></td><td class="!text-right">${lapiz}</td></tr>`;
                 const enCurso = k === hoy && !D.salida, dif = D.total - OCHO;
                 tot += D.total; n++; if (D.cumplio) ok++; if (!enCurso) saldo += dif;
                 const contra = enCurso && !D.cumplio ? `<small>faltan ${dur(-dif)}</small>` : Math.abs(dif) < 60 ? '<b class="c-ok">8 h</b>' : dif > 0 ? `<b class="c-ok">+${dur(dif)}</b>` : `<b class="c-mal">−${dur(-dif)}</b>`;
-                return `<tr><td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td>${huellaTxt(D)}</td><td>${hhmm(D.entrada)}${marca(D)}</td><td>${hhmm(D.ocho)}</td><td>${D.salida ? hhmm(D.salida) + (D.aprox ? ' ≈' : '') + (D.deHuella ? ' ' + DEDO : '') : (k === hoy ? 'sigues' : '—')}</td><td>${dur(D.total)}</td><td>${contra}</td><td class="!text-right">${lapiz}</td></tr>`;
+                return `<tr><td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td class="mt-hu">${huellaTxt(D)}</td><td>${hhmm(D.entrada)}${marca(D)}</td><td>${hhmm(D.ocho)}</td><td>${D.salida ? hhmm(D.salida) + (D.aprox ? ' ≈' : '') + (D.deHuella ? ' ' + DEDO : '') : (k === hoy ? 'sigues' : '—')}</td><td>${dur(D.total)}</td><td>${contra}</td><td class="!text-right">${lapiz}</td></tr>`;
             }).join('');
             $('sem-tot').innerHTML = n ? [`Total: <b>${dur(tot)}</b> en ${n} ${n === 1 ? 'día' : 'días'}`, `Con 8 horas cumplidas: <b>${ok} de ${n}</b>`,
                 `Contra 8 h por día: <b class="${saldo >= -60 ? 'c-ok' : 'c-mal'}">${Math.abs(saldo) < 60 ? 'parejo' : (saldo > 0 ? '+' : '−') + dur(Math.abs(saldo))}</b>${semana === 0 && s && !armarDia(P[hoy] || [], { hoy: true, s, ahora })?.salida ? ' <small>(sin contar hoy)</small>' : ''}`].map(x => `<span>${x}</span>`).join('') : '<span>No hay días con tu tiempo en esta semana.</span>';
@@ -276,6 +286,7 @@
         // Se guarda como un registro aparte (ENTRADA_MANUAL): lo que vio la extensión no se toca y siempre se puede regresar a ello.
         let editando = null;
         window.editarEntrada = (k = isoDe(new Date())) => {
+            if (soloTP) return;
             const L = porDia()[k] || [], D = armarDia(L, { hoy: k === isoDe(new Date()), s: k === isoDe(new Date()) ? sesDeHoy() : null });
             editando = { k, manual: D?.manual || null, huella: D?.huella || null };
             $('mt-sub').textContent = new Date(k + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Pon la hora de tu checada de huella.';
@@ -306,7 +317,7 @@
             const ahora = Date.now(), k = isoDe(new Date()), s = sesDeHoy(), D = armarDia(porDia()[k] || [], { hoy: true, s, ahora });
             $('hoy-t').textContent = 'Hoy, ' + new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
             if (!D) {
-                $('ahora').innerHTML = '<i class="ph-bold ph-info"></i><span>Hoy la extensión todavía no cuenta tu tiempo. En tu PC, pícale al icono de la extensión, escribe <b>17620</b> y entra a Touchpoint.</span>';
+                $('ahora').innerHTML = '<i class="ph-bold ph-info"></i><span>Hoy la extensión todavía no cuenta tu tiempo. En tu PC, pícale al icono de la extensión, escribe <b>' + MI_ID + '</b> y entra a Touchpoint.</span>';
                 ['n-entrada', 'n-ocho', 'n-salida', 'n-total'].forEach(i => $(i).textContent = '—'); $('mas').innerHTML = ''; $('dia').innerHTML = '';
                 $('btn-entrada').hidden = false; $('t-entrada').textContent = 'entrada'; $('ocho-barra').style.width = '0%'; $('ocho-izq').textContent = ''; $('ocho-der').textContent = ''; return;
             }
@@ -357,13 +368,13 @@
                 const f = new Date(k + 'T12:00:00'), nom = f.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
                 const sal = D.salida ? hhmm(D.salida) + (D.aprox ? ' ≈' : '') + (D.deHuella ? ' ' + DEDO : '') : (k === hoy ? 'sigues' : '—');
                 filasCSV.push([k, hhmm(D.entrada), D.manual ? 'sí' : 'no', hhmm(D.ocho), D.salida ? hhmm(D.salida) : '', Math.round(D.total / 60), D.enTP === null ? '' : Math.round(D.enTP / 60), Math.round(D.fuera / 60), Math.round(D.usado.food / 60), Math.round(D.usado.bath / 60), D.huella ? hhmm(D.huella.ent) : '', D.huella?.sal ? hhmm(D.huella.sal) : '']);
-                return `<tr><td><b>${esc(nom)}</b></td><td>${huellaTxt(D)}</td><td>${hhmm(D.entrada)}${marca(D)}</td><td>${hhmm(D.ocho)}</td><td title="${D.aprox ? 'No quedó registrado que cerraras sesión: es la última señal de la extensión' : ''}">${sal}</td><td>${dur(D.total)}</td><td>${dur(D.enTP)}</td><td>${dur(D.fuera)}</td><td>${dur(D.usado.food)}</td><td>${dur(D.usado.bath)}</td></tr>`;
-            }).join('') : '<tr><td colspan="10" class="empty">No hay días con tu tiempo en esas fechas. Empieza a contar el día en que pongas tu ID 17620 en la extensión.</td></tr>';
+                return `<tr><td><b>${esc(nom)}</b></td><td class="mt-hu">${huellaTxt(D)}</td><td>${hhmm(D.entrada)}${marca(D)}</td><td>${hhmm(D.ocho)}</td><td title="${D.aprox ? 'No quedó registrado que cerraras sesión: es la última señal de la extensión' : ''}">${sal}</td><td>${dur(D.total)}</td><td>${dur(D.enTP)}</td><td>${dur(D.fuera)}</td><td>${dur(D.usado.food)}</td><td>${dur(D.usado.bath)}</td></tr>`;
+            }).join('') : '<tr><td colspan="' + (soloTP ? 9 : 10) + '" class="empty">No hay días con tu tiempo en esas fechas. Empieza a contar el día en que pongas tu ID ' + MI_ID + ' en la extensión.</td></tr>';
         };
 
         window.exportarCSV = function () {
             if (!filasCSV.length) return;
-            const filas = [['Día', 'Entrada', 'Entrada puesta a mano', 'Cumple 8 h', 'Salida', 'Total (min)', 'En Touchpoint (min)', 'Fuera de Touchpoint (min)', 'Comida (min)', 'Baño (min)', 'Huella entrada', 'Huella salida'], ...filasCSV];
+            const filas = [['Día', 'Entrada', 'Entrada puesta a mano', 'Cumple 8 h', 'Salida', 'Total (min)', 'En Touchpoint (min)', 'Fuera de Touchpoint (min)', 'Comida (min)', 'Baño (min)', 'Huella entrada', 'Huella salida'], ...filasCSV].map(f => soloTP ? f.filter((_, i) => ![2, 10, 11].includes(i)) : f);
             const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
             const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
             link.download = `mi_tiempo_${$('desde').value}_a_${$('hasta').value}.csv`; document.body.appendChild(link); link.click(); link.remove();

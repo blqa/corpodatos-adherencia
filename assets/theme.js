@@ -17,11 +17,15 @@
     var ponerQuien = function (q) {
         if (!q || q.id === '17620') return;
         document.querySelectorAll('.sidebar-brand small').forEach(function (e) { if (e.dataset.quien === q.id) return; e.dataset.quien = q.id; e.textContent = q.nombre; var p = document.createElement('span'); p.className = 'pn-puesto'; p.textContent = q.puesto; e.appendChild(p); });
-        // "Mi tiempo" es del supervisor (su entrada y su huella): en su lugar va la página de asesor de quien entró
+        // "Mi tiempo" enseña el de quien entró, sin huella (super/mi-tiempo.html). Junto va su página de asesor, sin volver a poner su ID.
         document.querySelectorAll('a[href$="mi-tiempo.html"]').forEach(function (a) {
-            a.href = '/index.html'; var t = a.querySelector('.nav-t'), i = a.querySelector('i'); if (i) i.className = 'ph-bold ph-user-circle';
-            if (t) t.textContent = 'Mi página'; else if (a.lastChild) a.lastChild.textContent = 'Mi página';
-            a.addEventListener('click', function () { try { var y = JSON.parse(localStorage.getItem('asesorDashboard') || 'null'); if (!y || y.id !== q.id) localStorage.setItem('asesorDashboard', JSON.stringify({ id: q.id })); } catch (e) {} });
+            var i = a.querySelector('i'); if (i) i.className = 'ph-bold ph-clock-user';
+            if (!a.classList.contains('nav-item') || a.parentNode.querySelector('[data-mi-pagina]')) return;
+            var b = document.createElement('a'); b.className = 'nav-item'; b.href = '/index.html'; b.dataset.miPagina = ''; b.innerHTML = '<i class="ph-bold ph-user-circle"></i><span class="nav-t">Mi página</span>'; a.after(b);
+        });
+        document.querySelectorAll('[data-mi-pagina]').forEach(function (b) {
+            b.hidden = false; if (b.dataset.lista) return; b.dataset.lista = '1';
+            b.addEventListener('click', function () { try { var y = JSON.parse(localStorage.getItem('asesorDashboard') || 'null'); if (!y || y.id !== q.id) localStorage.setItem('asesorDashboard', JSON.stringify({ id: q.id })); } catch (e) {} });
         });
     };
     window.vestirPanel = function (q) { try { sessionStorage.setItem('panelQuien', JSON.stringify(q)); } catch (e) {} ponerQuien(q); };
