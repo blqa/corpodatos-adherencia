@@ -47,6 +47,10 @@
             rotular(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
         };
         if (angosta.addEventListener) angosta.addEventListener('change', function () { acomodar(); rotular(); });
+        // Abierto encima de la tabla, tapa su propio botón: se cierra tocando fuera de él o con Esc
+        var encima = function () { return angosta.matches && window.innerWidth > 767 && !root.classList.contains('menu-chico'); };
+        document.addEventListener('click', function (e) { if (encima() && !e.target.closest('.sidebar, .btn-menu')) { e.preventDefault(); e.stopPropagation(); window.alternarMenu(); } }, true);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && encima()) window.alternarMenu(); });
         document.addEventListener('DOMContentLoaded', rotular);
         document.addEventListener('keydown', function (e) { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); window.alternarMenu(); } });
     }
