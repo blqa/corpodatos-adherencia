@@ -16,7 +16,7 @@ if ($('#login-view')) {
     cada('.en-ir', (b) => { iman(b, 4, 90); estrella(b); });
     conFondo((F) => { if (L.offsetParent !== null) F.seda(L, 'var(--c-ok)', { op: .6, escala: .62 }); });
     cada('#pc .pc-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .55, clase: 'rb-lejos' })));
-    cada('#cel .cel-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .5 })));
+    cada('#cel .cel-fondo', (e) => conFondo((F) => F.seda(e, () => color(`var(--c-${document.getElementById('cel')?.dataset.e || 'neutro'}, var(--c-neutro))`, e), { op: .55, escala: .5 })));
     cada('#pc .pc-sec > h2, #pc .pc-sec > header > h2', (e) => proximidad(e));
     cada('#pc .pc-cab', (e) => dock(e, '.pc-ib, .pc-ini'));
     cada('#pc .pc-doc', (b) => { iman(b); brillo(b); });
