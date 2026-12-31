@@ -98,7 +98,7 @@ html.pn .pn-buscar .input { width: clamp(190px, 17vw, 270px); height: 42px; bord
 .pa-ts .m { height: 84%; } .pa-ts .h { height: 100%; } .pa-ts .s { background: var(--tenue); } .pa-ts .n { height: 3px; background: var(--tenue); } .pa-ts .d { background: color-mix(in srgb, var(--debe) 62%, transparent); } .pa-ts .x { background: var(--ok); }
 .pa-ts :is(.bath, .food, .quality, .plan) { height: 42%; } .pa-ts .bath { background: var(--serie-bath); } .pa-ts .food { background: var(--serie-food); } .pa-ts .quality { background: var(--serie-quality); } .pa-ts .plan { background: color-mix(in srgb, var(--serie-food) 42%, transparent); } .pa-ts :is(.t, .fuera) { height: 24%; background: var(--serie-mal); }
 .pa-ts .vivo { animation: rgVivo 1.1s ease-in-out infinite alternate; } .pa-ts .v1 { animation-duration: .8s; } .pa-ts .v2 { animation-duration: 1.35s; animation-delay: -.4s; }
-.pa-ts.pa-crece i { animation: rgCrece .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--n) * 4ms + var(--f, 0) * 45ms); }
+.pa-ts.pa-crece { transform-origin: 50% 100%; animation: paCrece 1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--f, 0) * 45ms); } @keyframes paCrece { from { transform: scaleY(0); clip-path: inset(-40px 100% -40px -8px); } to { transform: none; clip-path: inset(-40px -8px -40px -8px); } } /* se mueve el renglón completo y no rayita por rayita: eran más de mil animaciones a la vez */
 
 /* El cielo: qué tan alta es cada rayita es cuánta gente había en línea a esa hora */
 .pa-cielo { height: clamp(88px, 12.6vh, 150px); padding-top: 27px; align-items: end; } .pa-cielo .pa-r, .pa-cielo .pa-ts { height: 100%; } .pa-cielo .pa-ts i { min-height: 0; } .pa-cielo .l { opacity: .9; }

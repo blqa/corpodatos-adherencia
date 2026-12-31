@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
     <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261231r4">
     <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231r4"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js">
@@ -26,7 +26,7 @@
     <link rel="modulepreload" href="../assets/horarios.js?v=20261226a">
     <link rel="modulepreload" href="../assets/jornada.js?v=20261226a">
     <link rel="modulepreload" href="../assets/monitor.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/partitura.js?v=20261226a">
+    <link rel="modulepreload" href="../assets/partitura.js?v=20261231r4">
     <link rel="modulepreload" href="../assets/ficha.js?v=20261226a">
     <link rel="modulepreload" href="../assets/cel-super.js?v=20261226a">
     <script src="../assets/ext-estado.js?v=20261226a"></script>
@@ -227,7 +227,7 @@
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261226a";
         import { jornadaDe } from "../assets/jornada.js?v=20261226a";
         import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261226a";
-        import { crearPartitura } from "../assets/partitura.js?v=20261226a";
+        import { crearPartitura } from "../assets/partitura.js?v=20261231r4";
         import { crearFicha } from "../assets/ficha.js?v=20261226a";
         import { crearCelSuper } from "../assets/cel-super.js?v=20261226a";
 
@@ -451,6 +451,17 @@
                 b.title = Avisos.on ? 'Avisos con sonido: activados' : 'Avisos con sonido: apagados';
                 b.innerHTML = `<i class="${Avisos.on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`;
             },
+            // Al abrir llegan seis datos casi juntos: se dibuja una sola vez con todo, primero lo de arriba y luego, por turnos, lo que está más abajo
+            pedidos: new Set(),
+            pronto: (...que) => {
+                const P = App.UI.pedidos, vacio = !P.size; que.forEach(q => P.add(q)); if (vacio) setTimeout(App.UI.dibujar, 30);
+            },
+            dibujar: () => {
+                const P = App.UI.pedidos, q = ['monitor', 'plan', 'bitacora', 'linea'].find(k => P.has(k)); if (!q) return;
+                P.delete(q); if (q === 'bitacora') P.delete('linea'); // la bitácora ya dibuja su línea
+                try { ({ monitor: App.UI.renderMonitor, plan: App.Plan.pintar, bitacora: App.UI.renderHistorialLocal, linea: App.UI.renderLinea })[q](); }
+                finally { if (P.size) setTimeout(App.UI.dibujar, 30); }
+            },
             // Corre cada segundo: solo toca lo que cambió
             renderMonitor: () => {
                 if (!App.state.listo.operadores || !App.state.listo.sesiones) return;
@@ -651,7 +662,7 @@
                 App.state.listaHoy = L; App.state.regsHoy = {}; L.forEach(r => (App.state.regsHoy[r.asesor_id] = App.state.regsHoy[r.asesor_id] || []).push(r));
                 App.state.cambio++; if (!App.state.cancelarReportes) App.Firebase.usar(L);
             }),
-            usar: (L) => { App.state.registrosHistorial = L; App.state.registrosPorId = Object.fromEntries(L.map(r => [r.id, r])); App.state.listo.registros = true; App.UI.renderHistorialLocal(); },
+            usar: (L) => { App.state.registrosHistorial = L; App.state.registrosPorId = Object.fromEntries(L.map(r => [r.id, r])); App.state.listo.registros = true; App.UI.pronto('monitor', 'bitacora'); },
             // El día elegido en la bitácora: si no es hoy, se escucha solo mientras lo estás viendo
             listenReportes: () => {
                 App.state.cancelarReportes?.(); App.state.cancelarReportes = null; App.state.filasVistas = null;
@@ -666,27 +677,26 @@
                     if (c.toleranciaEntrada !== undefined) App.config.toleranciaEntrada = c.toleranciaEntrada;
                     App.config.autoExpulsion = c.autoExpulsion !== false;
                     if (c.turnos) App.config.turnos = { ...App.config.turnos, ...c.turnos };
-                    App.state.cambio++; App.UI.renderMonitor();
+                    App.state.cambio++; App.UI.pronto('monitor');
                 });
 
                 onSnapshot(collection(window.db, "extension_estado"), (snap) => {
                     App.state.extension = {};
                     snap.forEach(d => { if (d.id === MI_ID) return; App.state.extension[d.id] = d.data(); ExtEstado.registrar(d.id, d.data()); });
-                    App.UI.renderMonitor();
+                    App.UI.pronto('monitor');
                 }, (err) => console.error("extension_estado (¿falta en las reglas?)", err));
 
                 onSnapshot(doc(window.db, "hoja", "rol"), (d) => {
                     let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
-                    usarRol(filas); App.state.cambio++; App.UI.renderMonitor(); App.Plan.pintar();
+                    usarRol(filas); App.state.cambio++; App.UI.pronto('monitor', 'plan');
                 }, (e) => console.warn('rol', e));
-                onSnapshot(doc(window.db, "config", "comidas"), (d) => { App.state.comidas = d.data() || {}; App.state.cambio++; App.Plan.pintar(); }, (e) => console.warn('comidas', e));
+                onSnapshot(doc(window.db, "config", "comidas"), (d) => { App.state.comidas = d.data() || {}; App.state.cambio++; App.UI.pronto('plan'); }, (e) => console.warn('comidas', e));
 
                 onSnapshot(collection(window.db, "operadores"), (snap) => {
                     App.state.operadores = {};
                     snap.forEach(d => App.state.operadores[d.id] = { id: d.id, ...d.data() });
                     App.state.listo.operadores = true; App.state.cambio++;
-                    App.UI.renderMonitor(); App.Plan.pintar();
-                    App.UI.renderHistorialLocal();
+                    App.UI.pronto('monitor', 'plan', 'bitacora');
                 });
 
                 onSnapshot(collection(window.db, "sesiones_activas"), (snap) => {
@@ -694,7 +704,7 @@
                     // Acepta la fecha en formato local (extensión) o ISO (web del asesor)
                     snap.forEach(d => { const s = d.data(); if (d.id === MI_ID || !Utils.esHoy(s.fecha)) return; if (META[s.estadoActivo]) s.estadoActivo = META[s.estadoActivo].k; App.state.sesiones[d.id] = s; });
                     App.state.listo.sesiones = true; App.state.cambio++;
-                    App.UI.renderMonitor(); App.UI.renderLinea(); App.Plan.pintar();
+                    App.UI.pronto('monitor', 'plan', 'linea');
                 });
 
                 setInterval(App.UI.tickRelojes, 1000);
@@ -718,6 +728,6 @@
 
         window.App = App;
     </script>
-<script type="module" async src="../assets/rb/omt.js?v=20261231r3"></script><!-- animaciones de React Bits -->
+<script type="module" async src="../assets/rb/omt.js?v=20261231r4"></script><!-- animaciones de React Bits -->
 </body>
 </html>
