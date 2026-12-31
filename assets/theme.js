@@ -34,7 +34,7 @@
     // Panel de supervisor en computadora: el botón junto al título (o Ctrl+B) deja el menú en puros iconos o lo abre con sus nombres. Se recuerda.
     if (/\/(super|operaciones)\//.test(location.pathname)) {
         // En una ventana muy angosta empieza oculto, porque abierto taparía la tabla; ahí no cambia lo que tenías guardado
-        var angosta = window.matchMedia('(max-width: 959px)');
+        var angosta = window.matchMedia('(max-width: 1023px)');
         var acomodar = function () { var o = angosta.matches; try { o = o || localStorage.getItem('menuSuper') === '0'; } catch (e) {} root.classList.toggle('menu-chico', o); };
         acomodar();
         var rotular = function () {

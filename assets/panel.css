@@ -217,7 +217,7 @@ html.pn .drawer { max-width: 440px; border: 0; } html.pn .drawer h3 { font-size:
     html.pn.menu-chico .pn-nav [data-chat-num][data-n]::after { position: absolute; top: 1px; right: 0; margin: 0; min-width: 17px; height: 17px; padding: 0 5px; font-size: 10.5px; line-height: 17px; }
 }
 /* Muy angosta: abierto no cabe junto a la tabla, así que se abre encima (theme.js lo empieza oculto) */
-@media (min-width: 768px) and (max-width: 959px) { html.pn:not(.menu-chico, .pn-doc) .sidebar { margin-right: -162px; box-shadow: 14px 0 44px rgb(0 0 0 / .38); } }
+@media (min-width: 768px) and (max-width: 1023px) { html.pn:not(.menu-chico, .pn-doc) .sidebar { margin-right: -162px; box-shadow: 14px 0 44px rgb(0 0 0 / .38); } }
 /* Ventana a media pantalla o con zoom: todo más junto para que las rayitas tengan su lugar */
 @media (min-width: 768px) and (max-width: 1239px) {
     .pn-arriba { gap: 20px 26px; } .pn-lugares { flex-wrap: nowrap; gap: 20px; } .lu { width: clamp(142px, 16.4vw, 190px); } .pn-hero .pc-est { font-size: 18px; }
@@ -234,7 +234,7 @@ html.pn .drawer { max-width: 440px; border: 0; } html.pn .drawer h3 { font-size:
 }
 @media (min-width: 768px) and (max-width: 879px) { .pn-arriba { grid-template-columns: minmax(0, 1fr); } .lu { flex: 1; } .pn-hero .pc-num { font-size: 92px; } }
 /* Lo mismo de estas tres, pero desde antes cuando el menú está abierto, porque se lleva 160 píxeles más */
-@media (min-width: 960px) and (max-width: 1239px) {
+@media (min-width: 1024px) and (max-width: 1239px) {
     html.pn:not(.menu-chico, .pn-doc) .lu-p b { grid-area: 1 / 1 / auto / -1; }
     html.pn:not(.menu-chico, .pn-doc) .lu-t { grid-area: 2 / 1 / auto / 3; text-align: left; }
     html.pn:not(.menu-chico, .pn-doc) .lu-p small { grid-area: 2 / 3; align-self: end; }
@@ -258,7 +258,7 @@ html.pn .drawer { max-width: 440px; border: 0; } html.pn .drawer h3 { font-size:
     html.pn:not(.menu-chico, .pn-doc) .fo-d { grid-template-columns: auto minmax(0, 1fr); }
     html.pn:not(.menu-chico, .pn-doc) .fo-d .sem { display: none; }
 }
-@media (min-width: 960px) and (max-width: 1047px) {
+@media (min-width: 1024px) and (max-width: 1047px) {
     html.pn:not(.menu-chico, .pn-doc) .pn-arriba { grid-template-columns: minmax(0, 1fr); }
     html.pn:not(.menu-chico, .pn-doc) .lu { flex: 1; }
     html.pn:not(.menu-chico, .pn-doc) .pn-hero .pc-num { font-size: 92px; }
