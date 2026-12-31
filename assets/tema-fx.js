@@ -145,10 +145,11 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         ' vec2 q=uv+vec2(sin(uv.y*38.+t*2.7)+sin(uv.y*91.-t*4.1)*.4,cos(uv.x*33.-t*2.2)+cos(uv.x*87.+t*3.3)*.4)*.0016;',
         ' float v=F(q);float a=smoothstep(.40,.47,v);',
         ' if(a<.002){gl_FragColor=vec4(0.);return;}',
-        ' float gx=F(q+vec2(px.x,0.))-F(q-vec2(px.x,0.));float gy=F(q+vec2(0.,px.y))-F(q-vec2(0.,px.y));',
-        ' vec3 n=normalize(vec3(-gx*13.,-gy*13.,1.));',
+        ' vec2 o1=px*3.,o2=px*7.;float gx=(F(q+vec2(o1.x,0.))-F(q-vec2(o1.x,0.)))*.6+(F(q+vec2(o2.x,0.))-F(q-vec2(o2.x,0.)))*.4;float gy=(F(q+vec2(0.,o1.y))-F(q-vec2(0.,o1.y)))*.6+(F(q+vec2(0.,o2.y))-F(q-vec2(0.,o2.y)))*.4;',
+        ' vec2 vn=vec2(sin(uv.x*11.+uv.y*7.+t*1.9)+sin(uv.x*23.-uv.y*17.-t*2.6)*.5,cos(uv.y*10.-uv.x*6.-t*1.4)+cos(uv.y*21.+uv.x*15.+t*2.2)*.5)*.28;',
+        ' vec3 n=normalize(vec3(-gx*2.4+vn.x,-gy*2.4+vn.y,1.));',
         ' vec3 L=normalize(vec3(-.45,.55,.7));float d=max(dot(n,L),0.);',
-        ' float s=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),18.);',
+        ' float s=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),22.);',
         ' float s2=pow(max(dot(reflect(-normalize(vec3(.6,-.3,.75)),n),vec3(0.,0.,1.)),0.),60.);',
         ' float e=1.-n.z;vec3 c;',
         ' if(osc>.5){c=col+vec3(.13,.15,.21)*e*1.3+vec3(.1,.11,.15)*d*e+vec3(1.)*s*1.1+vec3(.5,.58,.8)*s2*.8;}',
@@ -176,7 +177,7 @@ html.fx-vt-tema::view-transition-old(root), html.fx-vt-tema::view-transition-new
         // Campo a la mitad de tamaño: barato de dibujar y de subir
         var K = .5, fw = Math.ceil(W * K), fh = Math.ceil(H * K), fc = document.createElement('canvas'); fc.width = fw; fc.height = fh;
         var g = fc.getContext('2d');
-        gl.uniform2f(gl.getUniformLocation(pr, 'px'), 1.5 / fw, 1.5 / fh);
+        gl.uniform2f(gl.getUniformLocation(pr, 'px'), 1 / fw, 1 / fh);
         var hx = function (h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h.slice(0, 6), 16); return isNaN(n) ? null : [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
         var rgb = hx(col.bg) || (oscuro ? [.04, .05, .08] : [.96, .965, .973]);
         gl.uniform3f(gl.getUniformLocation(pr, 'col'), rgb[0], rgb[1], rgb[2]);
