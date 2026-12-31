@@ -1,5 +1,5 @@
 /*! React Bits (reactbits.dev) · Copyright (c) 2026 David Haz · MIT + Commons Clause, ver assets/rb/LICENCIA.txt · Preact · Copyright (c) 2015-present Jason Miller · MIT */
-import{a as Oe,e as Se,j as Ue,l as Ve,p as De,q as Ae,s as oe,y as fe}from"./chunk-BW7WJ2WZ.js";var je=document.createElement("style");je.textContent=`.electric-border{position:relative;isolation:isolate}.electric-border__canvas{position:absolute;z-index:1;display:block;pointer-events:none}
+import{a as Oe,e as Se,j as Ue,l as Ve,p as De,q as Ae,s as oe,y as fe}from"./chunk-32GEUGLO.js";var je=document.createElement("style");je.textContent=`.electric-border{position:relative;isolation:isolate}.electric-border__canvas{position:absolute;z-index:1;display:block;pointer-events:none}
 `;document.head.prepend(je);var I=4,ne=3,x=64,Qe=3e6,Ze=560,de=Math.PI/2,et=`#version 300 es
 const vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 void main() {

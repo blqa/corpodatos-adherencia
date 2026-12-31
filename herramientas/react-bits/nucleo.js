@@ -58,7 +58,7 @@ function pintarIsla(o) {
     if (o.caja.parentNode !== o.host) o.host.prepend(o.caja);
     o.puesta = true; render(o.que(), o.caja);
 }
-export function repintar(soloFondos) { ISLAS.forEach((o) => { if (!soloFondos || o.fondo) pintarIsla(o); }); }
+export function repintar(soloFondos) { ISLAS.forEach((o) => { if (!soloFondos || o.fondo) pintarIsla(o); }); if (!soloFondos) pintarTextos(); }
 /** que() devuelve la pieza ya con sus colores; se vuelve a llamar al cambiar de tema. No estorba al mouse ni a los lectores de pantalla */
 export function capa(host, nombre, que, { fondo = false, clase = '', si } = {}) {
     if (!host) return null; host.__rb = host.__rb || new Set(); if (host.__rb.has(nombre)) return null; host.__rb.add(nombre);
@@ -73,13 +73,15 @@ export function capa(host, nombre, que, { fondo = false, clase = '', si } = {}) 
 export function pasarMouse(host, sel) {
     ['pointerenter', 'pointermove', 'pointerleave', 'pointerdown'].forEach((t) => host.addEventListener(t, (e) => { host.querySelector(`:scope > .rb-capa ${sel}`)?.dispatchEvent(new PointerEvent(t, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType, button: e.button, bubbles: false })); }, { passive: true }));
 }
-const TEXTOS = new Set();
+const TEXTOS = new Map(); // título → { que, t, puesta }
 /** Lo que la página ya quitó se suelta: el navegador solo deja 16 fondos abiertos a la vez */
-function barrer() { ISLAS.forEach((o) => { if (!o.host.isConnected) pintarIsla(o); }); TEXTOS.forEach((e) => { if (!e.isConnected) { TEXTOS.delete(e); render(null, e); } }); }
+function barrer() { ISLAS.forEach((o) => { if (!o.host.isConnected) pintarIsla(o); }); TEXTOS.forEach((o, e) => { if (!e.isConnected) { TEXTOS.delete(e); render(null, e); } }); }
+/** Con «Pocas» el título vuelve a ser texto normal */
+function pintarTextos() { const si = vivo(); TEXTOS.forEach((o, e) => { if (si === o.puesta || !e.isConnected) return; o.puesta = si; if (si) { e.textContent = ''; render(o.que(o.t), e); } else { render(null, e); e.textContent = o.t; } }); }
 /** Cambia el texto de un título por una pieza que lo escribe igual */
 export function texto(el, que) {
-    if (!el || el.__rbt || !vivo()) return; const t = el.textContent.trim(); if (!t || el.children.length) return;
-    el.__rbt = true; el.textContent = ''; render(que(t), el); TEXTOS.add(el);
+    if (!el || el.__rbt) return; const t = el.textContent.trim(); if (!t || el.children.length) return;
+    el.__rbt = true; TEXTOS.set(el, { que, t, puesta: false }); pintarTextos();
 }
 new MutationObserver(() => requestAnimationFrame(() => repintar())).observe(R, { attributes: true, attributeFilter: ['class', 'data-e'] });
 addEventListener('storage', (e) => { if (e.key === 'fxAnim') repintar(); });

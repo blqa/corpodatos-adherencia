@@ -29,6 +29,8 @@ if (en('/super/') || en('/operaciones/')) {
     cada('.pn-cab-d', (e) => dock(e, '.pc-ib'));
     cada('.sidebar', (e) => conFondo((F) => F.hilos(e)));
     cada('#fondo.pn-fondo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .55, clase: 'rb-lejos rb-baja' })));
+    cada('.op-campo', (e) => conFondo((F) => F.seda(e, 'var(--campo)', { op: .6, escala: .5, clase: 'rb-lejos rb-baja' })));
+    cada('.pn-gris', (e) => conFondo((F) => F.olas(e, { op: .22 })));
     cada('.btn.btn-primary', (b) => { iman(b, 6, 40); });
     luz('.kpi-btn, .lu-p, .co, .pn-dias button, .fi-rels > div > *, .card, .kpi, .agent-card, .sidebar .nav-item:not(.active)');
     // ElectricBorder: rayo alrededor del reloj grande solo cuando alguien ya se pasó
@@ -67,7 +69,9 @@ if (en('/OMT2027')) {
 // ---------- Documento OMT ----------
 if ($('.seccion') && $('.sec-link')) {
     const panel = document.documentElement.classList.contains('pn');
-    if (panel) { cada('.sidebar', (e) => conFondo((F) => F.hilos(e))); cada('#titulo', (e) => {}); }
+    if (panel) { cada('.sidebar', (e) => conFondo((F) => F.hilos(e))); }
+    cada('#lista-scripts h3, #lista-apps h3', (e) => proximidad(e));
+    cada('.app-card', (e) => import('./pixeles.js').then((M) => M.pixeles(e)));
     cada('.btn.btn-primary', (b) => { iman(b, 6, 40); brillo(b); });
     luz('.app-card, #lista-scripts > .card, .sec-link:not(.active)');
 }
