@@ -1,13 +1,13 @@
 // =====================================================================
 // CHAT OMT
-//  - Avisos (difusiones): el supervisor escribe a todos o a quien elija; cada asesor marca "Leído" y el supervisor ve quién falta.
+//  - Avisos (difusiones): el supervisor o el team leader escriben a todos o a quien elijan; cada asesor marca "Leído" y ellos ven quién falta.
 //  - Toda la plantilla: un chat para todos.
-//  - Chats privados entre dos personas. El supervisor los puede ver todos (solo lectura), y el chat se lo dice a los asesores.
+//  - Chats privados entre dos personas. El supervisor los puede ver todos y el team leader los de los asesores (solo lectura); el chat se lo dice a los asesores.
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231b';
-import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231b';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231t';
+import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
 const EMBED = P.has('embed'), EXT = P.has('ext'), DEMO = P.has('demo');
@@ -33,7 +33,7 @@ window.addEventListener('message', (e) => {
     const d = e.data;
     if (d.tipo === 'visible') { abierto = !!d.abierto; if (abierto) { marcarLoVisto(); if (E.vista.t === 'sala') setTimeout(() => $('.ct-caja textarea')?.focus(), 60); } }
     if (d.tipo === 'ir' && E.yo) ir(destino(d.a, d.sala));
-    if (d.tipo === 'id' && d.id && String(d.id).toUpperCase() !== idPedido) { idPedido = String(d.id).toUpperCase(); if (E.yo && !E.yo.esSuper && E.yo.id !== idPedido) B.salir(); }
+    if (d.tipo === 'id' && d.id && String(d.id).toUpperCase() !== idPedido) { idPedido = String(d.id).toUpperCase(); if (E.yo && E.yo.id !== SUPER && E.yo.id !== idPedido) B.salir(); }
 });
 const cerrar = () => decirAfuera({ tipo: 'cerrar' });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EMBED && !$('.ct-pant')) cerrar(); });
@@ -73,7 +73,11 @@ const conSuper = (s) => esPrivada(s) && s.split('__').includes(SUPER);
 /** ¿Esta sala me toca a mí (cuenta para "sin leer" y avisos)? Al supervisor no le cuentan los chats entre asesores */
 const meToca = (s) => s === 'general' || (esPrivada(s) && s.split('__').includes(E.yo.id));
 const sinLeerSala = (s) => { const u = E.salas[s]?.ultimo; return !!(u && u.de !== E.yo.id && u.ts && u.ts > (E.lect[s] || 0) && meToca(s)); };
-const difSinLeer = () => E.yo.esSuper ? [] : E.difs.filter(d => !d.leidos?.[E.yo.id]);
+/** Supervisor, Team leader o vacío. Es lo que ven todos junto a su nombre */
+const puesto = (id) => B?.puestos?.[id] || '';
+/** ¿Este aviso es para mí y no lo he marcado? El supervisor no recibe avisos */
+const porLeer = (d) => E.yo.id !== SUPER && d.de !== E.yo.id && (d.para.includes('TODOS') || d.para.includes(E.yo.id)) && !d.leidos?.[E.yo.id];
+const difSinLeer = () => E.difs.filter(porLeer);
 const totalSinLeer = () => Object.keys(E.salas).filter(sinLeerSala).length + difSinLeer().length;
 /** A dónde ir al abrir la burbuja: lo que esté pendiente (primero los avisos, luego el chat más nuevo sin leer) */
 function destino(a, sala) {
@@ -107,7 +111,7 @@ async function arrancar() {
     catch (e) { console.error(e); $app.innerHTML = pantallaSimple('wifi-x', 'No se pudo abrir el chat', 'Revisa tu internet y vuelve a intentar.', '<button class="bt pri" onclick="location.reload()">Reintentar</button>'); return; }
     B.alCambiarSesion(async (yo, u) => {
         // Otra persona usa esta computadora: se cierra el chat del anterior (nunca la sesión del supervisor)
-        if (!DEMO && yo && !yo.esSuper && idPedido && yo.id !== idPedido) { await B.salir(); return; }
+        if (!DEMO && yo && yo.id !== SUPER && idPedido && yo.id !== idPedido) { await B.salir(); return; }
         if (!yo && u && !EMBED && !DEMO) { $app.innerHTML = pantallaSimple('user-circle-minus', 'Esta cuenta no es del chat', 'Entraste con otra cuenta en esta computadora.', '<a class="bt pri" href="../">Ir a la página</a>'); return; }
         if (yo) { if (E.yo?.id !== yo.id) { E.yo = yo; iniciar(); } }
         else { E.yo = null; detener(); pantallaEntrar(idPedido || (EMBED ? '' : idGuardado())); }
@@ -123,7 +127,7 @@ function pantallaSimple(ico, titulo, texto, botones = '') {
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) cerrar(); });
 
-const AVISO_INTERNO = `<div class="ct-interno"><i class="ph-bold ph-eye"></i><span>Este chat es interno de la campaña OMT. <b>Tu supervisor puede ver todas las conversaciones</b>, también los chats privados.</span></div>`;
+const AVISO_INTERNO = `<div class="ct-interno"><i class="ph-bold ph-eye"></i><span>Este chat es interno de la campaña OMT. <b>Tu supervisor y tu team leader pueden ver las conversaciones</b>, también los chats privados entre asesores.</span></div>`;
 
 // ---------- Entrar ----------
 async function pantallaEntrar(id) {
@@ -152,7 +156,7 @@ async function pantallaEntrar(id) {
         <label class="etq" for="e-pin">${esSup ? 'Tu contraseña de supervisor' : crear ? 'Inventa un PIN de 4 a 8 números' : 'Tu PIN del chat'}</label>
         <input id="e-pin" class="campo ${esSup ? '' : 'pin'}" type="password" ${esSup ? 'autocomplete="current-password"' : `inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" name="password" autocomplete="${crear ? 'new-password' : 'current-password'}"`} required>
         ${crear ? `<label class="etq" for="e-pin2">Escríbelo otra vez</label><input id="e-pin2" class="campo pin" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="new-password" required>
-            <p class="nota">Solo tú lo sabes. Te lo pide una vez en cada computadora.</p>` : esSup ? '' : `<p class="nota">¿Se te olvidó? Pídele a tu supervisor que te lo reinicie.</p>`}
+            <p class="nota">Solo tú lo sabes. Te lo pide una vez en cada computadora.</p>` : esSup ? '' : `<p class="nota">¿Se te olvidó? Pídele a tu supervisor o team leader que te lo reinicie.</p>`}
         <p class="error" id="e-err" hidden></p>
         <button class="bt pri ancho" style="margin-top:18px" id="e-ir">${crear ? 'Crear y entrar' : 'Entrar'}</button>`);
     $('#otro-id')?.addEventListener('click', () => { idPedido = ''; try { if (!EMBED) localStorage.removeItem('chatId'); } catch (e) {} pantallaEntrar(''); });
@@ -166,7 +170,7 @@ async function pantallaEntrar(id) {
         try { crear ? await B.crear(id, pin, v) : await B.entrar(id, pin, v); }
         catch (x) {
             const c = x.code || '';
-            if (c === 'auth/email-already-in-use') return err('Ese ID ya tiene PIN. Pídele a tu supervisor que te lo reinicie.');
+            if (c === 'auth/email-already-in-use') return err('Ese ID ya tiene PIN. Pídele a tu supervisor o team leader que te lo reinicie.');
             if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found') return err(esSup ? 'Contraseña incorrecta.' : 'PIN incorrecto.');
             if (c === 'auth/too-many-requests') return err('Demasiados intentos. Espera unos minutos.');
             if (c === 'auth/network-request-failed') return err('Sin conexión a internet.');
@@ -205,7 +209,7 @@ async function iniciar(intento = 0) {
     fuera.push(B.oirSalas(alCambiarSalas, mal));
     fuera.push(B.oirDifusiones(alCambiarDifusiones, mal));
     // Si el supervisor le reinicia el PIN mientras está dentro: se le pide crear uno nuevo al momento
-    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Tu supervisor reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); B.salir(); } }, (e) => console.warn('chat_cuentas', e)));
+    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Se reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); B.salir(); } }, (e) => console.warn('chat_cuentas', e)));
     armar();
     if (!perfil) pantallaPerfil(true);
 }
@@ -214,7 +218,7 @@ function sinPermiso(e) {
     console.error('chat', e);
     if (e?.code === 'permission-denied') decirAfuera({ tipo: 'estado', sinLeer: 0, noListo: true });
     if (e?.code !== 'permission-denied') { $app.innerHTML = pantallaSimple('wifi-x', 'No se pudo abrir el chat', 'Revisa tu internet y vuelve a intentar.', '<button class="bt pri" onclick="location.reload()">Reintentar</button>'); return; }
-    if (!E.yo?.esSuper) { $app.innerHTML = pantallaSimple('lock-key', 'El chat todavía no está listo', 'Falta un permiso en Firebase. Avísale a tu supervisor.', '<button class="bt pri" onclick="location.reload()">Revisar otra vez</button>'); return; }
+    if (E.yo?.id !== SUPER) { $app.innerHTML = pantallaSimple('lock-key', 'El chat todavía no está listo', 'Falta un permiso en Firebase. Avísale a tu supervisor.', '<button class="bt pri" onclick="location.reload()">Revisar otra vez</button>'); return; }
     $app.innerHTML = `<div class="ct-pant"><div class="caja" style="max-width:560px">${avIco('lock-key', 'grande')}<h1>Falta un permiso en Firebase</h1>
         <p class="lead">El chat guarda conversaciones privadas, así que Firebase no lo abre hasta que pegues sus reglas. Se hace una sola vez:</p>
         <ol style="padding-left:20px;line-height:1.6"><li><a href="https://console.firebase.google.com/project/tratocom-d38e7/firestore/rules" target="_blank" rel="noopener">Abre las reglas de Firestore</a>.</li>
@@ -243,7 +247,7 @@ function alCambiarSalas(salas) {
 }
 function alCambiarDifusiones(difs) {
     const antes = E.difConocidas; E.difs = difs;
-    if (antes && !E.yo.esSuper) difs.filter(d => !antes.has(d.id) && !d.leidos?.[E.yo.id]).forEach(d => notificar(`Aviso de ${SUPER_NOMBRE}`, plano(d.texto, 110), { t: 'avisos' }, SUPER));
+    if (antes) difs.filter(d => !antes.has(d.id) && porLeer(d)).forEach(d => notificar(`Aviso de ${nombre(d.de)}`, plano(d.texto, 110), { t: 'avisos' }, d.de));
     E.difConocidas = new Set(difs.map(d => d.id));
     pintarLista(); avisarEstado();
     if (['avisos'].includes(E.vista.t)) pintarAvisos();
@@ -276,7 +280,7 @@ addEventListener('online', franjaRed); addEventListener('offline', franjaRed); f
 function armar() {
     $app.className = 'ct';
     $app.innerHTML = `<section class="ct-lado" aria-label="Conversaciones">
-            <header class="ct-cab"><div class="crece"><h1><span class="ct-marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Chat OMT</h1><small>${E.yo.esSuper ? 'Supervisor' : esc(nombre(E.yo.id))}</small></div>
+            <header class="ct-cab"><div class="crece"><h1><span class="ct-marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Chat OMT</h1><small>${E.yo.esSuper ? puesto(E.yo.id) : esc(nombre(E.yo.id))}</small></div>
                 <button class="bt-i" data-ir="ajustes" title="Ajustes" aria-label="Ajustes">${av(E.yo.id, 'chico')}</button>
                 ${EMBED ? `<button class="bt-i" data-cerrar title="Cerrar" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>` : !EXT ? `<a class="bt-i" href="${E.yo.esSuper ? '../super/dash.html' : '../'}" title="Volver a la página" aria-label="Volver"><i class="ph-bold ph-house"></i></a>` : ''}
             </header>
@@ -306,7 +310,7 @@ function pintarLista() {
     const mias = privs.filter(meToca).sort((a, b) => ult(b) - ult(a)), equipo = privs.filter(k => !meToca(k)).sort((a, b) => ult(b) - ult(a));
     const nDif = difSinLeer().length, ud = E.difs[0];
     const avisos = `<button class="ct-it${nDif ? ' nuevo' : ''}${['avisos', 'nuevoAviso'].includes(E.vista.t) ? ' activo' : ''}" data-ir="avisos">${avIco('megaphone')}<span class="tx">
-        <span class="n"><b>${E.yo.esSuper ? 'Avisos' : 'Avisos del supervisor'}</b><time>${cuando(ud?.ts)}</time></span>
+        <span class="n"><b>Avisos</b><time>${cuando(ud?.ts)}</time></span>
         <span class="p"><span>${ud ? esc(plano(ud.texto, 70)) : E.yo.esSuper ? 'Manda un aviso a todos o a quien elijas' : 'Aquí te llegan los avisos'}</span>${nDif ? `<span class="cuenta">${nDif}</span>` : ''}</span></span></button>`;
     L.innerHTML = `${avisos}${itemSala('general')}
         <div class="ct-sec"><span>${E.yo.esSuper ? 'Tus chats' : 'Tus chats'}</span><button data-ir="nuevoChat"><i class="ph-bold ph-plus"></i>Nuevo</button></div>
@@ -346,11 +350,11 @@ function pintarSala(V) {
     const k = E.vista.sala, leo = !meToca(k), priv = esPrivada(k);
     let fig, tit, sub;
     if (k === 'general') { fig = avIco('users-three'); tit = 'Toda la plantilla'; sub = `${E.equipo.length + 1} personas · lo ven todos`; }
-    else if (!leo) { const o = otroDe(k, E.yo.id); fig = av(o); tit = esc(nombre(o)); sub = o === SUPER ? 'Supervisor' : 'Chat privado'; }
+    else if (!leo) { const o = otroDe(k, E.yo.id); fig = av(o); tit = esc(nombre(o)); sub = puesto(o) || 'Chat privado'; }
     else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${esc(nombre(a))} y ${esc(nombre(b))}`; sub = 'Chat entre asesores'; }
     if (E.salaOida !== k || !$('#msgs')) {
         V.innerHTML = `${cabVista(fig, tit, sub)}
-            ${priv ? `<div class="ct-priv"><i class="ph-bold ph-${leo ? 'eye' : 'lock-simple'}"></i><span>${leo ? 'Solo lectura. Los asesores saben que el supervisor puede ver sus chats.' : E.yo.esSuper ? 'Chat privado con tu asesor.' : 'Chat interno de la campaña: tu supervisor puede ver esta conversación.'}</span></div>` : ''}
+            ${priv ? `<div class="ct-priv"><i class="ph-bold ph-${leo ? 'eye' : 'lock-simple'}"></i><span>${leo ? 'Solo lectura. Los asesores saben que el supervisor y el team leader pueden ver sus chats.' : E.yo.id === SUPER ? `Chat privado con tu ${puesto(otroDe(k, SUPER)).toLowerCase() || 'asesor'}.` : conSuper(k) ? (E.yo.esSuper ? 'Chat privado con tu supervisor.' : 'Chat interno de la campaña: tu supervisor puede ver esta conversación.') : E.yo.esSuper ? 'Chat privado con tu asesor. Tu supervisor también lo puede ver.' : 'Chat interno de la campaña: tu supervisor y tu team leader pueden ver esta conversación.'}</span></div>` : ''}
             <div class="ct-msgs" id="msgs"><div class="ct-vacio"><span class="ct-gira"></span></div></div>
             ${leo ? `<div class="ct-solo"><i class="ph-bold ph-eye"></i> Estás viendo un chat entre asesores. Aquí no puedes escribir.</div>` : cajaEscribir(k)}`;
         E.fueraMsgs?.(); E.salaOida = k; E.msgs = []; E.primeraVez = true;
@@ -371,8 +375,8 @@ function pintarMensajes(llegan) {
         const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts));
         h += `<div class="ct-m${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
             ${!mio ? (ultimoDelBloque ? av(m.de, 'chico') : '<span class="hueco"></span>') : ''}
-            <div class="gl">${!mio && !junto && (grupo || ver) ? `<span class="quien">${esc(nombre(m.de))}${m.de === SUPER ? ' <small>· Supervisor</small>' : ''}</span>` : ''}<div class="fmt">${formatear(m.texto)}</div><span class="hora">${hora(m.ts)}</span></div>
-            ${E.yo.esSuper ? `<button class="borrar" data-borrar="${esc(m.id)}" title="Borrar mensaje" aria-label="Borrar mensaje"><i class="ph-bold ph-trash"></i></button>` : ''}</div>`;
+            <div class="gl">${!mio && !junto && (grupo || ver) ? `<span class="quien">${esc(nombre(m.de))}${puesto(m.de) ? ` <small>· ${puesto(m.de)}</small>` : ''}</span>` : ''}<div class="fmt">${formatear(m.texto)}</div><span class="hora">${hora(m.ts)}</span></div>
+            ${E.yo.esSuper && (E.yo.id === SUPER || m.de !== SUPER) ? `<button class="borrar" data-borrar="${esc(m.id)}" title="Borrar mensaje" aria-label="Borrar mensaje"><i class="ph-bold ph-trash"></i></button>` : ''}</div>`;
         antes = m;
     });
     M.innerHTML = h;
@@ -426,24 +430,25 @@ function guardarBorrador() { const ta = $('#escribe textarea'); if (ta && E.sala
 // ---------- Avisos ----------
 function pintarAvisos() {
     const V = $('#vista'); if (!V || E.vista.t !== 'avisos') return;
-    const total = E.equipo.length, de = (d) => d.para.includes('TODOS') ? E.equipo.map(x => x.id) : d.para;
+    const total = otros().length, de = (d) => (d.para.includes('TODOS') ? E.equipo.map(x => x.id) : d.para).filter(id => id !== d.de);
     const tarjeta = (d) => {
         const mio = d.leidos?.[E.yo.id], dest = de(d), leyeron = dest.filter(id => d.leidos?.[id]), faltan = dest.filter(id => !d.leidos?.[id]);
         const para = d.para.includes('TODOS') ? 'Para todos' : !E.yo.esSuper ? 'Para ti' : 'Para ' + d.para.map(id => nombre(id).split(' ')[0]).join(', ');
-        return `<article class="ct-av${!E.yo.esSuper && !mio ? ' sinleer' : ''}" data-d="${esc(d.id)}">
-            <header>${av(SUPER, 'chico')}<div class="crece"><b>${esc(SUPER_NOMBRE)}</b><small>${esc(cuando(d.ts))}${mismoDia(d.ts, Date.now()) ? '' : ' · ' + hora(d.ts)} · ${esc(para)}</small></div>
-                ${E.yo.esSuper ? `<button class="bt-i" data-quitar="${esc(d.id)}" title="Borrar aviso" aria-label="Borrar aviso"><i class="ph-bold ph-trash"></i></button>` : ''}</header>
+        const falta = porLeer(d), leer = `<button class="bt pri chico" data-leer="${esc(d.id)}"><i class="ph-bold ph-check"></i>Marcar como leído</button>`;
+        return `<article class="ct-av${falta ? ' sinleer' : ''}" data-d="${esc(d.id)}">
+            <header>${av(d.de, 'chico')}<div class="crece"><b>${esc(nombre(d.de))}${puesto(d.de) ? ` <small>· ${puesto(d.de)}</small>` : ''}</b><small>${esc(cuando(d.ts))}${mismoDia(d.ts, Date.now()) ? '' : ' · ' + hora(d.ts)} · ${esc(para)}</small></div>
+                ${E.yo.esSuper && (E.yo.id === SUPER || d.de === E.yo.id) ? `<button class="bt-i" data-quitar="${esc(d.id)}" title="Borrar aviso" aria-label="Borrar aviso"><i class="ph-bold ph-trash"></i></button>` : ''}</header>
             <div class="fmt">${formatear(d.texto)}</div>
             <footer>${E.yo.esSuper
                 ? `<div class="crece"><b style="font-size:13px">Leído por ${leyeron.length} de ${dest.length}</b><div class="barra"><i style="width:${dest.length ? Math.round(leyeron.length / dest.length * 100) : 0}%"></i></div></div>
-                   <button class="bt chico" data-ver="${esc(d.id)}">${E.abiertos?.has(d.id) ? 'Ocultar' : 'Ver quién'}</button>
+                   <button class="bt chico" data-ver="${esc(d.id)}">${E.abiertos?.has(d.id) ? 'Ocultar' : 'Ver quién'}</button>${falta ? leer : ''}
                    ${E.abiertos?.has(d.id) ? `<div class="quienes" style="width:100%"><div><p>Ya leyeron</p>${leyeron.map(id => `<div>${av(id, 'mini')}<span>${esc(nombre(id))}</span><time>${cuando(d.leidos[id])}</time></div>`).join('') || '<span class="nota">Nadie todavía</span>'}</div>
                      <div><p>Faltan</p>${faltan.map(id => `<div>${av(id, 'mini')}<span>${esc(nombre(id))}</span></div>`).join('') || '<span class="leido"><i class="ph-bold ph-checks"></i>Todos</span>'}</div></div>` : ''}`
-                : mio ? `<span class="leido"><i class="ph-bold ph-checks"></i>Leído ${esc(cuando(mio))}</span>` : `<span class="crece"></span><button class="bt pri chico" data-leer="${esc(d.id)}"><i class="ph-bold ph-check"></i>Marcar como leído</button>`}
+                : mio ? `<span class="leido"><i class="ph-bold ph-checks"></i>Leído ${esc(cuando(mio))}</span>` : falta ? `<span class="crece"></span>${leer}` : ''}
             </footer></article>`;
     };
-    const lista = E.difs.slice().sort((a, b) => (!E.yo.esSuper ? (!!a.leidos?.[E.yo.id] - !!b.leidos?.[E.yo.id]) : 0) || b.ts - a.ts);
-    V.innerHTML = `${cabVista(avIco('megaphone'), E.yo.esSuper ? 'Avisos' : 'Avisos del supervisor', E.yo.esSuper ? `${total} asesores` : 'Márcalos como leídos al terminar de leerlos',
+    const lista = E.difs.slice().sort((a, b) => porLeer(b) - porLeer(a) || b.ts - a.ts);
+    V.innerHTML = `${cabVista(avIco('megaphone'), 'Avisos', E.yo.esSuper ? `${total} asesores` : 'Márcalos como leídos al terminar de leerlos',
         E.yo.esSuper ? `<button class="bt pri chico" data-ir="nuevoAviso"><i class="ph-bold ph-plus"></i>Nuevo aviso</button>` : '')}
         <div class="ct-pag">${lista.length ? lista.map(tarjeta).join('') : `<div class="ct-vacio"><i class="ph-bold ph-megaphone"></i>${E.yo.esSuper ? 'Todavía no mandas avisos.' : 'No tienes avisos.'}</div>`}</div>`;
     $$('[data-leer]', V).forEach(b => b.onclick = async () => { b.disabled = true; try { await B.leerDifusion(b.dataset.leer); } catch (e) { b.disabled = false; toast('No se pudo marcar. Revisa tu internet.'); } });
@@ -454,13 +459,14 @@ function pintarAvisos() {
     });
 }
 
+const otros = () => E.equipo.filter(x => x.id !== E.yo.id); // todos menos quien está viendo
 function pintarNuevoAviso(V) {
     if (!E.yo.esSuper) return ir({ t: 'avisos' });
     const N = E.nuevoAviso = E.nuevoAviso || { todos: true, elegidos: new Set(), texto: '' };
     V.innerHTML = `${cabVista(avIco('megaphone'), 'Nuevo aviso', 'Les llega en la página y en la extensión')}
         <form class="ct-pag" id="f-aviso">
-            <div><span class="etq" style="margin-top:0">¿Para quién?</span><div class="seg" role="group"><button type="button" data-para="todos" class="${N.todos ? 'on' : ''}">Todos (${E.equipo.length})</button><button type="button" data-para="elegir" class="${N.todos ? '' : 'on'}">Elegir</button></div>
-            ${N.todos ? '' : `<div class="elige">${E.equipo.map(x => `<label>${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}</span><input type="checkbox" value="${esc(x.id)}" ${N.elegidos.has(x.id) ? 'checked' : ''}></label>`).join('')}</div>
+            <div><span class="etq" style="margin-top:0">¿Para quién?</span><div class="seg" role="group"><button type="button" data-para="todos" class="${N.todos ? 'on' : ''}">Todos (${otros().length})</button><button type="button" data-para="elegir" class="${N.todos ? '' : 'on'}">Elegir</button></div>
+            ${N.todos ? '' : `<div class="elige">${otros().map(x => `<label>${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}</span><input type="checkbox" value="${esc(x.id)}" ${N.elegidos.has(x.id) ? 'checked' : ''}></label>`).join('')}</div>
                 <p class="nota" id="n-elegidos"></p>`}</div>
             <div><label class="etq" for="t-aviso">Mensaje</label><div class="editor">${herramientas(true)}<textarea id="t-aviso" maxlength="8000" placeholder="Escribe el aviso. Usa los botones para poner negritas, listas o un título."></textarea></div></div>
             <div><span class="etq">Así se va a ver</span><div class="previa fmt" id="previa"></div></div>
@@ -468,7 +474,7 @@ function pintarNuevoAviso(V) {
         </form>`;
     const ta = $('#t-aviso'), prev = $('#previa'), btn = $('#mandar');
     ta.value = N.texto;
-    const al = () => { N.texto = ta.value; prev.innerHTML = ta.value.trim() ? formatear(ta.value) : '<span class="nota">Aquí aparece tu aviso.</span>'; const n = N.todos ? E.equipo.length : N.elegidos.size; btn.disabled = !ta.value.trim() || !n; const ne = $('#n-elegidos'); if (ne) ne.textContent = n ? `${n} ${n === 1 ? 'persona' : 'personas'}` : 'Elige al menos a una persona.'; };
+    const al = () => { N.texto = ta.value; prev.innerHTML = ta.value.trim() ? formatear(ta.value) : '<span class="nota">Aquí aparece tu aviso.</span>'; const n = N.todos ? otros().length : N.elegidos.size; btn.disabled = !ta.value.trim() || !n; const ne = $('#n-elegidos'); if (ne) ne.textContent = n ? `${n} ${n === 1 ? 'persona' : 'personas'}` : 'Elige al menos a una persona.'; };
     ta.addEventListener('input', al); ta.addEventListener('keydown', (e) => { atajos(ta, e); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && seguirLista(ta)) e.preventDefault(); }); conHerramientas($('.editor', V), ta); al();
     $$('[data-para]', V).forEach(b => b.onclick = () => { N.todos = b.dataset.para === 'todos'; pintarNuevoAviso(V); });
     $$('.elige input', V).forEach(c => c.onchange = () => { c.checked ? N.elegidos.add(c.value) : N.elegidos.delete(c.value); al(); });
@@ -483,14 +489,14 @@ function pintarNuevoAviso(V) {
 
 // ---------- Nuevo chat ----------
 function pintarNuevoChat(V) {
-    const gente = [...(E.yo.esSuper ? [] : [{ id: SUPER, nombre: SUPER_NOMBRE }]), ...E.equipo.filter(x => x.id !== E.yo.id)];
+    const gente = [...(E.yo.id === SUPER ? [] : [{ id: SUPER, nombre: SUPER_NOMBRE }]), ...otros()];
     V.innerHTML = `${cabVista(avIco('plus'), 'Nuevo chat', 'Elige con quién')}
         <div class="ct-pag"><div class="buscar"><i class="ph-bold ph-magnifying-glass"></i><input class="campo" id="busca" placeholder="Buscar" aria-label="Buscar"></div>
         ${E.yo.esSuper ? '' : AVISO_INTERNO}<div id="gente"></div></div>`;
     const pinta = () => {
         const q = $('#busca').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         $('#gente').innerHTML = gente.filter(x => !q || x.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q) || x.id.toLowerCase().includes(q))
-            .map(x => `<button class="ct-it" data-sala="${esc(salaPrivada(E.yo.id, x.id))}">${av(x.id)}<span class="tx"><span class="n"><b>${esc(x.nombre)}</b></span><span class="p"><span>${x.id === SUPER ? 'Supervisor' : 'ID ' + esc(x.id)}</span></span></span></button>`).join('') || '<p class="ct-vacio-l">Nadie con ese nombre.</p>';
+            .map(x => `<button class="ct-it" data-sala="${esc(salaPrivada(E.yo.id, x.id))}">${av(x.id)}<span class="tx"><span class="n"><b>${esc(x.nombre)}</b></span><span class="p"><span>${puesto(x.id) || 'ID ' + esc(x.id)}</span></span></span></button>`).join('') || '<p class="ct-vacio-l">Nadie con ese nombre.</p>';
     };
     $('#busca').addEventListener('input', pinta); pinta();
     if (matchMedia('(hover: hover)').matches) $('#busca').focus();
@@ -550,7 +556,7 @@ function pintarAjustes(V) {
         ${E.yo.esSuper ? `<section style="border-top:1px solid var(--borde);padding-top:12px"><b>PIN de tus asesores</b>
             <p class="nota">Nadie puede ver los PIN, ni tú. Si alguien olvida el suyo, pícale <b>Reiniciar PIN</b>: la próxima vez que entre crea uno nuevo.</p>
             <div class="elige" id="aj-pines" style="max-height:none"><p class="ct-vacio-l">Cargando…</p></div></section>`
-            : `<p class="nota" style="border-top:1px solid var(--borde);padding-top:12px">El chat es interno de la campaña OMT. Tu supervisor puede ver todas las conversaciones, también las privadas.</p>`}
+            : `<p class="nota" style="border-top:1px solid var(--borde);padding-top:12px">El chat es interno de la campaña OMT. Tu supervisor y tu team leader pueden ver las conversaciones, también las privadas entre asesores.</p>`}
         ${E.yo.esSuper ? '' : `<button class="bt peligro" id="aj-salir"><i class="ph-bold ph-sign-out"></i>Salir del chat en esta computadora</button>`}</div>`;
     ed.montar(V);
     $('#pf-guardar').onclick = async () => { try { await B.guardarPerfil(ed.valor()); toast('<b>Foto guardada</b>'); } catch (e) { toast('No se guardó. Revisa tu internet.'); } };

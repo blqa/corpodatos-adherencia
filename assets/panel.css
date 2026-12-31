@@ -19,7 +19,7 @@ html.pn .sidebar { position: relative; z-index: 20; isolation: isolate; width: v
 html.pn.dark .sidebar { box-shadow: inset -1px 0 0 #262d2d; }
 html.pn.sin-menu .sidebar { margin-left: calc(var(--lado) * -1); }
 html.pn .sidebar-brand { height: 76px; gap: 13px; padding: 0 24px; border: 0; } html.pn .sidebar .marca i { background: #fff; }
-.sidebar-brand p { line-height: 1.25; } .sidebar-brand b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; } .sidebar-brand small { font-size: 13.5px; color: rgb(255 255 255 / .7); }
+.sidebar-brand p { line-height: 1.25; } .sidebar-brand b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; } .sidebar-brand small { font-size: 13.5px; color: rgb(255 255 255 / .7); } .pn-puesto { display: block; font-size: 12.5px; } .au-borrado td { opacity: .6; } .au-borrado td b { text-decoration: line-through; }
 .pn-nav, .pn-nav-pie { display: flex; flex-direction: column; gap: 3px; padding: 12px; } .pn-nav { flex: 1; overflow-y: auto; }
 html.pn .nav-item { position: relative; height: 44px; gap: 13px; padding: 0 13px; border-radius: 10px; font-size: 15.5px; font-weight: 500; letter-spacing: -.005em; color: #fff; }
 html.pn .nav-item i { font-size: 20px; } html.pn .nav-item:hover { background: rgb(255 255 255 / .15); color: #fff; } html.pn .nav-item.active { background: none; box-shadow: none; font-weight: 600; }

@@ -9,22 +9,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261226a"></script>
+    <script src="../assets/theme.js?v=20261231t"></script>
     <script src="../assets/tema-fx.js?v=20261231g" defer></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="manual.css">
 </head>
 <body>
 
-<!-- Acceso supervisor -->
+<!-- Acceso: supervisor y team leader (assets/cuentas.js) -->
 <div id="login" class="auth-wrap hidden">
     <div class="card auth-card fade-in" style="box-shadow: var(--shadow-lg)">
         <div class="logo logo-lg mb-5"><i class="ph-bold ph-shield-check"></i></div>
         <h1 class="text-[24px] font-bold tracking-tight text-1">Resultados de exámenes</h1>
-        <p class="muted text-[14px] mt-1 mb-6">Solo supervisor. Usa la misma contraseña del panel de adherencia.</p>
+        <p class="muted text-[14px] mt-1 mb-6">Entra con el mismo usuario y contraseña de tu panel de adherencia.</p>
         <form id="f-login" class="flex flex-col gap-3">
-            <input id="pass" type="password" class="input !h-12" placeholder="Contraseña de supervisor" autocomplete="current-password" required>
+            <input id="usuario" class="input !h-12" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="characters" spellcheck="false" value="17620" required>
+            <input id="pass" type="password" class="input !h-12" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
             <button class="btn btn-primary btn-lg w-full" type="submit">Entrar <i class="ph-bold ph-arrow-right"></i></button>
         </form>
         <p id="login-err" class="hidden chip chip-danger !h-auto !py-2.5 !px-3 !rounded-[10px] w-full mt-4 !text-[13px]"></p>
@@ -63,7 +64,8 @@
 </div>
 
 <script type="module">
-    import { app, db, SUPERVISOR_EMAIL, COLECCION_EXAMENES } from './comun.js';
+    import { app, db, COLECCION_EXAMENES } from './comun.js';
+    import { CUENTAS, cuentaDe } from '../assets/cuentas.js?v=20261231t';
     import { MODULOS } from './preguntas.js';
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -73,13 +75,15 @@
     let registros = [], operadores = {};
 
     onAuthStateChanged(auth, (u) => {
-        if (u && u.email === SUPERVISOR_EMAIL) { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); cargar(); }
+        if (u && cuentaDe(u.email)?.panel) { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); cargar(); }
         else { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); }
     });
 
     $('f-login').onsubmit = async (e) => {
         e.preventDefault();
-        try { await signInWithEmailAndPassword(auth, SUPERVISOR_EMAIL, $('pass').value); }
+        const c = CUENTAS[$('usuario').value.trim().toUpperCase()];
+        if (!c?.panel) { $('login-err').textContent = 'Ese usuario no puede ver los resultados.'; $('login-err').classList.remove('hidden'); return; }
+        try { await signInWithEmailAndPassword(auth, c.correo, $('pass').value); }
         catch (ex) { $('login-err').textContent = 'Contraseña incorrecta o sin conexión.'; $('login-err').classList.remove('hidden'); }
     };
 

@@ -3,13 +3,13 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { mmss, morph } from "./panel-vivo.js?v=20261226a";
-import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261226a";
-import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261226a";
-import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261226a";
-import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261226a";
-import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261226a";
-import { clasesDia } from "./regla.js?v=20261226a";
+import { mmss, morph } from "./panel-vivo.js?v=20261231t";
+import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261231t";
+import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
+import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261231t";
+import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261231t";
+import { clasesDia } from "./regla.js?v=20261231t";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
@@ -153,7 +153,7 @@ export function crearCelAsesor(d) {
         const yo = gente.find(g => g.id === d.yo().id), libre = libres.find(l => l.id === d.yo().id), dia = seg ? 'Mañana' : 'Hoy';
         const mio = yo ? `<section class="cel-mio"><p>${dia} trabajas</p><b class="tnum">${corta(yo.ini)} a ${corta(yo.fin)}</b><span class="tnum">${plan[yo.id] !== undefined ? `<i class="ph-fill ph-fork-knife"></i>Comes de ${corta(plan[yo.id])} a ${corta(plan[yo.id] + yo.dur)}` : 'Tu comida todavía no tiene hora'}</span>${yo.guardia ? '<em>Guardia</em>' : ''}</section>`
             : (libre ? `<section class="cel-mio cel-mio-libre"><p>${dia}</p><b>${esc(libre.txt)}</b></section>` : '');
-        return `<div class="cel-pila">${cab}${mio}${gente.length ? htmlHorariosCel({ gente, plan, yo: d.yo().id, hoy: !seg }) : '<p class="empty">Todavía no hay horarios para este día.</p>'}${htmlLibresCel(libres)}</div>`;
+        return `<div class="cel-pila">${cab}${mio}${gente.length ? htmlHorariosCel({ gente, plan, yo: d.yo().id, hoy: !seg, puestos: d.puestos }) : '<p class="empty">Todavía no hay horarios para este día.</p>'}${htmlLibresCel(libres)}</div>`;
     }
     function miRol() {
         const hoy = isoDe(new Date()); let F = fechasRol().filter(k => k >= hoy); if (!F.length) F = Array.from({ length: 14 }, (_, i) => isoDe(mas(i)));
@@ -229,8 +229,8 @@ export function crearCelAsesor(d) {
         // Ajustes que solo hacen falta aquí
         const lista = document.querySelector('#pers-panel .overflow-y-auto'), fila = document.createElement('div');
         fila.className = 'pref-row flex flex-col gap-2.5';
-        fila.innerHTML = `<button type="button" class="btn btn-secondary btn-lg w-full" data-x="inicio"><i class="ph-bold ph-device-mobile"></i> Ponla en tu inicio</button><button type="button" class="btn btn-danger btn-lg w-full" data-x="salir"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>`;
-        fila.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'salir') window.cerrarSesion(); else { window.cerrarPersonalizar(); setTimeout(guiaInstalar, 260); } });
+        fila.innerHTML = `${d.puestos[d.yo().id] ? '<button type="button" class="btn btn-primary btn-lg w-full" data-x="panel"><i class="ph-bold ph-broadcast"></i> Ir a mi panel</button>' : ''}<button type="button" class="btn btn-secondary btn-lg w-full" data-x="inicio"><i class="ph-bold ph-device-mobile"></i> Ponla en tu inicio</button><button type="button" class="btn btn-danger btn-lg w-full" data-x="salir"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>`;
+        fila.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'salir') window.cerrarSesion(); else if (b.dataset.x === 'panel') window.irAlPanel(); else { window.cerrarPersonalizar(); setTimeout(guiaInstalar, 260); } });
         lista.append(fila); extras = [fila];
         document.documentElement.classList.add('cel-listo');
         ir(PANES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ahora', true);

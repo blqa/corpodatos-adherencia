@@ -3,13 +3,16 @@
 // ===== Chat interno OMT (omt.godsplan.dev/chat) =====
 // Quién es quién:
 //   - Supervisor: la cuenta 17620@omt.godsplan.site (la misma del panel). Ve todo.
+//   - Team leader: la cuenta alejandra@omt.godsplan.site (la del panel). Es la asesora 17884. Ve los chats entre asesores, no los privados del supervisor.
 //   - Asesor: una cuenta que se crea con su PIN la primera vez que entra al chat,
 //     y solo si su ID existe en "operadores". Ve el chat de toda la plantilla, sus chats y los avisos que son para él.
 function chatCorreo() { return request.auth != null && request.auth.token.email is string ? request.auth.token.email : ''; }
 function chatEsSuper() { return chatCorreo() == '17620@omt.godsplan.site'; }
+function chatEsLider() { return chatCorreo() == 'alejandra@omt.godsplan.site'; }
+function chatManda() { return chatEsSuper() || chatEsLider(); }
 // Asesor: <id>.<n>@chat.omt.godsplan.site. <n> sube cada vez que el supervisor le reinicia el PIN: la cuenta anterior ya no sirve.
 function chatEsAsesor() { return chatCorreo().matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$'); }
-function chatYo() { return chatEsSuper() ? '17620' : (chatEsAsesor() ? chatCorreo().split('@')[0].split('[.]')[0].upper() : ''); }
+function chatYo() { return chatEsSuper() ? '17620' : chatEsLider() ? '17884' : (chatEsAsesor() ? chatCorreo().split('@')[0].split('[.]')[0].upper() : ''); }
 function chatVersion() { return int(chatCorreo().split('@')[0].split('[.]')[1]); }
 function chatCuentaVigente() {
   return exists(/databases/$(database)/documents/chat_cuentas/$(chatYo()))
@@ -17,7 +20,7 @@ function chatCuentaVigente() {
     : chatVersion() == 0;
 }
 function chatEsDelEquipo() {
-  return chatEsSuper() || (chatYo() != '' && exists(/databases/$(database)/documents/operadores/$(chatYo())) && chatCuentaVigente());
+  return chatManda() || (chatYo() != '' && exists(/databases/$(database)/documents/operadores/$(chatYo())) && chatCuentaVigente());
 }
 function chatExiste(id) {
   return id == '17620' || exists(/databases/$(database)/documents/operadores/$(id));
@@ -26,7 +29,7 @@ function chatExiste(id) {
 // Si un ID ya creó su PIN del chat y cuál es su cuenta vigente (v). El supervisor la reinicia subiendo v.
 match /chat_cuentas/{id} {
   allow get: if true;
-  allow create, update: if chatEsSuper() && request.resource.data.keys().hasOnly(['v', 'creada'])
+  allow create, update: if chatManda() && request.resource.data.keys().hasOnly(['v', 'creada'])
       && request.resource.data.v is int && request.resource.data.creada == false
       && request.resource.data.v == (resource == null ? 0 : resource.data.get('v', 0)) + 1
     || chatEsDelEquipo() && chatYo() == id && request.resource.data.keys().hasOnly(['v', 'creada'])
@@ -52,7 +55,8 @@ match /chat_lecturas/{id} {
 match /chat_salas/{sala} {
   function privada() { return sala.matches('^p__[A-Z0-9]+__[A-Z0-9]+$'); }
   function ids() { return sala.split('__'); }
-  allow read: if chatEsDelEquipo() && (chatEsSuper() || sala == 'general' || resource.data.tipo == 'general' || chatYo() in resource.data.miembros);
+  function entreAsesores() { return privada() && !('17620' in ids()); }
+  allow read: if chatEsDelEquipo() && (chatEsSuper() || sala == 'general' || (chatEsLider() && entreAsesores()) || resource.data.tipo == 'general' || chatYo() in resource.data.miembros);
   allow create: if chatEsDelEquipo()
     && request.resource.data.keys().hasOnly(['tipo', 'miembros', 'ultimo', 'actualizado'])
     && ((sala == 'general' && request.resource.data.tipo == 'general')
@@ -67,7 +71,7 @@ match /chat_salas/{sala} {
   allow delete: if chatEsSuper();
 
   match /mensajes/{m} {
-    function puedoVer() { return chatEsSuper() || sala == 'general' || (privada() && chatYo() in ids()); }
+    function puedoVer() { return chatEsSuper() || sala == 'general' || (chatEsLider() && entreAsesores()) || (privada() && chatYo() in ids()); }
     function puedoEscribir() { return sala == 'general' || (privada() && chatYo() in ids()); }
     allow read: if chatEsDelEquipo() && puedoVer();
     allow create: if chatEsDelEquipo() && puedoEscribir()
@@ -76,17 +80,17 @@ match /chat_salas/{sala} {
       && request.resource.data.texto is string
       && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 4000
       && request.resource.data.ts == request.time;
-    allow delete: if chatEsSuper();
+    allow delete: if chatEsSuper() || (chatEsLider() && puedoVer() && resource.data.de != '17620');
   }
 }
 
-// Avisos (difusiones) del supervisor: para "TODOS" o para IDs en "para". Cada quien marca solo su propia lectura.
+// Avisos (difusiones) del supervisor y del team leader, cada uno con su ID: para "TODOS" o para IDs en "para". Cada quien marca solo su propia lectura.
 match /chat_difusiones/{d} {
   function paraMi() { return chatYo() in resource.data.para || 'TODOS' in resource.data.para; }
-  allow read: if chatEsSuper() || (chatEsDelEquipo() && paraMi());
-  allow create: if chatEsSuper()
+  allow read: if chatManda() || (chatEsDelEquipo() && paraMi());
+  allow create: if chatManda()
     && request.resource.data.keys().hasOnly(['de', 'texto', 'para', 'ts', 'leidos'])
-    && request.resource.data.de == '17620' && request.resource.data.texto is string
+    && request.resource.data.de == chatYo() && request.resource.data.texto is string
     && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 8000
     && request.resource.data.para is list && request.resource.data.para.size() > 0
     && request.resource.data.leidos == {} && request.resource.data.ts == request.time;
@@ -94,5 +98,5 @@ match /chat_difusiones/{d} {
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidos'])
     && request.resource.data.leidos.diff(resource.data.leidos).affectedKeys().hasOnly([chatYo()])
     && request.resource.data.leidos[chatYo()] == request.time;
-  allow delete: if chatEsSuper();
+  allow delete: if chatEsSuper() || (chatEsLider() && resource.data.de == '17884');
 }

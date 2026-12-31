@@ -142,7 +142,7 @@ export function datosDia(operadores, fecha, { limites, nombre }) {
     gente.sort((a, b) => a.ini - b.ini || a.fin - b.fin || a.nombre.localeCompare(b.nombre));
     return { gente, libres: libres.sort((a, b) => a.nombre.localeCompare(b.nombre)) };
 }
-export function htmlPlan({ gente, plan = {}, provisional = new Set(), malos = new Set(), estado = {}, yo = null, hoy = false, editable = false, estrecha = false }) {
+export function htmlPlan({ gente, plan = {}, provisional = new Set(), malos = new Set(), estado = {}, yo = null, hoy = false, editable = false, estrecha = false, puestos = {} }) {
     if (!gente.length) return '<div class="linea-dia"></div>';
     const ahora = new Date(), min = ahora.getHours() * 60 + ahora.getMinutes();
     const a = Math.floor(Math.min(...gente.map(g => g.ini)) / 60) * 60, b = Math.ceil(Math.max(...gente.map(g => g.fin)) / 60) * 60;
@@ -152,7 +152,7 @@ export function htmlPlan({ gente, plan = {}, provisional = new Set(), malos = ne
     const fila = (g) => {
         const c = plan[g.id], e = estado[g.id], mia = g.id === yo;
         return `<div class="ld-fila ${mia ? 'pl-mia' : ''}">
-            <span class="truncate flex items-center gap-2" title="${esc(g.nombre)}">${e ? `<i class="ph-fill ${e.icon} ${e.c}" title="${esc(e.txt)}"></i>` : ''}<span class="truncate">${mia ? 'Tú' : esc(g.nombre)}</span></span>
+            <span class="truncate flex items-center gap-2" title="${esc(g.nombre)}">${e ? `<i class="ph-fill ${e.icon} ${e.c}" title="${esc(e.txt)}"></i>` : ''}<span class="truncate">${mia ? 'Tú' : esc(g.nombre)}${puestos[g.id] ? `<small class="pl-puesto">${esc(puestos[g.id])}</small>` : ''}</span></span>
             <div class="ld-pista">
                 <div class="pl-turno ${g.guardia ? 'pl-guardia' : ''}" style="left:${x(g.ini)}%;width:${(x(g.fin) - x(g.ini)).toFixed(2)}%" title="${g.guardia ? 'Guardia · ' : ''}${deMin(g.ini)} a ${deMin(g.fin)}${g.aprox ? ' (salida aproximada)' : ''}${g.cubre ? ` · Cubre a ${esc(g.cubre)}` : ''}"><span>${deMin(g.ini)}</span>${g.guardia && !estrecha ? '<em>Guardia</em>' : ''}<span>${g.aprox ? '≈' : ''}${deMin(g.fin)}</span></div>
                 ${c !== undefined ? `<button class="ld-barra pl-comida ${provisional.has(g.id) ? 'pl-prov' : ''} ${malos.has(g.id) ? 'pl-choque' : ''}" data-id="${esc(g.id)}" data-min="${c}" data-ini="${g.ini}" data-fin="${g.fin - g.dur}" data-a0="${a}" data-b0="${b}"

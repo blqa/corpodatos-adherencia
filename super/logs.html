@@ -9,16 +9,16 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../assets/theme.js?v=20261226a"></script>
+    <script src="../assets/theme.js?v=20261231t"></script>
     <script src="../assets/tema-fx.js?v=20261231g" defer></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <script src="../assets/chat-burbuja.js?v=20261229n" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261226a">
-    <script src="../assets/fx.js?v=20261231b" defer></script>
+    <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261231t">
+    <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
 <body class="auth-pending">
 
@@ -100,21 +100,22 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { instalarEditor } from "../assets/editor.js?v=20261226a";
+        import { entrarPanel, cuentaDeId, quienAjusto } from "../assets/cuentas.js?v=20261231t";
+        import { instalarEditor } from "../assets/editor.js?v=20261231t";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
 
-        // Solo el supervisor (sesión de Firebase) puede ver esta página
-        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site';
+        // Solo el supervisor y el team leader (sesión de Firebase, assets/cuentas.js) pueden ver esta página
+        let QUIEN = null;
         const auth = getAuth(app);
         let __iniciado = false;
         onAuthStateChanged(auth, (u) => {
-            if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
+            QUIEN = entrarPanel(u); if (!QUIEN) return;
             document.body.classList.remove('auth-pending');
             if (!__iniciado) {
                 __iniciado = true;
-                const ed = instalarEditor({ db, toast: avisar,
+                const ed = instalarEditor({ db, toast: avisar, quien: () => QUIEN,
                     operadores: () => OPERADORES, alGuardar: () => buscarLogs() });
                 window.editarLog = (i) => ed.editarRegistro(datosActuales[i]);
                 window.agregarLog = () => ed.nuevoRegistro();
@@ -165,7 +166,7 @@
             return normTxt([
                 fechaObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }), nombre, OPERADORES[d.asesor_id]?.nombreCorto || '', d.asesor_id, evTxt, detTxt,
                 esLogin ? '' : formatearHora(d.inicio), formatearHora(d.fin || fechaObj.getTime()), esLogin ? '' : formatearTiempo(d.duracion_segundos),
-                d.pausa_sigue ? 'lo sacaron fuera de touchpoint tiempo sigue contando' : '', d.tras_desconexion ? 'volvio a entrar fuera de touchpoint' : ''
+                d.pausa_sigue ? 'lo sacaron fuera de touchpoint tiempo sigue contando' : '', d.tras_desconexion ? 'volvio a entrar fuera de touchpoint' : '', d.borrado ? `borrado por ${d.borrado.nombre}` : quienAjusto(d) ? `modificado por ${quienAjusto(d).nombre}` : ''
             ].join(' | '));
         }
 
@@ -180,9 +181,9 @@
                 return textoBuscable(d, fechaObj, nombre, d.tipo_evento === 'LOGIN').includes(termino);
             }) : datosRango;
 
-            const cuenta = (t) => datosActuales.filter(d => d.tipo_evento === t).length;
+            const vivos = datosActuales.filter(d => !d.borrado), cuenta = (t) => vivos.filter(d => d.tipo_evento === t).length;
             document.getElementById('cnt-login').innerText = cuenta('LOGIN');
-            document.getElementById('cnt-break').innerText = datosActuales.filter(d => d.tipo_evento === 'FIN_BREAK' || (!d.tipo_evento && ESTADOS[d.estado])).length;
+            document.getElementById('cnt-break').innerText = vivos.filter(d => d.tipo_evento === 'FIN_BREAK' || (!d.tipo_evento && ESTADOS[d.estado])).length;
             document.getElementById('cnt-logout').innerText = cuenta('LOGOUT_MANUAL');
             document.getElementById('cnt-kick').innerText = cuenta('EXPULSION_SISTEMA');
 
@@ -201,9 +202,11 @@
                 if (volvio) detalle = '<span class="muted">Estuvo fuera</span>';
                 if (d.pausa_sigue) detalle += `<small class="c-danger block">Quedó fuera de Touchpoint a mitad de la pausa; su tiempo sigue contando hasta que vuelva a entrar</small>`;
                 if (d.tras_desconexion) detalle += `<small class="c-danger block">Volvió a entrar ${formatearTiempo(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</small>`;
-                const nombre = d.asesor_nombre || 'Sin nombre';
+                const nombre = d.asesor_nombre || 'Sin nombre', ajusto = quienAjusto(d), quien = (c) => `${c.nombre}, ${c.puesto.toLowerCase()}`;
+                if (d.borrado) detalle += `<small class="c-danger block">Borrado por ${quien(d.borrado)} el ${esc(d.borradoTxt)}. Ya no cuenta en los tiempos</small>`;
+                else if (ajusto) detalle += `<small class="block muted">Modificado por ${quien(ajusto)}</small>`;
                 return `
-                <tr${d.pausa_sigue ? ' class="au-sigue"' : ''}>
+                <tr${d.borrado ? ' class="au-borrado"' : d.pausa_sigue ? ' class="au-sigue"' : ''}>
                     <td class="whitespace-nowrap">${fechaObj.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</td>
                     <td title="${esc(nombre)}"><b>${esc(OPERADORES[d.asesor_id]?.nombreCorto || nombre)}</b> <small>${esc(d.asesor_id)}</small></td>
                     <td>${badge}</td>
@@ -211,7 +214,7 @@
                     <td>${esLogin ? '—' : formatearHora(desde)}</td>
                     <td>${formatearHora(d.fin || fechaObj.getTime())}</td>
                     <td class="!text-right"><b>${esLogin ? '—' : formatearTiempo(d.duracion_segundos)}</b></td>
-                    <td><button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button></td>
+                    <td>${d.borrado ? '' : `<button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button>`}</td>
                 </tr>`;
             }).join('');
             document.getElementById('resumen-resultados').innerText = termino
@@ -219,6 +222,15 @@
                 : `${datosActuales.length} registros en el rango seleccionado`;
         }
         document.getElementById('filtro-agente').addEventListener('input', () => { if (datosRango.length || document.getElementById('filtro-agente').value === '') aplicarBusqueda(); });
+
+        // Lo que borró el team leader: queda una copia firmada (registros_borrados) para que se vea quién fue. Sin sus reglas publicadas no hay nada que enseñar.
+        async function borradosEntre(a, b) {
+            try {
+                const s = await getDocs(query(collection(db, 'registros_borrados'), where('fecha', '>=', new Date(a + 'T00:00:00')), where('fecha', '<=', new Date(b + 'T23:59:59')))), L = [];
+                s.forEach(x => { const r = x.data(), c = cuentaDeId(r.borrado_por_id); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '' }); });
+                return L;
+            } catch (e) { console.warn('registros_borrados', e); return []; }
+        }
 
         window.buscarLogs = async function(e) {
             if (e) e.preventDefault();
@@ -250,6 +262,7 @@
                     return true;
                 });
 
+                datosRango = datosRango.concat(await borradosEntre(fInicioStr, fFinStr)).sort((a, b) => b.fecha.toMillis() - a.fecha.toMillis());
                 aplicarBusqueda();
 
             } catch (error) {
@@ -263,12 +276,12 @@
 
         window.exportarCSV = function() {
             if (datosActuales.length === 0) return avisar('Primero consulta algún rango con resultados.', 'error');
-            const filas = [["Fecha", "Hora", "ID", "Nombre", "Evento", "Estado", "Inicio", "Fin", "Duración (s)"]];
+            const filas = [["Fecha", "Hora", "ID", "Nombre", "Evento", "Estado", "Inicio", "Fin", "Duración (s)", "Modificado por", "Borrado por"]];
             datosActuales.forEach(d => {
                 const f = d.fecha.toDate();
                 filas.push([f.toLocaleDateString('es-MX'), f.toLocaleTimeString('es-MX'), d.asesor_id, d.asesor_nombre || '',
                     d.tipo_evento || 'REGISTRO', d.estado || '', d.inicio ? new Date(d.inicio).toLocaleTimeString('es-MX') : '',
-                    d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', d.duracion_segundos || 0]);
+                    d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', d.duracion_segundos || 0, quienAjusto(d)?.nombre || '', d.borrado?.nombre || '']);
             });
             const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
             const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }); // BOM para que Excel respete acentos
@@ -284,6 +297,6 @@
             buscarLogs();
         }
     </script>
-<script type="module" async src="../assets/rb/omt.js?v=20261231r4"></script><!-- animaciones de React Bits -->
+<script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
 </body>
 </html>

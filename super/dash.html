@@ -9,30 +9,31 @@
     <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
     <link rel="preload" href="../assets/vendor/iconos/Phosphor-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="../assets/theme.js?v=20261226a"></script>
+    <script src="../assets/theme.js?v=20261231t"></script>
     <script src="../assets/tema-fx.js?v=20261231g" defer></script>
-    <link rel="stylesheet" href="../assets/vendor/iconos.css?v=20261231r4">
-    <link rel="stylesheet" href="../assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/vendor/iconos.css?v=20261231u">
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
-    <link rel="stylesheet" href="../assets/cel.css?v=20261226a" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261226a">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231r4">
-    <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231r4"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
+    <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
+    <link rel="stylesheet" href="../assets/panel.css?v=20261231u">
+    <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231u"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js">
-    <link rel="modulepreload" href="../assets/editor.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/horarios.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/jornada.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/monitor.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/partitura.js?v=20261231r4">
-    <link rel="modulepreload" href="../assets/ficha.js?v=20261226a">
-    <link rel="modulepreload" href="../assets/cel-super.js?v=20261226a">
-    <script src="../assets/ext-estado.js?v=20261226a"></script>
+    <link rel="modulepreload" href="../assets/cuentas.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/editor.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/jornada.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/monitor.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/partitura.js?v=20261231u">
+    <link rel="modulepreload" href="../assets/ficha.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/cel-super.js?v=20261231t">
+    <script src="../assets/ext-estado.js?v=20261231t"></script>
     <script src="../assets/chat-burbuja.js?v=20261229n" defer></script>
-    <script src="../assets/vendor/fx-libs.js?v=20261226a" defer></script>
-    <script src="../assets/fx.js?v=20261231b" defer></script>
+    <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
+    <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
 <body class="auth-pending">
 
@@ -222,14 +223,15 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { instalarEditor } from "../assets/editor.js?v=20261226a";
-        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20261226a";
-        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261226a";
-        import { jornadaDe } from "../assets/jornada.js?v=20261226a";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261226a";
-        import { crearPartitura } from "../assets/partitura.js?v=20261231r4";
-        import { crearFicha } from "../assets/ficha.js?v=20261226a";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20261226a";
+        import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20261231t";
+        import { instalarEditor } from "../assets/editor.js?v=20261231t";
+        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20261231t";
+        import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
+        import { jornadaDe } from "../assets/jornada.js?v=20261231t";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261231t";
+        import { crearPartitura } from "../assets/partitura.js?v=20261231u";
+        import { crearFicha } from "../assets/ficha.js?v=20261231t";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20261231t";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
@@ -331,17 +333,16 @@
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
         };
 
-        // Solo el supervisor (sesión de Firebase) puede ver esta página
-        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site';
+        // Solo el supervisor y el team leader (sesión de Firebase, assets/cuentas.js) pueden ver esta página
         const MI_ID = '17620'; // tu ID: si lo pones en la extensión, tu tiempo se ve en Mi tiempo y no se mezcla con el de los asesores
         const auth = getAuth(app);
         onAuthStateChanged(auth, (u) => {
-            if (!u || u.email !== SUPERVISOR_EMAIL) { location.replace('../index.html'); return; }
+            const c = entrarPanel(u); if (!c) return; App.quien = c;
             document.body.classList.remove('auth-pending');
             const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' }).replace(',', ''); document.getElementById('fecha-admin-display').textContent = f.charAt(0).toUpperCase() + f.slice(1);
             if (!App.iniciado) {
                 App.iniciado = true;
-                const ed = instalarEditor({ db: window.db, toast: Utils.toast, operadores: () => App.state.operadores });
+                const ed = instalarEditor({ db: window.db, toast: Utils.toast, operadores: () => App.state.operadores, quien: () => App.quien });
                 App.Editor = {
                     registro: (id) => { const r = App.state.registrosPorId[id] || App.state.listaHoy?.find(x => x.id === id); if (r) ed.editarRegistro(r); },
                     nuevo: () => ed.nuevoRegistro(),
@@ -398,7 +399,7 @@
                 const turnos = { bano: num('cfg-turno-bano', 2), comida: num('cfg-turno-comida', 1), calidad: num('cfg-turno-calidad', 0), margenComida: num('cfg-turno-margen', 5), activo: document.getElementById('cfg-turnos-activo').checked };
                 try {
                     const autoExpulsion = document.getElementById('cfg-auto-expulsion').checked;
-                    await setDoc(doc(App.db, "config", "global"), { limites: { bano, comida }, toleranciaEntrada, autoExpulsion, turnos }, { merge: true });
+                    await setDoc(doc(App.db, "config", "global"), { limites: { bano, comida }, toleranciaEntrada, autoExpulsion, turnos, editado_en: Date.now(), ...firmaDe(App.quien) }, { merge: true });
                     App.config.turnos = turnos;
                     App.config.autoExpulsion = autoExpulsion;
                     App.config.limites = { bano, comida };
@@ -410,7 +411,7 @@
                 App.Modals.cerrarTodos();
                 try {
                     await Promise.all(Object.keys(App.state.operadores).map(id =>
-                        setDoc(doc(App.db, "sesiones_activas", id), { estadoActivo: null, tiempoInicioEstado: null, fecha: Utils.fechaHoyNormal(), tiemposAcumulados: { bath: 0, food: 0, quality: 0 } }, { merge: true })));
+                        setDoc(doc(App.db, "sesiones_activas", id), { estadoActivo: null, tiempoInicioEstado: null, fecha: Utils.fechaHoyNormal(), tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, editado_por_supervisor: Date.now(), ...firmaDe(App.quien) }, { merge: true })));
                     Utils.toast("Tiempos reiniciados a cero.");
                 } catch (err) { Utils.toast("Error al reiniciar.", "error"); }
             }
@@ -552,12 +553,12 @@
                     const op = App.state.operadores[r.asesor_id], largo = r.asesor_nombre || op?.nombre || '', nombre = op ? Utils.nombre(op) : (largo || 'Asesor');
                     if (term && !largo.toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !String(r.asesor_id).toLowerCase().includes(term)) return;
                     tot[ui.k] += r.duracion_segundos || 0; vistas.add(r.id);
-                    const nota = r.tras_desconexion ? `${r.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'}, ${Utils.formatSeg(r.seg_fuera_touchpoint || 0)} fuera` : (r.tipo_evento === 'EXPULSION_SISTEMA' ? 'Desconectado' : ''), tuya = r.editado_por_supervisor || r.agregado_por_supervisor || r.cerrado_por_supervisor;
+                    const nota = r.tras_desconexion ? `${r.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'}, ${Utils.formatSeg(r.seg_fuera_touchpoint || 0)} fuera` : (r.tipo_evento === 'EXPULSION_SISTEMA' ? 'Desconectado' : ''), ajusto = quienAjusto(r);
                     html += `<tr class="${App.state.filasVistas && !App.state.filasVistas.has(r.id) ? 'recien' : ''}">
                         <td class="tnum">${Utils.hora(r.fecha.toDate().getTime())}</td>
                         <td><b>${Utils.esc(nombre)}</b> <small class="tnum">${Utils.esc(r.asesor_id)}</small></td>
                         <td><span class="pn-que"><i class="rg-k rg-k-${ui.k}"></i>${ui.label}</span>${nota ? ` <small class="c-danger tnum">${nota}</small>` : ''}</td>
-                        <td class="!text-right tnum"><b>${Utils.formatSeg(r.duracion_segundos)}</b>${tuya ? ' <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por el supervisor"></i>' : ''}</td>
+                        <td class="!text-right tnum"><b>${Utils.formatSeg(r.duracion_segundos)}</b>${ajusto ? ` <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por ${ajusto.nombre}, ${ajusto.puesto.toLowerCase()}"></i>` : ''}</td>
                         <td><button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="App.Editor.registro('${r.id}')"><i class="ph-bold ph-pencil-simple"></i></button></td></tr>`;
                 });
                 ['bath', 'food', 'quality'].forEach(k => { document.getElementById('super-hist-tot-' + k).textContent = Utils.formatSeg(tot[k]); });
@@ -617,7 +618,7 @@
                     cont.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(cont);
                     hacerArrastrable(cont, (id, m) => { const f = App.state.fechaPlan; App.state.borrador[f] = { ...App.Plan.calcular(f).plan, [id]: m }; App.Plan.pintar(); }, () => { App.state.arrastrando = true; }, () => { App.state.arrastrando = false; });
                 }
-                morph(cont.firstElementChild, htmlPlan({ gente, plan, provisional: prov, malos, estado, hoy, editable: true }));
+                morph(cont.firstElementChild, htmlPlan({ gente, plan, provisional: prov, malos, estado, hoy, editable: true, puestos: PUESTOS }));
                 cont.classList.toggle('hidden', !gente.length);
                 const hl = (gente.length ? '' : '<p>Nadie trabaja este día según el ROL.</p>') + htmlLibres(libres);
                 if ($('plan-libres').__h !== hl) { $('plan-libres').innerHTML = hl; $('plan-libres').__h = hl; }
@@ -637,7 +638,7 @@
                 const dias = Object.fromEntries(Object.entries(viejo).filter(([k]) => k >= isoDe(ayer)));
                 const { plan, base } = App.Plan.calcular(f);
                 dias[f] = Object.fromEntries(Object.entries(plan).filter(([id, m]) => m !== base[id]).map(([id, m]) => [id, deMin(m)]));
-                const nuevo = { v: 2, dias, actualizado: Date.now() };
+                const nuevo = { v: 2, dias, actualizado: Date.now(), ...firmaDe(App.quien) };
                 const b = document.getElementById('plan-guardar'); b.disabled = true;
                 try { await setDoc(doc(App.db, 'config', 'comidas'), nuevo); App.state.comidas = nuevo; delete App.state.borrador[f]; App.Plan.pintar(); Utils.toast('Comidas guardadas. Tus asesores ya las ven.'); }
                 catch (e) { console.error(e); Utils.toast('No se pudo guardar (' + (e.code || 'error') + ').', 'error'); }
@@ -728,6 +729,6 @@
 
         window.App = App;
     </script>
-<script type="module" async src="../assets/rb/omt.js?v=20261231r4"></script><!-- animaciones de React Bits -->
+<script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
 </body>
 </html>

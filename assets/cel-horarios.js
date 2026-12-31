@@ -2,11 +2,11 @@
 // Horarios del día en teléfono: una lista por hora de entrada, sin desplazarse de lado.
 // La usan la página del asesor (solo lectura) y el panel de supervisor (se toca para mover la comida).
 // =====================================================================
-import { deMin } from "./horarios.js?v=20261226a";
-import { esc, iniciales } from "./cel.js?v=20261226a";
+import { deMin } from "./horarios.js?v=20261231t";
+import { esc, iniciales } from "./cel.js?v=20261231t";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
-export function htmlHorariosCel({ gente, plan = {}, yo = null, hoy = false, editable = false, provisional = new Set(), malos = new Set(), estado = {} }) {
+export function htmlHorariosCel({ gente, plan = {}, yo = null, hoy = false, editable = false, provisional = new Set(), malos = new Set(), estado = {}, puestos = {} }) {
     if (!gente.length) return '<div></div>';
     const d = new Date(), min = d.getHours() * 60 + d.getMinutes();
     const a = Math.floor(Math.min(...gente.map(g => g.ini)) / 60) * 60, b = Math.ceil(Math.max(...gente.map(g => g.fin)) / 60) * 60;
@@ -15,7 +15,7 @@ export function htmlHorariosCel({ gente, plan = {}, yo = null, hoy = false, edit
     const grupos = new Map(); gente.forEach(g => { if (!grupos.has(g.ini)) grupos.set(g.ini, []); grupos.get(g.ini).push(g); });
     const fila = (g) => {
         const c = plan[g.id], mia = g.id === yo, e = estado[g.id], tag = editable ? 'button' : 'div';
-        const nota = [`${corta(g.ini)} a ${g.aprox ? '≈ ' : ''}${corta(g.fin)}`, g.guardia ? 'Guardia' : '', g.cubre ? `cubre a ${esc(g.cubre.split(' ')[0])}` : ''].filter(Boolean).join(' · ');
+        const nota = [puestos[g.id] ? esc(puestos[g.id]) : '', `${corta(g.ini)} a ${g.aprox ? '≈ ' : ''}${corta(g.fin)}`, g.guardia ? 'Guardia' : '', g.cubre ? `cubre a ${esc(g.cubre.split(' ')[0])}` : ''].filter(Boolean).join(' · ');
         return `<${tag} class="cel-p ${mia ? 'cel-p-mia' : ''}" ${editable ? `type="button" data-id="${esc(g.id)}"` : ''}>
             <span class="avatar avatar-sm ${e ? 'cel-aro' : ''}" ${e ? `style="--aro:var(--${esc(e.tono)})"` : ''}>${esc(iniciales(g.nombre))}</span>
             <span class="cel-p-nom"><b>${mia ? 'Tú' : esc(g.nombre)}</b><small class="tnum">${nota}</small></span>
