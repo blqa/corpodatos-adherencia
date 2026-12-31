@@ -342,3 +342,4 @@ html.pocas .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); }
 @media (max-width: 719px) { .ct-m .cu { max-width: 84%; } .ct-m .acc { position: absolute; top: -32px; z-index: 4; } .ct-m:not(.mio) .acc { left: 36px; } .ct-m.mio .acc { right: 0; } }
 
 .ct-cab small.eti { display: inline-block; margin-top: 3px; }
+.ct-av.jefe { box-shadow: inset 3px 0 0 var(--jefe); } .ct-av.jefe header b { color: var(--jefe); font-weight: 750; } .ct-av.jefe header b small { color: var(--jefe); font-weight: 600; opacity: .85; }
