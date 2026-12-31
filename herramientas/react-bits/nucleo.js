@@ -63,7 +63,7 @@ export function repintar(soloFondos) { ISLAS.forEach((o) => { if (!soloFondos ||
 export function capa(host, nombre, que, { fondo = false, clase = '', si } = {}) {
     if (!host) return null; host.__rb = host.__rb || new Set(); if (host.__rb.has(nombre)) return null; host.__rb.add(nombre);
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    const caja = document.createElement('span'); caja.className = `rb-capa ${fondo ? 'rb-fondo' : ''} ${clase}`; caja.setAttribute('aria-hidden', 'true');
+    const caja = document.createElement('rb-c'); /* etiqueta propia: así no le caen los estilos de los span y div de cada página */ caja.className = `rb-capa ${fondo ? 'rb-fondo' : ''} ${clase}`; caja.setAttribute('aria-hidden', 'true');
     const o = { host, nombre, que, fondo, si, caja, puesta: false }; ISLAS.add(o); pintarIsla(o); if (fondo && o.puesta) medir();
     // Si la página vuelve a escribir lo de adentro (por ejemplo «Entrar» se vuelve un circulito), la pieza regresa a su lugar
     new MutationObserver(() => { if (o.puesta && host.isConnected && o.caja.parentNode !== host) host.prepend(o.caja); }).observe(host, { childList: true });
@@ -77,7 +77,6 @@ export function pasarMouse(host, sel) {
 export function texto(el, que) {
     if (!el || el.__rbt || !vivo()) return; const t = el.textContent.trim(); if (!t || el.children.length) return;
     el.__rbt = true; el.textContent = ''; render(que(t), el);
-    const o = new MutationObserver(() => {}); o.disconnect();
 }
 new MutationObserver(() => requestAnimationFrame(() => repintar())).observe(R, { attributes: true, attributeFilter: ['class', 'data-e'] });
 addEventListener('storage', (e) => { if (e.key === 'fxAnim') repintar(); });

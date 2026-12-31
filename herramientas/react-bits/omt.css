@@ -7,11 +7,11 @@
 .campo { position: relative; isolation: isolate; } .rb-derecha { -webkit-mask-image: linear-gradient(90deg, transparent 32%, #000 80%); mask-image: linear-gradient(90deg, transparent 32%, #000 80%); } @media (max-width: 767px) { .rb-derecha { opacity: .5; } }
 .cu-lado, .sidebar { isolation: isolate; } .rb-abajo { inset: auto 0 0; height: 62%; -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
 .rb-hero { position: relative; isolation: isolate; overflow: hidden; }
-.auth-wrap > .rb-fondo { z-index: -1; }
+.auth-wrap { isolation: isolate; }
 .rb-chispas { position: fixed; inset: 0; z-index: 9000; pointer-events: none; } .rb-chispas * { pointer-events: none !important; }
 .rb-luz { position: fixed; left: 0; top: 0; z-index: 8000; pointer-events: none; opacity: 0; transition: opacity .25s; } .rb-luz * { pointer-events: none !important; }
 .rb-pix { z-index: -1; overflow: hidden; } .rb-pix ~ * { position: relative; } :has(> .rb-pix) { isolation: isolate; }
-.rb-cinta { margin: 6px 0 -8px; overflow: hidden; } .rb-cinta .curved-loop-jacket { min-height: 0 !important; height: auto !important; }
+.rb-cinta { margin: 4px 0 -34px; overflow: hidden; } .rb-cinta .curved-loop-jacket { min-height: 0 !important; height: auto !important; }
 .rb-rayo { z-index: 0; }
 .fx-off :is(.rb-capa, .rb-luz, .rb-chispas) { display: none; }
 @media print { .rb-capa, .rb-luz, .rb-chispas, .rb-cinta { display: none !important; } }

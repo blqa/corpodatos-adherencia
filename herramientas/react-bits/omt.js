@@ -61,7 +61,7 @@ if (en('/OMT2027')) {
     cada('.paso', (e) => import('./pixeles.js').then((M) => M.pixeles(e, ['#0033a0', '#0077d4', '#00a9e0'])));
     cada('.reglas10 li, .paso', (e) => alLlegar(e, [...e.parentNode.children].indexOf(e)));
     cada('.contenido .caso, .contenido .regla, .contenido .alerta, .contenido .tabla-wrap, .contenido .script', (e) => alLlegar(e));
-    luz('.caso, .script, .opcion:not(:disabled), .regla, .indice .nav-item, .surface-2', () => oscuro() ? '#7dd3fc' : '#0047c2');
+    luz('.caso, .script, .reglas10 li, .opcion:not(:disabled), .regla, .indice .nav-item, .surface-2', () => oscuro() ? '#7dd3fc' : '#0047c2');
 }
 
 // ---------- Documento OMT ----------

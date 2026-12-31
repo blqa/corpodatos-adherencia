@@ -1,5 +1,5 @@
 /*! React Bits (reactbits.dev) · Copyright (c) 2026 David Haz · MIT + Commons Clause, ver assets/rb/LICENCIA.txt · Preact · Copyright (c) 2015-present Jason Miller · MIT */
-import{a as Ae,e as te,h as ne,i as _e,k as Fe,l as Le,q as oe,s as G,y as ie}from"./chunk-3GRGQRQZ.js";var Ue=document.createElement("style");Ue.textContent=`.grainient-container{position:relative;width:100%;height:100%;overflow:hidden}.grainient-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+import{a as Ae,e as te,h as ne,i as _e,k as Fe,l as Le,q as oe,s as G,y as ie}from"./chunk-3FC52YSI.js";var Ue=document.createElement("style");Ue.textContent=`.grainient-container{position:relative;width:100%;height:100%;overflow:hidden}.grainient-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 `;document.head.prepend(Ue);var De=8,$=24,re=4,Ce=1.3,tt=.06,Pe=2.6,nt=1.6,Ie=["#120f17","#2a0f0a","#9a3412","#f97316","#fed7aa"],ot={linear:0,radial:1},ae=.2,it=`#version 300 es
 out vec2 vUv;
 void main() {
