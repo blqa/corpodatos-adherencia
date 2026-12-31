@@ -150,7 +150,8 @@ export function crearDemo(comoId = SUPER) {
         salas[sala] = salas[sala] || { tipo: 'privado', miembros: sala.split('__').slice(1) }; salas[sala].ultimo = { de, texto: texto.slice(0, 160), ts: m.ts };
         (oyentes.m[sala] || []).forEach(f => f(M[sala].slice())); sueltaSalas();
     };
-    // Para probar la burbuja: a los 12 s alguien escribe en la plantilla, y a los 25 s llega un aviso
+    // Para probar la burbuja: a los 12 s alguien escribe en la plantilla, a los 18 s la team leader y a los 25 s llega un aviso
+    setTimeout(() => yo && yo.id !== '10544' && poner('general', '10544', 'Te lo paso en un momento.'), 18000);
     setTimeout(() => yo && poner('general', yo.id === '10231' ? '11872' : '10231', 'Ya llegué, ¿alguien me pasa el link del examen?'), 12000);
     setTimeout(() => { if (!yo || yo.esSuper) return; difusiones.push({ id: 'd' + n++, de: SUPER, texto: '**Aviso:** hoy hay monitoreo de calidad a partir de las 12.', para: ['TODOS'], ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); }, 25000);
     const cuenta = new Set(['10231', '10544', '11020']);

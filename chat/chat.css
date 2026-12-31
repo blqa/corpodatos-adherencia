@@ -112,6 +112,23 @@ html.dark .ct-m.mio.jefe-yo .gl { color: #1a0a0c; }
 .ct-m.mio.jefe-yo .hora { color: rgb(255 255 255 / .72); }
 html.dark .ct-m.mio.jefe-yo .hora { color: rgb(26 10 12 / .7); }
 .ct-m.jefe-yo .fmt a { color: inherit; }
+
+/* ---------- La team leader: su nombre en morado en todo el chat, para que no se confunda con un asesor ni con el supervisor (rojo) ---------- */
+:root { --lider: #6d28d9; --lider-s: #f6f1ff; }
+html.dark { --lider: #c4b5fd; --lider-s: #211a35; }
+.n-lider, .ct-cab small.n-lider, .ct-av header small.n-lider { color: var(--lider); }
+.ct-m .quien .n-lider, .ct-it .n b .n-lider, .ct-av header .n-lider { font-weight: 750; } .ct-av header small.n-lider { font-weight: 600; }
+.eti { display: inline-block; flex: none; padding: 2px 7px; border-radius: 999px; background: var(--lider); color: var(--papel); font-size: 10.5px; font-weight: 700; line-height: 1.35; letter-spacing: .01em; vertical-align: 1px; }
+.ct-cab small .eti { margin-top: 2px; } .elige .eti { margin-left: 8px; }
+.ct-it .n b:has(+ .eti) { flex: 0 1 auto; } .ct-it .n .eti { align-self: center; } .ct-it .n .eti + time { margin-left: auto; }
+.av.lider { box-shadow: 0 0 0 2px var(--papel), 0 0 0 4px var(--lider); } .av.lider.mini, .par .av.lider { box-shadow: 0 0 0 2px var(--lider); }
+.ct-m.lider .gl { background: var(--lider-s); box-shadow: inset 0 0 0 1.5px var(--lider); }
+.ct-m.lider .quien { color: var(--lider); font-weight: 750; } .ct-m.lider .quien small { font-weight: 600; font-size: 11px; opacity: .85; }
+.ct-m.mio.lider-yo .gl { background: var(--lider); color: #fff; } html.dark .ct-m.mio.lider-yo .gl { color: #150c2b; }
+.ct-m.mio.lider-yo .hora { color: rgb(255 255 255 / .75); } html.dark .ct-m.mio.lider-yo .hora { color: rgb(21 12 43 / .72); }
+.ct-m.lider-yo .fmt a { color: inherit; }
+.ct-av.lider { box-shadow: inset 3px 0 0 var(--lider); }
+.ct-toast .n-lider { color: #c4b5fd; } html.dark .ct-toast .n-lider { color: #6d28d9; }
 .ct-m.mio .gl { background: var(--mio); color: var(--mio-t); border-radius: 16px 16px 5px 16px; }
 .ct-m .hora { font-size: 10.5px; color: var(--t3); margin-left: 6px; float: right; margin-top: 5px; line-height: 1; }
 .ct-m.mio .hora { color: color-mix(in srgb, var(--mio-t) 65%, transparent); }

@@ -6,7 +6,7 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231t';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231v';
 import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
@@ -75,6 +75,10 @@ const meToca = (s) => s === 'general' || (esPrivada(s) && s.split('__').includes
 const sinLeerSala = (s) => { const u = E.salas[s]?.ultimo; return !!(u && u.de !== E.yo.id && u.ts && u.ts > (E.lect[s] || 0) && meToca(s)); };
 /** Supervisor, Team leader o vacío. Es lo que ven todos junto a su nombre */
 const puesto = (id) => B?.puestos?.[id] || '';
+/** Quien manda sin ser el supervisor (la team leader): su nombre sale en morado en todo el chat. Va por su ID, así que es igual desde el panel, su página o Touchpoint */
+const lider = (id) => id !== SUPER && !!puesto(id);
+const nom = (id, txt = nombre(id)) => lider(id) ? `<span class="n-lider">${esc(txt)}</span>` : esc(txt);
+const eti = (id) => lider(id) ? `<small class="eti">${puesto(id)}</small>` : '';
 /** ¿Este aviso es para mí y no lo he marcado? El supervisor no recibe avisos */
 const porLeer = (d) => E.yo.id !== SUPER && d.de !== E.yo.id && (d.para.includes('TODOS') || d.para.includes(E.yo.id)) && !d.leidos?.[E.yo.id];
 const difSinLeer = () => E.difs.filter(porLeer);
@@ -95,11 +99,20 @@ const COLORES = ['#0b0d0d', '#1e3a8a', '#2563eb', '#047857', '#6d28d9', '#be185d
 const FIGURAS = ['😀', '😎', '🤓', '🥳', '🦊', '🐱', '🐶', '🐼', '🦁', '🐸', '🐙', '🦄', '🌵', '🌻', '🔥', '⚡', '🎧', '☕', '🌙', '⭐', '🎮', '⚽', '🎵', '🍕'];
 const fotoValida = (f) => typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(f);
 function av(id, cl = '') {
+    if (lider(id)) cl += ' lider';
     const p = E.perfiles[id], n = nombre(id);
     if (p && fotoValida(p.foto)) return `<span class="av ${cl}" title="${esc(n)}"><img src="${p.foto}" alt=""></span>`;
     if (p?.figura) return `<span class="av ${cl}" style="--c:${COLORES.includes(p.color) ? p.color : COLORES[1]}" title="${esc(n)}">${esc(p.figura)}</span>`;
     const ini = n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
     return `<span class="av ini ${cl}" title="${esc(n)}">${esc(ini)}</span>`;
+}
+/** La foto para la tarjetita de la burbuja. La de la team leader lleva su aro morado ya dibujado: así también sale en Touchpoint sin cambiar la extensión */
+function fotoAfuera(id) {
+    const p = E.perfiles[id], foto = fotoValida(p?.foto) ? p.foto : ''; if (!lider(id)) return foto;
+    const c = COLORES.includes(p?.color) ? p.color : '#6d28d9', txt = p?.figura || nombre(id).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><clipPath id="c"><circle cx="48" cy="48" r="39"/></clipPath><circle cx="48" cy="48" r="48" fill="#a78bfa"/><circle cx="48" cy="48" r="42" fill="#0b0d0d"/>${foto
+        ? `<image href="${foto}" x="9" y="9" width="78" height="78" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>`
+        : `<circle cx="48" cy="48" r="39" fill="${c}"/><text x="48" y="${p?.figura ? 62 : 60}" font-family="Segoe UI,Segoe UI Emoji,system-ui,sans-serif" font-size="${p?.figura ? 42 : 34}" font-weight="700" fill="#fff" text-anchor="middle">${esc(txt)}</text>`}</svg>`);
 }
 const avIco = (ico, cl = '') => `<span class="av ico ${cl}"><i class="ph-bold ph-${ico}"></i></span>`;
 
@@ -239,7 +252,7 @@ function alCambiarSalas(salas) {
     if (antes) Object.entries(salas).forEach(([k, s]) => {
         const u = s.ultimo; if (!u || !u.ts || u.ts <= (antes[k] || 0) || u.ts <= (E.lect[k] || 0) || u.de === E.yo.id || !meToca(k)) return;
         if (viendo(k)) return;
-        notificar(k === 'general' ? `${corto(u.de)} en Toda la plantilla` : nombre(u.de), plano(u.texto, 110), { t: 'sala', sala: k }, u.de);
+        notificar(k === 'general' ? `${corto(u.de)}${lider(u.de) ? ` (${puesto(u.de)})` : ''} en Toda la plantilla` : nombre(u.de) + (lider(u.de) ? ` · ${puesto(u.de)}` : ''), plano(u.texto, 110), { t: 'sala', sala: k }, u.de);
     });
     E.conocidos = ahora; E.listo = true;
     pintarLista(); avisarEstado();
@@ -247,7 +260,7 @@ function alCambiarSalas(salas) {
 }
 function alCambiarDifusiones(difs) {
     const antes = E.difConocidas; E.difs = difs;
-    if (antes) difs.filter(d => !antes.has(d.id) && porLeer(d)).forEach(d => notificar(`Aviso de ${nombre(d.de)}`, plano(d.texto, 110), { t: 'avisos' }, d.de));
+    if (antes) difs.filter(d => !antes.has(d.id) && porLeer(d)).forEach(d => notificar(`Aviso de ${nombre(d.de)}${lider(d.de) ? ` · ${puesto(d.de)}` : ''}`, plano(d.texto, 110), { t: 'avisos' }, d.de));
     E.difConocidas = new Set(difs.map(d => d.id));
     pintarLista(); avisarEstado();
     if (['avisos'].includes(E.vista.t)) pintarAvisos();
@@ -255,8 +268,8 @@ function alCambiarDifusiones(difs) {
 const visible = () => !document.hidden && abierto;
 const viendo = (sala) => visible() && E.vista.t === 'sala' && E.vista.sala === sala;
 function notificar(titulo, texto, a, de) {
-    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, sala: a.sala || '', foto: fotoValida(E.perfiles[de]?.foto) ? E.perfiles[de].foto : '' }); return; }
-    sonar(); toast(`<b>${esc(titulo)}</b><span>${esc(texto)}</span>`, () => ir(a));
+    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, sala: a.sala || '', foto: fotoAfuera(de), lider: lider(de) }); return; }
+    sonar(); toast(`<b${lider(de) ? ' class="n-lider"' : ''}>${esc(titulo)}</b><span>${esc(texto)}</span>`, () => ir(a));
 }
 let ultimoEstado = '';
 function avisarEstado() {
@@ -280,7 +293,7 @@ addEventListener('online', franjaRed); addEventListener('offline', franjaRed); f
 function armar() {
     $app.className = 'ct';
     $app.innerHTML = `<section class="ct-lado" aria-label="Conversaciones">
-            <header class="ct-cab"><div class="crece"><h1><span class="ct-marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Chat OMT</h1><small>${E.yo.esSuper ? puesto(E.yo.id) : esc(nombre(E.yo.id))}</small></div>
+            <header class="ct-cab"><div class="crece"><h1><span class="ct-marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Chat OMT</h1><small${lider(E.yo.id) ? ' class="n-lider"' : ''}>${E.yo.esSuper ? puesto(E.yo.id) : esc(nombre(E.yo.id))}</small></div>
                 <button class="bt-i" data-ir="ajustes" title="Ajustes" aria-label="Ajustes">${av(E.yo.id, 'chico')}</button>
                 ${EMBED ? `<button class="bt-i" data-cerrar title="Cerrar" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>` : !EXT ? `<a class="bt-i" href="${E.yo.esSuper ? '../super/dash.html' : '../'}" title="Volver a la página" aria-label="Volver"><i class="ph-bold ph-house"></i></a>` : ''}
             </header>
@@ -295,12 +308,12 @@ function pintar() { if (!$('#lista')) return; pintarLista(); if (['sala', 'aviso
 
 function itemSala(k) {
     const s = E.salas[k] || {}, u = s.ultimo, nuevo = sinLeerSala(k), act = E.vista.t === 'sala' && E.vista.sala === k ? ' activo' : '';
-    let fig, tit;
+    let fig, tit, et = '';
     if (k === 'general') { fig = avIco('users-three'); tit = 'Toda la plantilla'; }
-    else if (meToca(k)) { const o = otroDe(k, E.yo.id); fig = av(o); tit = nombre(o); }
-    else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${nombre(a).split(' ')[0]} y ${nombre(b).split(' ')[0]}`; }
-    const prev = u ? `${u.de === E.yo.id || k === 'general' || !meToca(k) ? esc(corto(u.de)) + ': ' : ''}${esc(plano(u.texto, 70))}` : (k === 'general' ? 'Escríbele a todos' : 'Sin mensajes');
-    return `<button class="ct-it${nuevo ? ' nuevo' : ''}${act}" data-sala="${esc(k)}">${fig}<span class="tx"><span class="n"><b>${esc(tit)}</b><time>${cuando(u?.ts)}</time></span>
+    else if (meToca(k)) { const o = otroDe(k, E.yo.id); fig = av(o); tit = nom(o); et = eti(o); }
+    else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${nom(a, nombre(a).split(' ')[0])} y ${nom(b, nombre(b).split(' ')[0])}`; }
+    const prev = u ? `${u.de === E.yo.id || k === 'general' || !meToca(k) ? (u.de === E.yo.id ? esc(corto(u.de)) : nom(u.de, corto(u.de))) + ': ' : ''}${esc(plano(u.texto, 70))}` : (k === 'general' ? 'Escríbele a todos' : 'Sin mensajes');
+    return `<button class="ct-it${nuevo ? ' nuevo' : ''}${act}" data-sala="${esc(k)}">${fig}<span class="tx"><span class="n"><b>${tit}</b>${et}<time>${cuando(u?.ts)}</time></span>
         <span class="p"><span>${prev}</span>${!meToca(k) ? '<i class="ph-bold ph-eye ojo" title="Solo lectura"></i>' : nuevo ? '<span class="cuenta">1</span>' : ''}</span></span></button>`;
 }
 function pintarLista() {
@@ -350,8 +363,8 @@ function pintarSala(V) {
     const k = E.vista.sala, leo = !meToca(k), priv = esPrivada(k);
     let fig, tit, sub;
     if (k === 'general') { fig = avIco('users-three'); tit = 'Toda la plantilla'; sub = `${E.equipo.length + 1} personas · lo ven todos`; }
-    else if (!leo) { const o = otroDe(k, E.yo.id); fig = av(o); tit = esc(nombre(o)); sub = puesto(o) || 'Chat privado'; }
-    else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${esc(nombre(a))} y ${esc(nombre(b))}`; sub = 'Chat entre asesores'; }
+    else if (!leo) { const o = otroDe(k, E.yo.id); fig = av(o); tit = nom(o); sub = eti(o) || puesto(o) || 'Chat privado'; }
+    else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${nom(a)} y ${nom(b)}`; sub = 'Chat entre asesores'; }
     if (E.salaOida !== k || !$('#msgs')) {
         V.innerHTML = `${cabVista(fig, tit, sub)}
             ${priv ? `<div class="ct-priv"><i class="ph-bold ph-${leo ? 'eye' : 'lock-simple'}"></i><span>${leo ? 'Solo lectura. Los asesores saben que el supervisor y el team leader pueden ver sus chats.' : E.yo.id === SUPER ? `Chat privado con tu ${puesto(otroDe(k, SUPER)).toLowerCase() || 'asesor'}.` : conSuper(k) ? (E.yo.esSuper ? 'Chat privado con tu supervisor.' : 'Chat interno de la campaña: tu supervisor puede ver esta conversación.') : E.yo.esSuper ? 'Chat privado con tu asesor. Tu supervisor también lo puede ver.' : 'Chat interno de la campaña: tu supervisor y tu team leader pueden ver esta conversación.'}</span></div>` : ''}
@@ -373,7 +386,7 @@ function pintarMensajes(llegan) {
         if (!antes || !mismoDia(antes.ts, m.ts)) { h += `<div class="ct-dia">${esc(diaTxt(m.ts))}</div>`; antes = null; }
         const mio = m.de === E.yo.id && !ver, junto = antes && antes.de === m.de && m.ts - antes.ts < 5 * 60000, sig = E.msgs[i + 1];
         const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts));
-        h += `<div class="ct-m${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
+        h += `<div class="ct-m${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : lider(m.de) ? (mio ? ' lider-yo' : ' lider') : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
             ${!mio ? (ultimoDelBloque ? av(m.de, 'chico') : '<span class="hueco"></span>') : ''}
             <div class="gl">${!mio && !junto && (grupo || ver) ? `<span class="quien">${esc(nombre(m.de))}${puesto(m.de) ? ` <small>· ${puesto(m.de)}</small>` : ''}</span>` : ''}<div class="fmt">${formatear(m.texto)}</div><span class="hora">${hora(m.ts)}</span></div>
             ${E.yo.esSuper && (E.yo.id === SUPER || m.de !== SUPER) ? `<button class="borrar" data-borrar="${esc(m.id)}" title="Borrar mensaje" aria-label="Borrar mensaje"><i class="ph-bold ph-trash"></i></button>` : ''}</div>`;
@@ -435,15 +448,15 @@ function pintarAvisos() {
         const mio = d.leidos?.[E.yo.id], dest = de(d), leyeron = dest.filter(id => d.leidos?.[id]), faltan = dest.filter(id => !d.leidos?.[id]);
         const para = d.para.includes('TODOS') ? 'Para todos' : !E.yo.esSuper ? 'Para ti' : 'Para ' + d.para.map(id => nombre(id).split(' ')[0]).join(', ');
         const falta = porLeer(d), leer = `<button class="bt pri chico" data-leer="${esc(d.id)}"><i class="ph-bold ph-check"></i>Marcar como leído</button>`;
-        return `<article class="ct-av${falta ? ' sinleer' : ''}" data-d="${esc(d.id)}">
-            <header>${av(d.de, 'chico')}<div class="crece"><b>${esc(nombre(d.de))}${puesto(d.de) ? ` <small>· ${puesto(d.de)}</small>` : ''}</b><small>${esc(cuando(d.ts))}${mismoDia(d.ts, Date.now()) ? '' : ' · ' + hora(d.ts)} · ${esc(para)}</small></div>
+        return `<article class="ct-av${lider(d.de) ? ' lider' : ''}${falta ? ' sinleer' : ''}" data-d="${esc(d.id)}">
+            <header>${av(d.de, 'chico')}<div class="crece"><b>${nom(d.de)}${puesto(d.de) ? ` <small${lider(d.de) ? ' class="n-lider"' : ''}>· ${puesto(d.de)}</small>` : ''}</b><small>${esc(cuando(d.ts))}${mismoDia(d.ts, Date.now()) ? '' : ' · ' + hora(d.ts)} · ${esc(para)}</small></div>
                 ${E.yo.esSuper && (E.yo.id === SUPER || d.de === E.yo.id) ? `<button class="bt-i" data-quitar="${esc(d.id)}" title="Borrar aviso" aria-label="Borrar aviso"><i class="ph-bold ph-trash"></i></button>` : ''}</header>
             <div class="fmt">${formatear(d.texto)}</div>
             <footer>${E.yo.esSuper
                 ? `<div class="crece"><b style="font-size:13px">Leído por ${leyeron.length} de ${dest.length}</b><div class="barra"><i style="width:${dest.length ? Math.round(leyeron.length / dest.length * 100) : 0}%"></i></div></div>
                    <button class="bt chico" data-ver="${esc(d.id)}">${E.abiertos?.has(d.id) ? 'Ocultar' : 'Ver quién'}</button>${falta ? leer : ''}
-                   ${E.abiertos?.has(d.id) ? `<div class="quienes" style="width:100%"><div><p>Ya leyeron</p>${leyeron.map(id => `<div>${av(id, 'mini')}<span>${esc(nombre(id))}</span><time>${cuando(d.leidos[id])}</time></div>`).join('') || '<span class="nota">Nadie todavía</span>'}</div>
-                     <div><p>Faltan</p>${faltan.map(id => `<div>${av(id, 'mini')}<span>${esc(nombre(id))}</span></div>`).join('') || '<span class="leido"><i class="ph-bold ph-checks"></i>Todos</span>'}</div></div>` : ''}`
+                   ${E.abiertos?.has(d.id) ? `<div class="quienes" style="width:100%"><div><p>Ya leyeron</p>${leyeron.map(id => `<div>${av(id, 'mini')}<span>${nom(id)}</span><time>${cuando(d.leidos[id])}</time></div>`).join('') || '<span class="nota">Nadie todavía</span>'}</div>
+                     <div><p>Faltan</p>${faltan.map(id => `<div>${av(id, 'mini')}<span>${nom(id)}</span></div>`).join('') || '<span class="leido"><i class="ph-bold ph-checks"></i>Todos</span>'}</div></div>` : ''}`
                 : mio ? `<span class="leido"><i class="ph-bold ph-checks"></i>Leído ${esc(cuando(mio))}</span>` : falta ? `<span class="crece"></span>${leer}` : ''}
             </footer></article>`;
     };
@@ -466,7 +479,7 @@ function pintarNuevoAviso(V) {
     V.innerHTML = `${cabVista(avIco('megaphone'), 'Nuevo aviso', 'Les llega en la página y en la extensión')}
         <form class="ct-pag" id="f-aviso">
             <div><span class="etq" style="margin-top:0">¿Para quién?</span><div class="seg" role="group"><button type="button" data-para="todos" class="${N.todos ? 'on' : ''}">Todos (${otros().length})</button><button type="button" data-para="elegir" class="${N.todos ? '' : 'on'}">Elegir</button></div>
-            ${N.todos ? '' : `<div class="elige">${otros().map(x => `<label>${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}</span><input type="checkbox" value="${esc(x.id)}" ${N.elegidos.has(x.id) ? 'checked' : ''}></label>`).join('')}</div>
+            ${N.todos ? '' : `<div class="elige">${otros().map(x => `<label>${av(x.id, 'chico')}<span class="crece">${nom(x.id, x.nombre)}${eti(x.id)}</span><input type="checkbox" value="${esc(x.id)}" ${N.elegidos.has(x.id) ? 'checked' : ''}></label>`).join('')}</div>
                 <p class="nota" id="n-elegidos"></p>`}</div>
             <div><label class="etq" for="t-aviso">Mensaje</label><div class="editor">${herramientas(true)}<textarea id="t-aviso" maxlength="8000" placeholder="Escribe el aviso. Usa los botones para poner negritas, listas o un título."></textarea></div></div>
             <div><span class="etq">Así se va a ver</span><div class="previa fmt" id="previa"></div></div>
@@ -496,7 +509,7 @@ function pintarNuevoChat(V) {
     const pinta = () => {
         const q = $('#busca').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         $('#gente').innerHTML = gente.filter(x => !q || x.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q) || x.id.toLowerCase().includes(q))
-            .map(x => `<button class="ct-it" data-sala="${esc(salaPrivada(E.yo.id, x.id))}">${av(x.id)}<span class="tx"><span class="n"><b>${esc(x.nombre)}</b></span><span class="p"><span>${puesto(x.id) || 'ID ' + esc(x.id)}</span></span></span></button>`).join('') || '<p class="ct-vacio-l">Nadie con ese nombre.</p>';
+            .map(x => `<button class="ct-it" data-sala="${esc(salaPrivada(E.yo.id, x.id))}">${av(x.id)}<span class="tx"><span class="n"><b>${nom(x.id, x.nombre)}</b></span><span class="p"><span>${eti(x.id) || puesto(x.id) || 'ID ' + esc(x.id)}</span></span></span></button>`).join('') || '<p class="ct-vacio-l">Nadie con ese nombre.</p>';
     };
     $('#busca').addEventListener('input', pinta); pinta();
     if (matchMedia('(hover: hover)').matches) $('#busca').focus();
@@ -573,7 +586,7 @@ async function pintarPines() {
         const c = e?.code || '', t = c === 'permission-denied' ? 'Firebase no dejó leer la lista: faltan las reglas del chat o no se publicaron.' : c === 'unavailable' ? 'No hay conexión con Firebase. Revisa tu internet.' : `No se pudo cargar la lista (${esc(c || e?.message || 'error')}).`;
         L.innerHTML = `<p class="ct-vacio-l">${t}</p><button type="button" class="bt chico" id="aj-pines-otra">Intentar otra vez</button>`; $('#aj-pines-otra').onclick = pintarPines; return;
     }
-    L.innerHTML = E.equipo.map(x => `<label style="cursor:default">${av(x.id, 'chico')}<span class="crece">${esc(x.nombre)}<br><span class="nota">${C[x.id]?.creada ? 'Ya tiene PIN' : C[x.id] ? 'Reiniciado: crea uno nuevo al entrar' : 'Todavía no entra al chat'}</span></span>
+    L.innerHTML = E.equipo.map(x => `<label style="cursor:default">${av(x.id, 'chico')}<span class="crece">${nom(x.id, x.nombre)}<br><span class="nota">${C[x.id]?.creada ? 'Ya tiene PIN' : C[x.id] ? 'Reiniciado: crea uno nuevo al entrar' : 'Todavía no entra al chat'}</span></span>
         ${C[x.id]?.creada ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
     $$('[data-pin]', L).forEach(b => b.onclick = async () => {
         if (!b.classList.contains('seguro')) { b.classList.add('seguro', 'peligro'); b.textContent = '¿Seguro?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; } }, 3000); return; }
