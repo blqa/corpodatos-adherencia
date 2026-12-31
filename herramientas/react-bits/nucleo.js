@@ -73,17 +73,20 @@ export function capa(host, nombre, que, { fondo = false, clase = '', si } = {}) 
 export function pasarMouse(host, sel) {
     ['pointerenter', 'pointermove', 'pointerleave', 'pointerdown'].forEach((t) => host.addEventListener(t, (e) => { host.querySelector(`:scope > .rb-capa ${sel}`)?.dispatchEvent(new PointerEvent(t, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType, button: e.button, bubbles: false })); }, { passive: true }));
 }
+const TEXTOS = new Set();
+/** Lo que la página ya quitó se suelta: el navegador solo deja 16 fondos abiertos a la vez */
+function barrer() { ISLAS.forEach((o) => { if (!o.host.isConnected) pintarIsla(o); }); TEXTOS.forEach((e) => { if (!e.isConnected) { TEXTOS.delete(e); render(null, e); } }); }
 /** Cambia el texto de un título por una pieza que lo escribe igual */
 export function texto(el, que) {
     if (!el || el.__rbt || !vivo()) return; const t = el.textContent.trim(); if (!t || el.children.length) return;
-    el.__rbt = true; el.textContent = ''; render(que(t), el);
+    el.__rbt = true; el.textContent = ''; render(que(t), el); TEXTOS.add(el);
 }
 new MutationObserver(() => requestAnimationFrame(() => repintar())).observe(R, { attributes: true, attributeFilter: ['class', 'data-e'] });
 addEventListener('storage', (e) => { if (e.key === 'fxAnim') repintar(); });
 
 /** Busca lo que haya con ese selector, ahora y cuando la página dibuje más */
 const BUSCA = []; let pend = 0;
-const buscar = () => { pend = 0; BUSCA.forEach(([s, f]) => document.querySelectorAll(s).forEach((e) => { const k = '__' + s; if (!e[k]) { e[k] = 1; f(e); } })); };
+const buscar = () => { pend = 0; barrer(); BUSCA.forEach(([s, f]) => document.querySelectorAll(s).forEach((e) => { const k = '__' + s; if (!e[k]) { e[k] = 1; f(e); } })); };
 export function cada(sel, f) { BUSCA.push([sel, f]); if (!pend) pend = setTimeout(buscar, 0); }
 new MutationObserver(() => { if (!pend) pend = setTimeout(buscar, 80); }).observe(document.body, { childList: true, subtree: true });
 export { h, render };
