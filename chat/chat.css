@@ -343,3 +343,6 @@ html.pocas .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); }
 
 .ct-cab small.eti { display: inline-block; margin-top: 3px; }
 .ct-av.jefe { box-shadow: inset 3px 0 0 var(--jefe); } .ct-av.jefe header b { color: var(--jefe); font-weight: 750; } .ct-av.jefe header b small { color: var(--jefe); font-weight: 600; opacity: .85; }
+.ct-toast .n-jefe { color: #fda4af; } html.dark .ct-toast .n-jefe { color: #8f1d2c; }
+.ct-mas { align-self: center; display: inline-flex; gap: 6px; align-items: center; margin: 4px 0 8px; padding: 6px 12px; border-radius: 99px; background: var(--papel); border: 1px solid var(--borde); font-size: 12.5px; font-weight: 600; color: var(--t2); }
+.ct-mas:hover { color: var(--tinta); border-color: var(--borde2); }

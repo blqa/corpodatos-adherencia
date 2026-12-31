@@ -42,7 +42,7 @@
         .aviso{position:fixed;right:20px;bottom:calc(var(--abajo,20px) + 72px);width:320px;display:flex;gap:11px;align-items:flex-start;padding:13px 30px 13px 13px;border-radius:16px;background:#0b0d0d;color:#fff;cursor:pointer;
             box-shadow:0 18px 40px -12px rgb(0 0 0 / .55);text-align:left;font-size:13.5px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s;pointer-events:none;border-left:4px solid #e11d48}
         .aviso.on{opacity:1;transform:none;pointer-events:auto}
-        .aviso.lider{border-left-color:#a78bfa} .aviso.lider b{color:#c4b5fd}
+        .aviso.lider{border-left-color:#a78bfa} .aviso.lider b{color:#c4b5fd} .aviso.jefe{border-left-color:#f19aa5} .aviso.jefe b{color:#fda4af}
         .aviso img,.aviso .ic{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;background:#2b2f2f;display:grid;place-items:center}
         .aviso .ic svg{width:17px;height:17px;fill:#fff} .aviso>div{flex:1;min-width:0} .aviso b{display:block;font-size:13.5px;margin-bottom:2px}
         .aviso .msg{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#e3e7e7}
@@ -91,7 +91,7 @@
             aviso.innerHTML = `${m.foto && /^data:image\//.test(m.foto) ? '<img alt="">' : `<span class="ic">${svg(m.a === 'avisos' ? 'megafono' : 'chat')}</span>`}<div><b></b><span class="msg"></span>${pendientes > 1 ? `<small>+${pendientes - 1} más sin leer</small>` : ''}</div><button class="cerrar-av" aria-label="Ocultar">${svg('x')}</button>`;
             if (aviso.querySelector('img')) aviso.querySelector('img').src = m.foto;
             aviso.querySelector('b').textContent = m.titulo || 'Mensaje nuevo'; aviso.querySelector('.msg').textContent = m.texto || '';
-            aviso.classList.toggle('lider', !!m.lider); // la team leader, en morado
+            aviso.classList.toggle('lider', !!m.lider); aviso.classList.toggle('jefe', !!m.jefe); // la team leader en morado, el supervisor en rojo
             aviso.onclick = (e) => { if (e.target.closest('.cerrar-av')) { aviso.classList.remove('on'); return; } abrir(m.a, m.sala); };
             aviso.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => aviso.classList.remove('on'), 12000);
             bola.classList.remove('late'); void bola.offsetWidth; bola.classList.add('late');

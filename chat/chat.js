@@ -6,7 +6,7 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat4';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat5';
 import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
@@ -280,8 +280,8 @@ function alCambiarDifusiones(difs) {
 const visible = () => !document.hidden && abierto;
 const viendo = (sala) => visible() && E.vista.t === 'sala' && E.vista.sala === sala;
 function notificar(titulo, texto, a, de) {
-    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, sala: a.sala || '', foto: fotoAfuera(de), lider: lider(de) }); return; }
-    sonar(); toast(`<b${lider(de) ? ' class="n-lider"' : ''}>${esc(titulo)}</b><span>${esc(texto)}</span>`, () => ir(a));
+    if (EMBED) { decirAfuera({ tipo: 'nuevo', titulo, texto, sonar: PREFS.sonido, a: a.t, sala: a.sala || '', foto: fotoAfuera(de), lider: lider(de), jefe: de === SUPER }); return; }
+    sonar(); toast(`<b${lider(de) ? ' class="n-lider"' : de === SUPER ? ' class="n-jefe"' : ''}>${esc(titulo)}</b><span>${esc(texto)}</span>`, () => ir(a));
 }
 let ultimoEstado = '';
 function avisarEstado() {
@@ -297,6 +297,9 @@ function franjaRed() {
     if (navigator.onLine) { f?.remove(); return; }
     if (!f) { f = document.createElement('div'); f.id = 'ct-red'; f.className = 'ct-red'; f.setAttribute('role', 'status'); f.innerHTML = '<i class="ph-bold ph-wifi-x"></i><span>Sin internet. Lo que escribas sale cuando vuelva.</span>'; document.body.appendChild(f); }
 }
+// Si las reglas nuevas se publican con el chat abierto (o no había internet al abrir), lo nuevo se prende solo, sin recargar
+async function revisarV2() { if (E.yo && !E.v2 && await B.conV2?.().catch(() => false)) { E.v2 = true; if ($('#vista')) { E.salaOida = null; pintarVista(); } } }
+addEventListener('online', revisarV2); setInterval(revisarV2, 15 * 60000);
 addEventListener('online', franjaRed); addEventListener('offline', franjaRed); franjaRed();
 
 // =====================================================================
@@ -395,6 +398,14 @@ function conMenciones(html, m) {
     })).join('');
 }
 
+function oirSala(k) {
+    E.fueraMsgs?.();
+    E.fueraMsgs = B.oirMensajes(k, (L) => {
+        const nuevos = !E.primeraVez && !E.cargandoMas, ultimoAntes = E.msgs[E.msgs.length - 1]?.id; E.msgs = L;
+        pintarMensajes(nuevos && L.length && L[L.length - 1].id !== ultimoAntes); E.primeraVez = false; E.cargandoMas = false; marcarLoVisto();
+    }, (e) => { console.error(e); const m = $('#msgs'); if (m) m.innerHTML = `<div class="ct-vacio"><i class="ph-bold ph-wifi-x"></i>No se pudieron cargar los mensajes.</div>`; }, E.cuantos);
+}
+function verAnteriores() { const M = $('#msgs'); E.guardaAbajo = M ? M.scrollHeight - M.scrollTop : 0; E.cuantos += 80; E.cargandoMas = true; oirSala(E.salaOida); }
 function pintarSala(V) {
     const k = E.vista.sala, leo = !meToca(k), priv = esPrivada(k);
     let fig, tit, sub;
@@ -410,10 +421,9 @@ function pintarSala(V) {
             <div class="ct-msgs-env"><div class="ct-msgs" id="msgs"><div class="ct-vacio"><span class="ct-gira"></span></div></div>
                 <button class="ct-abajo" id="abajo" hidden aria-label="Ir a lo más nuevo"><i class="ph-bold ph-arrow-down"></i><span class="cuenta" hidden></span></button></div>
             ${leo ? `<div class="ct-solo"><i class="ph-bold ph-eye"></i> Estás viendo un chat entre asesores. Aquí no puedes escribir.</div>` : cajaEscribir(k)}`;
-        E.fueraMsgs?.(); E.salaOida = k; E.msgs = []; E.primeraVez = true; E.accion = null; E.busca = null; E.abajoN = 0; E.sel = null;
+        E.fueraMsgs?.(); E.salaOida = k; E.msgs = []; E.primeraVez = true; E.accion = null; E.busca = null; E.abajoN = 0; E.sel = null; E.cuantos = 80;
         E.desde = sinLeerSala(k) && E.lect[k] ? E.lect[k] : 0; // la raya de "Mensajes nuevos" se queda donde estaba al abrir
-        E.fueraMsgs = B.oirMensajes(k, (L) => { const nuevos = !E.primeraVez; const antes = E.msgs.length; E.msgs = L; pintarMensajes(nuevos && L.length > antes); E.primeraVez = false; marcarLoVisto(); },
-            (e) => { console.error(e); const m = $('#msgs'); if (m) m.innerHTML = `<div class="ct-vacio"><i class="ph-bold ph-wifi-x"></i>No se pudieron cargar los mensajes.</div>`; });
+        oirSala(k);
         const M = $('#msgs');
         M.addEventListener('scroll', () => { cerrarPop(); const cerca = M.scrollHeight - M.scrollTop - M.clientHeight < 120; if (cerca) E.abajoN = 0; botonAbajo(!cerca); }, { passive: true });
         M.addEventListener('click', clicMensajes);
@@ -430,7 +440,8 @@ const animar = () => document.documentElement.classList.contains('pocas') ? fals
 function botonAbajo(ver) { const b = $('#abajo'); if (!b) return; b.hidden = !ver; const c = $('.cuenta', b); c.hidden = !E.abajoN; c.textContent = E.abajoN > 9 ? '9+' : E.abajoN; }
 function barraFijado(k) {
     const f = E.v2 && E.salas[k]?.fijado; if (!f) return '';
-    return `<div class="ct-fijo"><button class="crece" data-ir-m="${esc(f.id)}" title="Ir al mensaje"><i class="ph-fill ph-push-pin"></i><span><b>${nom(f.de, f.de === E.yo.id ? 'Tú' : primerNombre(f.de))}:</b> ${esc(plano(f.texto, 140))}</span></button>
+    const o = msgPorId(f.id); if (o?.borrado) return ''; const txt = o ? o.texto : f.texto;
+    return `<div class="ct-fijo"><button class="crece" data-ir-m="${esc(f.id)}" title="Ir al mensaje"><i class="ph-fill ph-push-pin"></i><span><b>${nom(f.de, f.de === E.yo.id ? 'Tú' : primerNombre(f.de))}:</b> ${esc(plano(txt, 140))}</span></button>
         ${puedoFijar(k) ? `<button class="bt-i chico" data-a="desfijar" title="Quitar de arriba" aria-label="Quitar de arriba"><i class="ph-bold ph-x"></i></button>` : ''}</div>`;
 }
 
@@ -440,7 +451,9 @@ function htmlMensaje(m, i, ctx) {
     const junto = !raya && antes && antes.de === m.de && m.ts - antes.ts < 5 * 60000 && mismoDia(antes.ts, m.ts) && !m.resp;
     const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts) && !sig.resp && ctx.raya !== sig.id);
     const cl = `${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : lider(m.de) ? (mio ? ' lider-yo' : ' lider') : ''}${junto ? '' : ' sig'}${ultimoDelBloque ? ' fin' : ''}${m.borrado ? ' borrado' : ''}${m.pend ? ' pend' : ''}${(m.menciona || []).includes(E.yo.id) && !mio ? ' me-mencionan' : ''}${E.sel === m.id ? ' sel' : ''}`;
-    const cita = m.resp ? `<button class="cita${m.resp.de === SUPER ? ' jefe' : lider(m.resp.de) ? ' lider' : ''}" data-ir-m="${esc(m.resp.id)}" title="Ir al mensaje"><b>${esc(m.resp.de === E.yo.id ? 'Tú' : nombre(m.resp.de))}</b><span>${esc(plano(m.resp.texto, 140)) || '<i>Mensaje borrado</i>'}</span></button>` : '';
+    // La cita se lee del mensaje original si está cargado (así refleja si lo corrigieron o borraron); la copia guardada es solo para los muy viejos
+    const orig = m.resp && msgPorId(m.resp.id), citaTxt = orig ? (orig.borrado ? '' : orig.texto) : m.resp?.texto;
+    const cita = m.resp ? `<button class="cita${m.resp.de === SUPER ? ' jefe' : lider(m.resp.de) ? ' lider' : ''}" data-ir-m="${esc(m.resp.id)}" title="Ir al mensaje"><b>${esc(m.resp.de === E.yo.id ? 'Tú' : nombre(m.resp.de))}</b><span>${esc(plano(citaTxt, 140)) || '<i>Mensaje borrado</i>'}</span></button>` : '';
     const cuerpo = m.borrado ? `<p class="ct-borrado"><i class="ph-bold ph-prohibit"></i> Mensaje borrado</p>` : `<div class="fmt">${conMenciones(formatear(m.texto), m)}</div>`;
     let estado = '';
     if (mio) {
@@ -471,12 +484,13 @@ function pintarMensajes(llegan) {
     const raya = E.desde ? E.msgs.find(m => m.ts > E.desde && m.de !== E.yo.id)?.id : null;
     const otro = esPrivada(k) && !ver ? otroDe(k, E.yo.id) : null, vistoHasta = E.v2 && otro ? (E.salas[k]?.vistos?.[otro] || 0) : null;
     const ctx = { ver, grupo, k, raya, vistoHasta };
-    let h = '<div class="primero"></div>', dia = null;
+    let h = `<div class="primero"></div>${E.msgs.length >= E.cuantos ? '<button class="ct-mas" data-a="anteriores"><i class="ph-bold ph-clock-counter-clockwise"></i>Ver mensajes anteriores</button>' : ''}`, dia = null;
     E.msgs.forEach((m, i) => { if (!dia || !mismoDia(dia, m.ts)) { h += `<div class="ct-dia">${esc(diaTxt(m.ts))}</div>`; dia = m.ts; } h += htmlMensaje(m, i, ctx); });
     const yaEstaba = !E.primeraVez, arriba = M.scrollTop;
     M.innerHTML = h;
     if (llegan) { const u = M.lastElementChild; if (u?.classList.contains('ct-m') && animar()) u.classList.add('llega'); }
-    if (E.primeraVez && raya) { const r = $('#raya', M); M.scrollTop = Math.max(0, r.offsetTop - 60); botonAbajo(M.scrollHeight - M.scrollTop - M.clientHeight > 120); }
+    if (E.guardaAbajo) { M.scrollTop = M.scrollHeight - E.guardaAbajo; E.guardaAbajo = 0; } // al ver los anteriores no brinca
+    else if (E.primeraVez && raya) { const r = $('#raya', M); M.scrollTop = Math.max(0, r.offsetTop - 60); botonAbajo(M.scrollHeight - M.scrollTop - M.clientHeight > 120); }
     else if (abajo) M.scrollTop = M.scrollHeight;
     else if (yaEstaba) { M.scrollTop = arriba; if (llegan && E.msgs[E.msgs.length - 1]?.de !== E.yo.id) { E.abajoN++; botonAbajo(true); } }
     const u = E.msgs[E.msgs.length - 1]; if (llegan && u?.de === E.yo.id) M.scrollTop = M.scrollHeight; // lo que yo mando siempre se ve
@@ -492,6 +506,7 @@ function irAMensaje(id) {
 function clicMensajes(e) {
     const ir_ = e.target.closest('[data-ir-m]'); if (ir_) { e.preventDefault(); return irAMensaje(ir_.dataset.irM); }
     const r = e.target.closest('[data-reac]'); if (r) { const f = r.closest('.ct-m'); return ponerReaccion(f.dataset.m, r.dataset.reac); }
+    if (e.target.closest('[data-a="anteriores"]')) return verAnteriores();
     const a = e.target.closest('.acc [data-a]'); if (a) { e.stopPropagation(); const f = a.closest('.ct-m'); return accion(a.dataset.a, f.dataset.m, a); }
     // En el teléfono no hay "pasar el mouse": tocar el mensaje muestra sus botones
     const f = e.target.closest('.ct-m'); if (f && !e.target.closest('a') && !matchMedia('(hover: hover)').matches) {

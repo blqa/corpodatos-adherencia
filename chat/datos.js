@@ -36,7 +36,7 @@ export async function crearFirebase() {
 
     /** Las reglas nuevas (v2) dejan leer chat_config; las de antes no. Sin ellas el chat sigue igual que antes, sin respuestas, reacciones ni lo demás */
     let v2 = null;
-    const conV2 = async () => { if (v2 !== null) return v2; try { await getDoc(doc(db, 'chat_config', 'version')); v2 = true; } catch (e) { v2 = e?.code === 'permission-denied' ? false : null; } return !!v2; };
+    const conV2 = async () => { if (v2) return true; try { await getDoc(doc(db, 'chat_config', 'version')); v2 = true; } catch (e) { v2 = e?.code === 'permission-denied' ? false : null; } return !!v2; };
     const campos = (sala) => sala === 'general' ? ['tipo', 'ultimo', 'actualizado'] : ['tipo', 'miembros', 'ultimo', 'actualizado'];
     return {
         demo: false,
@@ -89,8 +89,9 @@ export async function crearFirebase() {
             }
             return () => { cerrado = true; fuera.forEach(f => f()); };
         },
-        oirMensajes(sala, cb, mal) {
-            return onSnapshot(query(collection(db, 'chat_salas', sala, 'mensajes'), orderBy('ts', 'desc'), limit(150)),
+        /** Los últimos "cuantos" mensajes (de más, se piden con "Ver mensajes anteriores"): así abrir una conversación gasta poco de Firebase */
+        oirMensajes(sala, cb, mal, cuantos = 80) {
+            return onSnapshot(query(collection(db, 'chat_salas', sala, 'mensajes'), orderBy('ts', 'desc'), limit(cuantos)),
                 (s) => { const L = []; s.forEach(d => L.push({ id: d.id, ...d.data(EST), pend: d.metadata.hasPendingWrites })); cb(L.map(m => ({ ...m, ts: ms(m.ts) ?? Date.now(), editado: ms(m.editado) })).reverse()); }, mal);
         },
         /** El mensaje y el "último mensaje" de la conversación van juntos. La conversación se escribe completa (igual si ya existe):
@@ -100,12 +101,12 @@ export async function crearFirebase() {
             if (v2) return this._enviarV2(sala, texto, extra, msg);
             const ultimo = () => ({ de: yo.id, texto: texto.slice(0, 160), ts: serverTimestamp() });
             const sala_ = () => sala === 'general' ? { tipo: 'general', ultimo: ultimo(), actualizado: serverTimestamp() } : { tipo: 'privado', miembros: sala.split('__').slice(1), ultimo: ultimo(), actualizado: serverTimestamp() };
-            return reintentar(() => { const b = writeBatch(db); b.set(msg, { de: yo.id, texto, ts: serverTimestamp() }); b.set(doc(db, 'chat_salas', sala), sala_()); return b.commit(); }, 2)
+            return reintentar(() => { const b = writeBatch(db); b.set(msg, { de: yo.id, texto, ts: serverTimestamp() }); b.set(doc(db, 'chat_salas', sala), sala_(), { mergeFields: campos(sala) }); return b.commit(); }, 2)
                 // A veces Firebase rechaza los dos juntos y sí deja uno por uno (pasó en las pruebas justo después de reiniciar un PIN)
                 .catch(async (e) => {
                     if (e?.code !== 'permission-denied') throw e;
                     await reintentar(() => setDoc(doc(collection(db, 'chat_salas', sala, 'mensajes'), msg.id + 'b'), { de: yo.id, texto, ts: serverTimestamp() }), 3);
-                    await reintentar(() => setDoc(doc(db, 'chat_salas', sala), sala_()), 3).catch(x => console.warn('chat: el mensaje salió pero no se actualizó la lista', x));
+                    await reintentar(() => setDoc(doc(db, 'chat_salas', sala), sala_(), { mergeFields: campos(sala) }), 3).catch(x => console.warn('chat: el mensaje salió pero no se actualizó la lista', x));
                 });
         },
         /** Con las reglas nuevas: respuesta a un mensaje y menciones. La sala se escribe solo en sus campos, para no borrar el mensaje fijado ni los vistos */

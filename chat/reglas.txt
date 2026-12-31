@@ -12,15 +12,19 @@ function chatEsLider() { return chatCorreo() == 'alejandra@omt.godsplan.site'; }
 function chatManda() { return chatEsSuper() || chatEsLider(); }
 // Asesor: <id>.<n>@chat.omt.godsplan.site. <n> sube cada vez que el supervisor le reinicia el PIN: la cuenta anterior ya no sirve.
 function chatEsAsesor() { return chatCorreo().matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$'); }
-function chatYo() { return chatEsSuper() ? '17620' : chatEsLider() ? '17884' : (chatEsAsesor() ? chatCorreo().split('@')[0].split('[.]')[0].upper() : ''); }
+function chatYo() {
+  let c = chatCorreo();
+  return c == '17620@omt.godsplan.site' ? '17620' : c == 'alejandra@omt.godsplan.site' ? '17884'
+    : (c.matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$') ? c.split('@')[0].split('[.]')[0].upper() : '');
+}
 function chatVersion() { return int(chatCorreo().split('@')[0].split('[.]')[1]); }
-function chatCuentaVigente() {
-  return exists(/databases/$(database)/documents/chat_cuentas/$(chatYo()))
-    ? get(/databases/$(database)/documents/chat_cuentas/$(chatYo())).data.get('v', 0) == chatVersion()
-    : chatVersion() == 0;
+function chatCuentaVigente(yo) {
+  let cuenta = /databases/$(database)/documents/chat_cuentas/$(yo);
+  return exists(cuenta) ? get(cuenta).data.get('v', 0) == chatVersion() : chatVersion() == 0;
 }
 function chatEsDelEquipo() {
-  return chatManda() || (chatYo() != '' && exists(/databases/$(database)/documents/operadores/$(chatYo())) && chatCuentaVigente());
+  let yo = chatYo();
+  return chatManda() || (yo != '' && exists(/databases/$(database)/documents/operadores/$(yo)) && chatCuentaVigente(yo));
 }
 function chatExiste(id) {
   return id == '17620' || exists(/databases/$(database)/documents/operadores/$(id));
@@ -52,10 +56,15 @@ match /chat_lecturas/{id} {
 }
 
 // Conversaciones: "general" (toda la plantilla) y privadas "p__ID1__ID2" (los dos IDs en orden)
+// Chat 2: cada conversación puede tener un mensaje "fijado" arriba y, en las privadas, "vistos" (hasta dónde vio cada quien)
 match /chat_salas/{sala} {
   function privada() { return sala.matches('^p__[A-Z0-9]+__[A-Z0-9]+$'); }
   function ids() { return sala.split('__'); }
   function entreAsesores() { return privada() && !('17620' in ids()); }
+  function nueva() { return request.resource.data; }
+  function antes() { return resource.data; }
+  function cambia() { return nueva().diff(antes()).affectedKeys(); }
+  function msgDe(id) { return get(/databases/$(database)/documents/chat_salas/$(sala)/mensajes/$(id)).data; }
   allow read: if chatEsDelEquipo() && (chatEsSuper() || sala == 'general' || (chatEsLider() && entreAsesores()) || resource.data.tipo == 'general' || chatYo() in resource.data.miembros);
   allow create: if chatEsDelEquipo()
     && request.resource.data.keys().hasOnly(['tipo', 'miembros', 'ultimo', 'actualizado'])
@@ -64,25 +73,68 @@ match /chat_salas/{sala} {
             && ids()[1] < ids()[2] && (ids()[1] == chatYo() || ids()[2] == chatYo())
             && request.resource.data.miembros == [ids()[1], ids()[2]]
             && chatExiste(ids()[1]) && chatExiste(ids()[2])));
-  allow update: if chatEsDelEquipo()
-    && (resource.data.tipo == 'general' || chatYo() in resource.data.miembros)
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimo', 'actualizado'])
-    && request.resource.data.ultimo.de == chatYo();
+  // Qué puede cambiar cada quien en la conversación (yo = su ID, calculado una sola vez para que Firebase no se pase de su límite de cálculo)
+  function puedoCambiarSala(yo) {
+    let c = cambia();
+    return (antes().tipo == 'general' || yo in antes().miembros) && (
+      // Mensaje nuevo (o corrigió el último): solo cambia "ultimo". Una página que no se ha recargado reescribe la sala y quita lo fijado: se le deja, sin cambiarlo
+      (c.hasAny(['ultimo']) && c.hasOnly(['ultimo', 'actualizado', 'fijado', 'vistos'])
+        && nueva().ultimo.de == yo
+        && (!('fijado' in nueva()) || nueva().fijado == antes().get('fijado', null))
+        && (!('vistos' in nueva()) || nueva().vistos == antes().get('vistos', null)))
+      // "Visto": solo en las privadas y solo su propia marca, con una hora que no sea del futuro
+      || (c.hasOnly(['vistos']) && privada()
+        && nueva().vistos.diff(antes().get('vistos', {})).affectedKeys().hasOnly([yo])
+        && nueva().vistos[yo] is int && nueva().vistos[yo] <= request.time.toMillis() + 120000)
+      // Fijar o quitar un mensaje: en las privadas cualquiera de los dos; en toda la plantilla solo el supervisor o el team leader.
+      // Lo fijado tiene que ser un mensaje de esta conversación y de quien dice.
+      || (c.hasOnly(['fijado']) && (privada() || yo == '17620' || yo == '17884')
+        && (!('fijado' in nueva()) || (nueva().fijado.keys().hasOnly(['id', 'de', 'texto', 'por'])
+          && nueva().fijado.por == yo && nueva().fijado.texto is string && nueva().fijado.texto.size() <= 200
+          && nueva().fijado.id is string && msgDe(nueva().fijado.id).de == nueva().fijado.de)))
+    );
+  }
+  allow update: if chatEsDelEquipo() && puedoCambiarSala(chatYo());
   allow delete: if chatEsSuper();
 
   match /mensajes/{m} {
     function puedoVer() { return chatEsSuper() || sala == 'general' || (chatEsLider() && entreAsesores()) || (privada() && chatYo() in ids()); }
     function puedoEscribir() { return sala == 'general' || (privada() && chatYo() in ids()); }
+    function nuevo() { return request.resource.data; }
+    function cambia() { return request.resource.data.diff(resource.data).affectedKeys(); }
     allow read: if chatEsDelEquipo() && puedoVer();
+    // Mensaje nuevo. Puede responder a otro de esta misma conversación (resp) y mencionar a gente (menciona)
     allow create: if chatEsDelEquipo() && puedoEscribir()
-      && request.resource.data.keys().hasOnly(['de', 'texto', 'ts'])
-      && request.resource.data.de == chatYo()
-      && request.resource.data.texto is string
-      && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 4000
-      && request.resource.data.ts == request.time;
+      && nuevo().keys().hasOnly(['de', 'texto', 'ts', 'resp', 'menciona'])
+      && nuevo().de == chatYo()
+      && nuevo().texto is string
+      && nuevo().texto.size() > 0 && nuevo().texto.size() <= 4000
+      && nuevo().ts == request.time
+      && (!('resp' in nuevo()) || (nuevo().resp.keys().hasOnly(['id', 'de', 'texto'])
+          && nuevo().resp.id is string && nuevo().resp.texto is string && nuevo().resp.texto.size() <= 140
+          && get(/databases/$(database)/documents/chat_salas/$(sala)/mensajes/$(nuevo().resp.id)).data.de == nuevo().resp.de))
+      && (!('menciona' in nuevo()) || (nuevo().menciona is list && nuevo().menciona.size() <= 20));
+    function puedoCambiarMensaje(yo) {
+      let c = cambia();
+      return (sala == 'general' || (privada() && yo in ids())) && (
+        // Reaccionar: cada quien pone o quita solo la suya, de estas seis
+        (c.hasOnly(['reac'])
+          && nuevo().reac.diff(resource.data.get('reac', {})).affectedKeys().hasOnly([yo])
+          && (!(yo in nuevo().reac) || nuevo().reac[yo] in ['👍', '❤️', '😂', '😮', '🙏', '✅']))
+        // Corregir o borrar su propio mensaje (queda "Mensaje borrado"; ya no se puede cambiar)
+        || (resource.data.de == yo && resource.data.get('borrado', false) == false
+          && c.hasOnly(['texto', 'editado', 'borrado']) && nuevo().editado == request.time
+          && nuevo().texto is string && nuevo().texto.size() <= 4000
+          && ((nuevo().get('borrado', false) == false && nuevo().texto.size() > 0) || (nuevo().borrado == true && nuevo().texto == '')))
+      );
+    }
+    allow update: if chatEsDelEquipo() && puedoCambiarMensaje(chatYo());
     allow delete: if chatEsSuper() || (chatEsLider() && puedoVer() && resource.data.de != '17620');
   }
 }
+
+// Chat 2: si esta línea existe, el chat sabe que ya puede usar respuestas, reacciones y lo demás
+match /chat_config/{d} { allow read: if chatEsDelEquipo(); allow write: if false; }
 
 // Avisos (difusiones) del supervisor y del team leader, cada uno con su ID: para "TODOS" o para IDs en "para". Cada quien marca solo su propia lectura.
 match /chat_difusiones/{d} {
