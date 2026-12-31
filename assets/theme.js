@@ -33,16 +33,20 @@
 
     // Panel de supervisor en computadora: el botón junto al título (o Ctrl+B) deja el menú en puros iconos o lo abre con sus nombres. Se recuerda.
     if (/\/(super|operaciones)\//.test(location.pathname)) {
-        try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('menu-chico'); } catch (e) {}
+        // En una ventana muy angosta empieza oculto, porque abierto taparía la tabla; ahí no cambia lo que tenías guardado
+        var angosta = window.matchMedia('(max-width: 959px)');
+        var acomodar = function () { var o = angosta.matches; try { o = o || localStorage.getItem('menuSuper') === '0'; } catch (e) {} root.classList.toggle('menu-chico', o); };
+        acomodar();
         var rotular = function () {
             var oculto = root.classList.contains('menu-chico');
             document.querySelectorAll('.btn-menu').forEach(function (b) { b.title = (oculto ? 'Mostrar' : 'Ocultar') + ' el menú (Ctrl+B)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!oculto)); });
         };
         window.alternarMenu = function () {
             var oculto = root.classList.toggle('menu-chico');
-            try { localStorage.setItem('menuSuper', oculto ? '0' : '1'); } catch (e) {}
+            if (!angosta.matches) try { localStorage.setItem('menuSuper', oculto ? '0' : '1'); } catch (e) {}
             rotular(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
         };
+        if (angosta.addEventListener) angosta.addEventListener('change', function () { acomodar(); rotular(); });
         document.addEventListener('DOMContentLoaded', rotular);
         document.addEventListener('keydown', function (e) { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); window.alternarMenu(); } });
     }
