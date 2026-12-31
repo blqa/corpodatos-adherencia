@@ -1,10 +1,11 @@
 // =====================================================================
-// Editor del supervisor: registros de pausas y sesión del día.
+// Editor del panel (supervisor y team leader): registros de pausas y sesión del día. Todo queda firmado con quien lo cambió.
 // Lo usan super/dash.html y super/logs.html.
 // Al editar/borrar/agregar una pausa de HOY también se ajustan los
 // tiempos acumulados del asesor (lo que se ve en el monitor).
 // =====================================================================
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { firmaDe, SUPERVISOR_ID } from "./cuentas.js?v=20261231t";
 
 const TIPOS = {
     bath:    { label: 'Baño',    key: 'bath' },
@@ -28,7 +29,14 @@ const msDe = (f) => f?.toDate ? f.toDate().getTime() : (f instanceof Date ? f.ge
 // ¿Este registro cuenta para los totales del día? (pausa real, no marcador)
 const aporte = (r) => (ALIAS[r.estado] && !r.pausa_sigue) ? { key: ALIAS[r.estado], seg: r.duracion_segundos || 0, ms: r.fin || msDe(r.fecha) } : null;
 
-export function instalarEditor({ db, toast, operadores, alGuardar }) {
+export function instalarEditor({ db, toast, operadores, alGuardar, quien = () => null }) {
+    const firma = () => firmaDe(quien());
+    /** El team leader deja una copia firmada de lo que borra: van juntas o no se borra (las reglas lo piden) */
+    async function borrarRegistro(r) {
+        const c = quien(), ref = doc(db, 'registros_tiempos', r.id); if (!c || c.id === SUPERVISOR_ID) return deleteDoc(ref);
+        const s = await getDoc(ref); if (!s.exists()) return; const b = writeBatch(db);
+        b.set(doc(db, 'registros_borrados', r.id), { ...s.data(), borrado_por_id: c.id, borrado_por_nombre: c.nombre, borrado_por_puesto: c.puesto, borrado_en: serverTimestamp() }); b.delete(ref); return b.commit();
+    }
     // ---------- Modal ----------
     const wrap = document.createElement('div');
     wrap.innerHTML = `
@@ -128,17 +136,17 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
             borrar: nuevo ? null : () => ocupado($('ed-borrar'), async () => {
                 if (!confirm('¿Borrar este registro? No se puede deshacer.')) return;
                 try {
-                    await deleteDoc(doc(db, 'registros_tiempos', r.id));
+                    await borrarRegistro(r);
                     await aplicarDiferencia(r.asesor_id, aporte(r), null);
                     toast('Registro borrado.'); cerrar(); alGuardar && alGuardar();
-                } catch (e) { console.error(e); toast('No se pudo borrar (¿iniciaste sesión de supervisor?).', 'error'); }
+                } catch (e) { console.error(e); toast('No se pudo borrar (¿sigue abierta tu sesión?).', 'error'); }
             }),
             guardar: () => ocupado($('ed-guardar'), async () => {
                 const finNuevo = new Date($('ed-fin').value).getTime();
                 if (!finNuevo) { toast('Revisa la fecha y hora.', 'error'); return; }
                 try {
                     if (esLogin) {
-                        const cambios = { inicio: finNuevo, fin: finNuevo, duracion_segundos: 0, fecha: new Date(finNuevo), editado_por_supervisor: true, editado_en: Date.now() };
+                        const cambios = { inicio: finNuevo, fin: finNuevo, duracion_segundos: 0, fecha: new Date(finNuevo), editado_por_supervisor: true, editado_en: Date.now(), ...firma() };
                         await updateDoc(doc(db, 'registros_tiempos', r.id), cambios);
                         toast('Hora de conexión actualizada.');
                     } else if (nuevo) {
@@ -148,7 +156,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
                         const op = operadores()[id] || {};
                         const data = { asesor_id: id, asesor_nombre: op.nombre || '', estado: tipoNuevo, duracion_segundos: seg,
                             tipo_evento: 'FIN_BREAK', inicio: finNuevo - seg * 1000, fin: finNuevo, fecha: new Date(finNuevo),
-                            agregado_por_supervisor: true };
+                            agregado_por_supervisor: true, ...firma() };
                         await addDoc(collection(db, 'registros_tiempos'), data);
                         await aplicarDiferencia(id, null, aporte(data));
                         toast('Pausa agregada.');
@@ -156,13 +164,13 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
                         const seg = parseMMSS($('ed-dur').value);
                         const tipoNuevo = $('ed-tipo').disabled ? r.estado : $('ed-tipo').value;
                         const cambios = { estado: tipoNuevo, duracion_segundos: seg, fin: finNuevo, inicio: finNuevo - seg * 1000,
-                            fecha: new Date(finNuevo), editado_por_supervisor: true, editado_en: Date.now() };
+                            fecha: new Date(finNuevo), editado_por_supervisor: true, editado_en: Date.now(), ...firma() };
                         await updateDoc(doc(db, 'registros_tiempos', r.id), cambios);
                         await aplicarDiferencia(r.asesor_id, aporte(r), aporte({ ...r, ...cambios }));
                         toast('Registro actualizado.');
                     }
                     cerrar(); alGuardar && alGuardar();
-                } catch (e) { console.error(e); toast('No se pudo guardar (¿iniciaste sesión de supervisor?).', 'error'); }
+                } catch (e) { console.error(e); toast('No se pudo guardar (¿sigue abierta tu sesión?).', 'error'); }
             })
         });
         abrir();
@@ -213,7 +221,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
                         tiemposAcumulados: acumulados, fecha: esFechaDeHoy(ses.fecha) ? ses.fecha : fechaHoyNormal() }, { merge: true });
                     await addDoc(collection(db, 'registros_tiempos'), { asesor_id: ag.id, asesor_nombre: ag.nombre || '', tipo_evento: 'FIN_BREAK',
                         estado: activo, duracion_segundos: seg, inicio: ses.tiempoInicioEstado || ahora, fin: ahora, fecha: new Date(ahora),
-                        cerrado_por_supervisor: true,
+                        cerrado_por_supervisor: true, ...firma(),
                         ...(ses.desconectadoEn ? { tras_desconexion: ses.motivoDesconexion || 'manual', seg_fuera_touchpoint: Math.floor((ahora - ses.desconectadoEn) / 1000) } : {}) });
                     toast(`Pausa terminada (${mmss(seg)}).`); cerrar(); alGuardar && alGuardar();
                 } catch (e) { console.error(e); toast('No se pudo terminar la pausa.', 'error'); }
@@ -226,7 +234,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar }) {
                     tiemposAcumulados: { bath: parseMMSS($('es-bath').value), food: parseMMSS($('es-food').value), quality: parseMMSS($('es-quality').value) },
                     estadoActivo: estado,
                     tiempoInicioEstado: estado ? hoyA($('es-inicio').value || hhmm(Date.now())) : (ses.tiempoInicioEstado || Date.now()),
-                    editado_por_supervisor: Date.now()
+                    editado_por_supervisor: Date.now(), ...firma()
                 };
                 if (!estado || ($('es-fuera') && $('es-fuera').checked)) { datos.desconectadoEn = null; datos.motivoDesconexion = null; }
                 try { await setDoc(ref, datos, { merge: true }); toast('Día actualizado.'); cerrar(); alGuardar && alGuardar(); }

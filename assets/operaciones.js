@@ -1,5 +1,5 @@
 // =====================================================================
-// OPERACIONES: el OMT Control (Excel) para verlo desde cualquier lado. Solo entra el supervisor.
+// OPERACIONES: el OMT Control (Excel) para verlo desde cualquier lado. Entran el supervisor y el team leader (assets/cuentas.js); solo la cuenta del supervisor sube datos.
 // El Excel sube cada hoja a Firestore (macro modPagina) al terminar la RUTINA DIARIA; aquí solo se lee.
 //   operaciones/indice            { mes, meses, hecho }
 //   operaciones/2026-12           { j: {mes, nombre, hecho, inicio, hojas} }
@@ -8,7 +8,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getFirestore, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { esc, esCel, hoja, mq, quieto, vibrar } from "./cel.js?v=20261226a";
+import { esc, esCel, hoja, mq, quieto, vibrar } from "./cel.js?v=20261231t";
+import { entrarPanel, SUPERVISOR_ID } from "./cuentas.js?v=20261231t";
 
 const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
 const db = getFirestore(app), auth = getAuth(app);
@@ -30,11 +31,11 @@ const AJUSTES = {
 };
 const ICONOS = { Inicio: 'ph-house', Equipo: 'ph-users', 'Cortes y horas': 'ph-scissors', 'Desempeño': 'ph-ranking', Indicadores: 'ph-chart-line-up', SVA: 'ph-tag', Sistema: 'ph-gear-six' };
 
-let indice = null, mes = null, M = null, actual = '', guardadas = new Map(), turno = 0, arrancado = false;
+let QUIEN = null, indice = null, mes = null, M = null, actual = '', guardadas = new Map(), turno = 0, arrancado = false;
 
 // ---------- Entrada ----------
 onAuthStateChanged(auth, (u) => {
-    if (!u || u.email !== SUPERVISOR) { location.replace('../index.html'); return; }
+    const c = entrarPanel(u); if (!c) return; QUIEN = c;
     document.body.classList.remove('auth-pending');
     if (arrancado) return; arrancado = true;
     // Cuando el Excel sube algo nuevo, la página se actualiza sola
@@ -281,7 +282,9 @@ const REGLA = `    match /operaciones/{documento} {
 function aviso(que) {
     document.documentElement.classList.remove('op-h'); delete document.documentElement.dataset.e; $('op-tabs').hidden = $('op-elige').hidden = true;
     const boton = '<button type="button" class="btn btn-primary btn-lg" data-otra><i class="ph-bold ph-arrow-clockwise"></i>Revisar otra vez</button>';
-    pag.innerHTML = `<div class="op-aviso">${que === 'regla' ? `<h2>Falta un permiso en Firebase</h2>
+    const jefe = QUIEN?.id === SUPERVISOR_ID;
+    pag.innerHTML = `<div class="op-aviso">${!jefe && que !== 'red' ? (que === 'regla' ? `<h2>Todavía no se abre</h2><p>Falta publicar tu permiso en Firebase. Avísale a Luis.</p>${boton}` : `<h2>Todavía no hay nada aquí</h2><p>Aparece cuando Luis sube el OMT Control desde Excel.</p>${boton}`)
+        : que === 'regla' ? `<h2>Falta un permiso en Firebase</h2>
             <p>Esta página guarda datos de tu campaña, así que Firebase no la abre hasta que tú lo digas. Se hace una sola vez:</p>
             <ol><li><a href="https://console.firebase.google.com/project/tratocom-d38e7/firestore/rules" target="_blank" rel="noopener">Abre las reglas de Firestore</a>.</li>
             <li>Busca la línea <code>match /databases/{database}/documents {</code> y pega esto justo debajo, sin borrar nada:<pre>${esc(REGLA.replace(/^ {4}/gm, ''))}</pre><button type="button" class="pn-bt" data-copia><i class="ph-bold ph-copy"></i>Copiar</button></li>

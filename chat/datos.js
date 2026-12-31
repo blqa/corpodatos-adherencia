@@ -4,7 +4,8 @@
 //   - crearDemo(): una plantilla inventada en memoria, para ver el diseño sin tocar Firebase (?demo=1)
 // Las dos tienen las mismas funciones; chat.js no sabe cuál está usando.
 // =====================================================================
-export const SUPER = '17620', SUPER_CORREO = '17620@omt.godsplan.site', SUPER_NOMBRE = 'Luis Ortiz';
+import { cuentaDe, cuentaDeId, PUESTOS } from '../assets/cuentas.js?v=20261231t';
+export const SUPER = '17620', SUPER_CORREO = cuentaDeId(SUPER).correo, SUPER_NOMBRE = cuentaDeId(SUPER).nombre;
 export const DOMINIO = 'chat.omt.godsplan.site';
 export const salaPrivada = (a, b) => 'p__' + [a, b].sort().join('__');
 export const otroDe = (sala, yo) => sala.split('__').slice(1).find(x => x !== yo) || null;
@@ -26,15 +27,17 @@ export async function crearFirebase() {
     let yo = null;
     // Asesor: <id>.<v>@chat.omt.godsplan.site; v sube cuando el supervisor le reinicia el PIN (la cuenta anterior deja de servir)
     const reintentar = async (f, n = 5) => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (e?.code !== 'permission-denied' || i >= n - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); await auth.currentUser?.getIdToken(true).catch(() => {}); } } };
-    const leer = (u) => { const c = String(u?.email || '').toLowerCase(); if (c === SUPER_CORREO) return { id: SUPER, v: 0 }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
+    const leer = (u) => { const c = String(u?.email || '').toLowerCase(); const p = cuentaDe(c); if (p?.panel) return { id: p.id, v: 0, manda: true }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
     const correoDe = (id, v) => id === SUPER ? SUPER_CORREO : `${String(id).toLowerCase()}.${v || 0}@${DOMINIO}`;
     const clave = (id, pin) => id === SUPER ? pin : `omt-${pin}-chat`; // Firebase pide 6 letras como mínimo; el PIN puede ser de 4
     const lista = (snap) => { const L = []; snap.forEach(d => L.push({ id: d.id, ...d.data(EST) })); return L; };
 
     return {
         demo: false,
-        /** cb(usuario o null). usuario = { id, esSuper }. Una cuenta que no es del chat cuenta como "nadie" */
-        alCambiarSesion(cb) { A.onAuthStateChanged(auth, (u) => { const x = u && leer(u); yo = x ? { id: x.id, v: x.v, esSuper: x.id === SUPER } : null; cb(yo, u); }); },
+        /** ID → puesto de quienes no son solo asesores */
+        puestos: PUESTOS,
+        /** cb(usuario o null). usuario = { id, esSuper }. esSuper: entró con cuenta del panel (supervisor o team leader) y maneja el chat. Una cuenta que no es del chat cuenta como "nadie" */
+        alCambiarSesion(cb) { A.onAuthStateChanged(auth, (u) => { const x = u && leer(u); yo = x ? { id: x.id, v: x.v, esSuper: !!x.manda } : null; cb(yo, u); }); },
         async existeId(id) { if (id === SUPER) return true; try { return (await getDoc(doc(db, 'operadores', id))).exists(); } catch (e) { return false; } },
         /** { v, creada }: v es la cuenta vigente; creada, si ya puso su PIN. 'sinReglas' si Firebase todavía no tiene las reglas */
         async cuenta(id) { if (id === SUPER) return { v: 0, creada: true }; try { const d = await getDoc(doc(db, 'chat_cuentas', id)); return d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : { v: 0, creada: false }; } catch (e) { return e?.code === 'permission-denied' ? 'sinReglas' : null; } },
@@ -63,15 +66,20 @@ export async function crearFirebase() {
         oirCuenta: (id, cb, mal) => onSnapshot(doc(db, 'chat_cuentas', id), (d) => cb(d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : null), mal),
         /** Todas las conversaciones que puedo ver: { id: { tipo, miembros, ultimo: { de, texto, ts } } } */
         oirSalas(cb, mal) {
-            const partes = {}, avisar = () => { if (yo.esSuper || (partes.a && partes.b)) cb({ ...partes.a, ...partes.b }); }; // con las dos listas: si no, al cargar todo parecía nuevo
+            const partes = {}, pares = {}, avisar = () => { if (yo.id === SUPER || (partes.a && partes.b)) cb({ ...pares, ...partes.a, ...partes.b }); }; // con las dos listas: si no, al cargar todo parecía nuevo
             const poner = (k) => (s) => { partes[k] = {}; s.forEach(d => { const x = d.data(EST); partes[k][d.id] = { ...x, ultimo: x.ultimo ? { ...x.ultimo, ts: ms(x.ultimo.ts) } : null }; }); avisar(); };
-            const fuera = [];
-            if (yo.esSuper) fuera.push(onSnapshot(query(collection(db, 'chat_salas'), orderBy('actualizado', 'desc'), limit(200)), poner('a'), mal));
+            const fuera = []; let cerrado = false;
+            if (yo.id === SUPER) fuera.push(onSnapshot(query(collection(db, 'chat_salas'), orderBy('actualizado', 'desc'), limit(200)), poner('a'), mal));
             else {
                 fuera.push(onSnapshot(doc(db, 'chat_salas', 'general'), (d) => { partes.a = d.exists() ? { general: (() => { const x = d.data(EST); return { ...x, ultimo: x.ultimo ? { ...x.ultimo, ts: ms(x.ultimo.ts) } : null }; })() } : {}; avisar(); }, mal));
                 fuera.push(onSnapshot(query(collection(db, 'chat_salas'), where('miembros', 'array-contains', yo.id)), poner('b'), mal));
+                // El team leader también ve los chats entre asesores. Los privados del supervisor no: las reglas no los dejan leer, por eso se piden uno por uno y no la lista completa.
+                if (yo.esSuper) this.equipo().then(L => {
+                    if (cerrado) return; const ids = L.map(x => x.id).filter(x => x !== yo.id && x !== SUPER);
+                    ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { const k = salaPrivada(a, b); fuera.push(onSnapshot(doc(db, 'chat_salas', k), (d) => { if (!d.exists()) { if (pares[k]) { delete pares[k]; avisar(); } return; } const x = d.data(EST); pares[k] = { ...x, ultimo: x.ultimo ? { ...x.ultimo, ts: ms(x.ultimo.ts) } : null }; avisar(); }, (e) => console.warn('sala', e))); }));
+                }).catch(e => console.warn('chats del equipo', e));
             }
-            return () => fuera.forEach(f => f());
+            return () => { cerrado = true; fuera.forEach(f => f()); };
         },
         oirMensajes(sala, cb, mal) {
             return onSnapshot(query(collection(db, 'chat_salas', sala, 'mensajes'), orderBy('ts', 'desc'), limit(150)),
@@ -100,7 +108,7 @@ export async function crearFirebase() {
             const f2 = onSnapshot(query(collection(db, 'chat_difusiones'), where('para', 'array-contains', yo.id)), (s) => { partes.m = conv(s); avisar(); }, mal);
             return () => { f1(); f2(); };
         },
-        difundir: (texto, para) => setDoc(doc(collection(db, 'chat_difusiones')), { de: SUPER, texto, para, ts: serverTimestamp(), leidos: {} }),
+        difundir: (texto, para) => setDoc(doc(collection(db, 'chat_difusiones')), { de: yo.id, texto, para, ts: serverTimestamp(), leidos: {} }),
         leerDifusion: (id) => reintentar(() => updateDoc(doc(db, 'chat_difusiones', id), { ['leidos.' + yo.id]: serverTimestamp() }), 3),
         borrarDifusion: (id) => deleteDoc(doc(db, 'chat_difusiones', id)),
         async reiniciarPin(id) { const d = await getDoc(doc(db, 'chat_cuentas', id)); await setDoc(doc(db, 'chat_cuentas', id), { v: (d.exists() ? +d.data().v || 0 : 0) + 1, creada: false }); },
@@ -113,7 +121,7 @@ export async function crearFirebase() {
 // DEMO: nada sale de esta computadora
 // =====================================================================
 export function crearDemo(comoId = SUPER) {
-    const ahora = Date.now(), min = 60000;
+    const ahora = Date.now(), min = 60000, puestos = { [SUPER]: 'Supervisor', '10544': 'Team leader' }, manda = (id) => !!puestos[id];
     const equipo = [['10231', 'Judith'], ['10544', 'Alejandra'], ['11020', 'Gabriela'], ['11307', 'Janet'], ['11872', 'Citlali'], ['12093', 'Sebastián'], ['12410', 'Alfredo'], ['12677', 'Manuel'], ['12901', 'Diego']].map(([id, nombre]) => ({ id, nombre, completo: nombre }));
     const perfiles = { [SUPER]: { figura: '🎧', color: '#1e3a8a' }, '10231': { figura: '🦊', color: '#c2410c' }, '10544': { figura: '🌙', color: '#6d28d9' }, '11020': { figura: '☕', color: '#047857' }, '11872': { figura: '🐱', color: '#be185d' } };
     const salas = {
@@ -130,11 +138,12 @@ export function crearDemo(comoId = SUPER) {
     Object.entries(msgs).forEach(([s, L]) => { M[s] = L.map(([de, texto, hace]) => ({ id: 'm' + n++, de, texto, ts: ahora - hace * min })); salas[s].ultimo = { ...M[s][M[s].length - 1] }; });
     const difusiones = [
         { id: 'd1', de: SUPER, texto: '# Junta trimestral\nEl **jueves 31** a las 14:30 en la sala 2.\n- Traigan sus monitoreos\n- _Puntuales_, por favor', para: ['TODOS'], ts: ahora - 120 * min, leidos: { '10231': ahora - 100 * min, '10544': ahora - 99 * min, '11020': ahora - 80 * min } },
-        { id: 'd2', de: SUPER, texto: 'Recuerden que el **1 de enero** hay guardia. Revisen su horario en su página.', para: ['10231', '11307', '12093'], ts: ahora - 300 * min, leidos: { '10231': ahora - 280 * min } }
+        { id: 'd2', de: SUPER, texto: 'Recuerden que el **1 de enero** hay guardia. Revisen su horario en su página.', para: ['10231', '11307', '12093'], ts: ahora - 300 * min, leidos: { '10231': ahora - 280 * min } },
+        { id: 'd3', de: '10544', texto: 'Hoy yo reviso los tickets de **Neko**. Si traen dudas, me escriben.', para: ['TODOS'], ts: ahora - 45 * min, leidos: { '11020': ahora - 40 * min } }
     ];
     let yo = null, lect = {}, oyentes = { perfiles: [], salas: [], lect: [], dif: [], m: {} };
     const sueltaSalas = () => oyentes.salas.forEach(f => f(visibles()));
-    const visibles = () => Object.fromEntries(Object.entries(salas).filter(([k, s]) => yo.esSuper || k === 'general' || s.miembros?.includes(yo.id)).map(([k, s]) => [k, JSON.parse(JSON.stringify(s))]));
+    const visibles = () => Object.fromEntries(Object.entries(salas).filter(([k, s]) => yo.id === SUPER || k === 'general' || s.miembros?.includes(yo.id) || (yo.esSuper && !s.miembros?.includes(SUPER))).map(([k, s]) => [k, JSON.parse(JSON.stringify(s))]));
     const misDif = () => difusiones.filter(d => yo.esSuper || d.para.includes('TODOS') || d.para.includes(yo.id)).map(d => ({ ...d, leidos: { ...d.leidos } })).sort((a, b) => b.ts - a.ts);
     const poner = (sala, de, texto) => {
         const m = { id: 'm' + n++, de, texto, ts: Date.now() }; (M[sala] = M[sala] || []).push(m);
@@ -146,11 +155,11 @@ export function crearDemo(comoId = SUPER) {
     setTimeout(() => { if (!yo || yo.esSuper) return; difusiones.push({ id: 'd' + n++, de: SUPER, texto: '**Aviso:** hoy hay monitoreo de calidad a partir de las 12.', para: ['TODOS'], ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); }, 25000);
     const cuenta = new Set(['10231', '10544', '11020']);
     return {
-        demo: true,
-        alCambiarSesion(cb) { this._cb = cb; setTimeout(() => { yo = comoId ? { id: comoId, v: 0, esSuper: comoId === SUPER } : null; cb(yo); }, 60); },
+        demo: true, puestos,
+        alCambiarSesion(cb) { this._cb = cb; setTimeout(() => { yo = comoId ? { id: comoId, v: 0, esSuper: manda(comoId) } : null; cb(yo); }, 60); },
         async existeId(id) { return id === SUPER || equipo.some(e => e.id === id); },
         async cuenta(id) { return { v: 0, creada: id === SUPER || cuenta.has(id) }; },
-        async entrar(id, pin) { if (pin.length < 4) { const e = new Error('mal'); e.code = 'auth/invalid-credential'; throw e; } yo = { id, v: 0, esSuper: id === SUPER }; this._cb(yo); },
+        async entrar(id, pin) { if (pin.length < 4) { const e = new Error('mal'); e.code = 'auth/invalid-credential'; throw e; } yo = { id, v: 0, esSuper: manda(id) }; this._cb(yo); },
         async crear(id) { cuenta.add(id); yo = { id, v: 0, esSuper: false }; this._cb(yo); },
         async salir() { yo = null; this._cb(null); },
         async marcarCreada(id) { cuenta.add(id); },
@@ -167,7 +176,7 @@ export function crearDemo(comoId = SUPER) {
         async enviar(sala, texto) { poner(sala, yo.id, texto); },
         async borrarMensaje(sala, id) { M[sala] = M[sala].filter(m => m.id !== id); (oyentes.m[sala] || []).forEach(f => f(M[sala].slice())); },
         oirDifusiones(cb) { oyentes.dif.push(cb); cb(misDif()); return () => {}; },
-        async difundir(texto, para) { difusiones.push({ id: 'd' + n++, de: SUPER, texto, para, ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); },
+        async difundir(texto, para) { difusiones.push({ id: 'd' + n++, de: yo.id, texto, para, ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); },
         async leerDifusion(id) { const d = difusiones.find(x => x.id === id); d.leidos[yo.id] = Date.now(); oyentes.dif.forEach(f => f(misDif())); },
         async borrarDifusion(id) { difusiones.splice(difusiones.findIndex(x => x.id === id), 1); oyentes.dif.forEach(f => f(misDif())); },
         async reiniciarPin(id) { cuenta.delete(id); },

@@ -10,21 +10,21 @@
 
     <link rel="preload" href="assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261226a"></script>
+    <script src="assets/theme.js?v=20261231t"></script>
     <script src="assets/tema-fx.js?v=20261231g" defer></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261226a">
-    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261226a">
+    <link rel="stylesheet" href="assets/ui.css?v=20261231t">
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
-    <link rel="stylesheet" href="assets/cel.css?v=20261226a" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=20261226a">
+    <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="assets/asesor.css?v=20261231t">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
         try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
     </script>
-    <script src="assets/ext-estado.js?v=20261226a"></script>
-    <script src="assets/vendor/fx-libs.js?v=20261226a" defer></script>
-    <script src="assets/fx.js?v=20261231b" defer></script>
+    <script src="assets/ext-estado.js?v=20261231t"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261231t" defer></script>
+    <script src="assets/fx.js?v=20261231t" defer></script>
     <script src="assets/tour.js?v=20261231a" defer></script>
     <script src="assets/chat-burbuja.js?v=20261229n" data-modo="asesor" defer></script>
 </head>
@@ -111,14 +111,14 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261226a";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261226a";
-        import { jornadaDe } from "./assets/jornada.js?v=20261226a";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261231t";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261231t";
+        import { jornadaDe } from "./assets/jornada.js?v=20261231t";
         import { crearPcAsesor } from "./assets/pc-asesor.js?v=20261231a";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261226a";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=20261226a";
-        import { CUENTAS, cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261226a";
-        import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261226a";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261231t";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=20261231t";
+        import { CUENTAS, cuentaDe, marcarSoloTiempos, PUESTOS, usuarioDe } from "./assets/cuentas.js?v=20261231t";
+        import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -140,7 +140,7 @@
             const c = cuentaPuesta();
             passBox.classList.toggle('hidden', !c);
             passBox.classList.toggle('flex', !!c);
-            document.getElementById('pass-txt').textContent = c?.soloTiempos ? 'Contraseña' : 'Contraseña de supervisor';
+            document.getElementById('pass-txt').textContent = c?.puesto ? `Contraseña de ${c.puesto.toLowerCase()}` : 'Contraseña';
             document.getElementById('btn-login').innerHTML = c ? 'Entrar al panel' : 'Entrar';
             document.getElementById('login-error').classList.add('hidden');
         });
@@ -160,13 +160,13 @@
             btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
             try {
                 await signInWithEmailAndPassword(auth, cuenta.correo, pass);
-                marcarSoloTiempos(!!cuenta.soloTiempos);
+                marcarSoloTiempos(!!cuenta.soloTiempos); try { sessionStorage.removeItem('panelQuien'); } catch (e) {}
                 location.replace(cuenta.pagina);
             } catch (e) {
                 const msgs = {
                     'auth/invalid-credential': 'Contraseña incorrecta.',
                     'auth/wrong-password': 'Contraseña incorrecta.',
-                    'auth/user-not-found': 'El usuario de supervisor no existe en Firebase.',
+                    'auth/user-not-found': 'Ese usuario todavía no existe en Firebase.',
                     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
                     'auth/operation-not-allowed': 'Activa "Correo electrónico/contraseña" en Firebase Authentication.',
                     'auth/network-request-failed': 'Sin conexión a internet.'
@@ -211,6 +211,11 @@
                     } else { localStorage.removeItem('asesorDashboard'); falla('No encontramos ese ID. Revísalo con tu supervisor.'); }
                 }, () => falla('Sin conexión. Revisa tu internet y vuelve a intentar.'));
             } catch (error) { falla('Sin conexión. Revisa tu internet y vuelve a intentar.'); }
+        };
+        // El team leader también es asesor: desde su página pasa a su panel. Si no ha puesto su contraseña en esta computadora, se la pide.
+        window.irAlPanel = function () {
+            const c = cuentaDe(auth.currentUser?.email); if (c?.panel && c.id === asesorDatos?.id) { location.href = c.pagina; return; }
+            try { sessionStorage.setItem('pideUsuario', usuarioDe(asesorDatos.id)); } catch (e) {} localStorage.removeItem('asesorDashboard'); location.reload();
         };
         window.cerrarSesion = function () { localStorage.removeItem('asesorDashboard'); location.reload(); };
 
@@ -528,7 +533,7 @@
         const datos = {
             yo: () => asesorDatos, ses: () => sesionFirebase, cfg: () => configGlobal, prefs: () => prefs, equipo: () => equipo, comidas: () => comidas,
             cuenta: miCuenta, jornada: () => jornadaHoy, dia: () => datosDe(diaVisto), hoy: () => regsHoy ? datosDe(diaInicial) : null, pausas: pausasDe, eventos: eventosDelDia, listos: () => (diaVisto === diaInicial ? regsHoy : regsOtro) !== null,
-            conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true), lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos,
+            conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true), lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos, puestos: PUESTOS,
             cargado: () => llego.sesion && llego.rol, irA: irAFecha, irAHoy: () => irAFecha(diaInicial)
         };
         const Pc = crearPcAsesor(datos), Cel = crearCelAsesor(datos);
@@ -549,7 +554,10 @@
                 onSnapshot(doc(db, "operadores", id), (snap) => { if (snap.exists()) { asesorDatos = { id, ...snap.data() }; aplicarPrefsRemotas(asesorDatos.preferencias); pintar(); } });
                 abrirPagina();
             }).catch((e) => { console.warn('operadores', e); verEntrada('Sin conexión. Revisa tu internet y vuelve a intentar.', id); });
-        } else verEntrada();
+        } else {
+            let u = ''; try { u = sessionStorage.getItem('pideUsuario') || ''; sessionStorage.removeItem('pideUsuario'); } catch (e) {}
+            verEntrada('', u); if (u) { const i = document.getElementById('input-id'); i.dispatchEvent(new Event('input')); document.getElementById('input-pass').focus(); }
+        }
     </script>
 <script type="module" async src="assets/rb/omt.js?v=20261231r2"></script><!-- animaciones de React Bits -->
 </body>

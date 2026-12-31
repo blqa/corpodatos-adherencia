@@ -6,12 +6,12 @@
 //   Abajo: tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261226a";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20261226a";
-import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261226a";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261226a";
-import { crearRegla } from "./regla.js?v=20261226a";
-import { esCel, esc, iniciales, mq } from "./cel.js?v=20261226a";
+import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261231t";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20261231t";
+import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261231t";
+import { crearRegla } from "./regla.js?v=20261231t";
+import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
 const corta = (m) => deMin(m).replace(/^0/, '');
@@ -127,7 +127,7 @@ export function crearPcAsesor(d) {
         const f = mas(equipoDia), dia = equipoDia ? 'Mañana' : 'Hoy', { gente, libres } = datosDia(d.equipo(), f, { limites: d.cfg().limites, nombre: (o) => o.nombre }), P = comidasPuestas(gente, d.comidas(), isoDe(f)).puestas, yo = gente.find(g => g.id === d.yo().id), libre = libres.find(l => l.id === d.yo().id);
         pon(nota, yo ? `${dia} trabajas de <b>${corta(yo.ini)} a ${corta(yo.fin)}</b>${P[yo.id] !== undefined ? ` y comes de <b>${corta(P[yo.id])} a ${corta(P[yo.id] + yo.dur)}</b>` : ''}${yo.cubre ? `. Cubres a ${esc(yo.cubre)}` : ''}` : (libre ? `${dia} no trabajas: ${esc(libre.txt.toLowerCase())}` : ''));
         if (!plan.firstElementChild) { plan.innerHTML = '<div class="linea-dia"></div>'; tooltipLinea(plan); }
-        morph(plan.firstElementChild, htmlPlan({ gente, plan: P, yo: d.yo().id, hoy: !equipoDia })); plan.classList.toggle('hidden', !gente.length);
+        morph(plan.firstElementChild, htmlPlan({ gente, plan: P, yo: d.yo().id, hoy: !equipoDia, puestos: d.puestos })); plan.classList.toggle('hidden', !gente.length);
         const grupos = Object.entries(libres.reduce((o, l) => ((o[l.txt] = o[l.txt] || []).push(l.id === d.yo().id ? 'Tú' : l.nombre), o), {}));
         pon(pie, (gente.length ? (Object.keys(P).length ? '' : '<p>Tu supervisor todavía no pone las horas de comida de este día.</p>') : '<p class="pc-nada">Todavía no hay horarios para este día.</p>') + grupos.map(([t, N]) => `<p><span>${esc(t)}</span>${y(N.map(esc))}</p>`).join(''));
     }
@@ -147,7 +147,7 @@ export function crearPcAsesor(d) {
         const h = `<i></i>${esc(x.txt)}`; if (e.__h !== h) { e.__h = h; e.innerHTML = h; } if (e.dataset.n !== x.nivel) e.dataset.n = x.nivel; const verE = x.nivel === 'ok' || toca; if ((e.style.visibility === 'hidden') === verE) e.style.visibility = verE ? '' : 'hidden';
         const q = $('.pc-yo b'), ini = iniciales(nom), f = Mayus(fechaTxt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }));
         if (q.textContent !== nom) q.textContent = nom; if ($('.pc-yo small').textContent !== f) $('.pc-yo small').textContent = f; if ($('.pc-ini').textContent !== ini) $('.pc-ini').textContent = ini;
-        const id = `ID ${d.yo().id}`; if ($('.pc-menu-id').textContent !== id) $('.pc-menu-id').textContent = id;
+        const pu = d.puestos[d.yo().id], id = `ID ${d.yo().id}${pu ? ` · ${pu}` : ''}`, bp = $('[data-a="panel"]'); if (bp.hidden === !!pu) bp.hidden = !pu; if ($('.pc-menu-id').textContent !== id) $('.pc-menu-id').textContent = id;
         const b = $('[data-a="avisos"]'), on = d.avisos.on; if (b.getAttribute('aria-pressed') !== String(on)) { b.setAttribute('aria-pressed', on); b.title = on ? 'Avisos prendidos: te suena 2 minutos antes' : 'Avísame antes de que se acabe mi tiempo'; b.innerHTML = `<i class="${on ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell-slash'}"></i>`; }
         const osc = document.documentElement.classList.contains('dark'), tm = $('[data-a="tema"]'), tt = `<i class="ph-bold ${osc ? 'ph-sun' : 'ph-moon'}"></i>`; if (tm.__h !== tt) { tm.__h = tt; tm.innerHTML = tt; tm.title = (osc ? 'Pasar a tema claro' : 'Pasar a tema oscuro') + '. Clic derecho: elegir el efecto'; }
         // Aviso grande solo cuando de verdad falta algo
@@ -193,9 +193,10 @@ export function crearPcAsesor(d) {
         chat: () => { abrirMenu(false); window.OMTChat?.abrir(); },
         tema: () => { window.toggleTheme(); cabecera(); },
         tour: () => { abrirMenu(false); window.iniciarTour(); },
+        panel: () => window.irAlPanel(),
         salir: () => window.cerrarSesion()
     };
-    function abrirMenu(si) { const p = $('.pc-menu'), b = $('[data-a="menu"]'); p.hidden = !si; b.setAttribute('aria-expanded', si); if (si) p.querySelector('button').focus({ preventScroll: true }); }
+    function abrirMenu(si) { const p = $('.pc-menu'), b = $('[data-a="menu"]'); p.hidden = !si; b.setAttribute('aria-expanded', si); if (si) p.querySelector('button:not([hidden])').focus({ preventScroll: true }); }
     function armar() {
         desde = Date.now(); raiz = document.createElement('div'); raiz.id = 'pc'; raiz.dataset.e = 'neutro';
         raiz.innerHTML = `<section class="pc-campo"><div class="pc-fondo" aria-hidden="true"></div>
@@ -204,7 +205,7 @@ export function crearPcAsesor(d) {
                 <a class="pc-doc" href="documento.html"><i class="ph-bold ph-book-open-text"></i>Documento OMT</a>
                 <button type="button" class="pc-ib fx-tema-btn" data-a="tema" aria-label="Cambiar tema"></button><button type="button" class="pc-ib" data-a="avisos" aria-label="Avisos con sonido"></button>
                 <div class="pc-menu-c"><button type="button" class="pc-ini" data-a="menu" aria-expanded="false" aria-haspopup="true" aria-label="Tu menú" title="Tu menú"></button>
-                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="chat" data-chat-num><i class="ph-bold ph-chats-circle"></i>Chat del equipo</button><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
+                    <div class="pc-menu" hidden><p class="pc-menu-id"></p><button type="button" data-a="panel" hidden><i class="ph-bold ph-broadcast"></i>Ir a mi panel</button><button type="button" data-a="chat" data-chat-num><i class="ph-bold ph-chats-circle"></i>Chat del equipo</button><button type="button" data-a="ajustes"><i class="ph-bold ph-sliders-horizontal"></i>Ajustes</button><button type="button" data-a="tour"><i class="ph-bold ph-question"></i>Ver el tour</button><button type="button" data-a="salir"><i class="ph-bold ph-sign-out"></i>Cerrar sesión</button></div></div></header>
             <div class="pc-arriba pc-ancho"><div class="pc-izq"><div class="pc-reloj pc-grande"></div><div class="pc-debe-caja"></div></div><div class="pc-rels"></div></div>
             <div class="pc-ancho"><div class="pc-regla" role="group"></div></div></section>
             <section class="pc-alerta pc-ancho" hidden></section>

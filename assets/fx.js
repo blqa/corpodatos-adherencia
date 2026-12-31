@@ -100,7 +100,7 @@
 
     // ---------- Página del asesor (lo demás de esta página vive en pc-asesor.js, regla.js y entrada.js) ----------
     function paginaAsesor() {
-        try { sessionStorage.removeItem('superOK'); } catch (e) {}
+        try { sessionStorage.removeItem('superOK'); sessionStorage.removeItem('panelQuien'); } catch (e) {}
         // Si el ID no existe, el formulario tiembla
         var err = $('#login-error'), form = $('#panel-login');
         if (err && form) new MutationObserver(function () {

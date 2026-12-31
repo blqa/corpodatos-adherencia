@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/theme.js?v=20261226a"></script>
+    <script src="assets/theme.js?v=20261231t"></script>
     <script src="assets/tema-fx.js?v=20261231g" defer></script>
     <script>
         // Desde el panel: el estilo del panel. Si no: el color que eligió el asesor.
         window.estiloPanel = function () {
             var r = document.documentElement; if (r.classList.contains('pn-doc')) return; r.classList.add('ag', 'pn', 'pn-doc');
             if (!document.body) document.head.insertAdjacentHTML('beforeend', '<link rel="expect" href="#barra-edicion" blocking="render">'); // al llegar del panel, el menú ya está cuando se pinta la página
-            ['asesor', 'panel'].forEach(function (n) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.href = 'assets/' + n + '.css?v=20261226a'; (document.body || document.documentElement).appendChild(l); });
+            ['asesor', 'panel'].forEach(function (n) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.href = 'assets/' + n + '.css?v=20261231t'; (document.body || document.documentElement).appendChild(l); });
         };
         (function () {
             // Cuenta de solo tiempos (assets/cuentas.js): ni siquiera se alcanza a pintar
@@ -35,10 +35,10 @@
         })();
     </script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="assets/ui.css?v=20261226a">
+    <link rel="stylesheet" href="assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
-    <link rel="stylesheet" href="assets/cel.css?v=20261226a" media="(max-width: 767px)">
-    <script src="assets/fx.js?v=20261231b" defer></script>
+    <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <script src="assets/fx.js?v=20261231t" defer></script>
     <style>
         .sec-link { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 14px; color: var(--text-2); text-align: left; }
         .sec-link:hover { background: var(--surface-3); color: var(--text); }
@@ -170,8 +170,8 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { crearCelDoc } from "./assets/cel-doc.js?v=20261226a";
-        import { cuentaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261226a";
+        import { crearCelDoc } from "./assets/cel-doc.js?v=20261231t";
+        import { cuentaDe, firmaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261231t";
 
         const BASE = {
  "scripts": [
@@ -643,7 +643,6 @@
         let D = copia(BASE);
         const CLAVES = Object.keys(BASE);
         const SECCION_CLAVES = { scripts: ['scripts'], autenticacion: ['autCab', 'aut', 'tipoCab', 'tipo'], aplicativos: ['apps'], directorio: ['dirCab', 'dir', 'regCab', 'reg', 'interCab', 'inter'] };
-        const SUPERVISOR_EMAIL = '17620@omt.godsplan.site';
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -654,7 +653,7 @@
 
         // Volver al panel o a la página del asesor
         if (sessionStorage.getItem('docPanel') === '1') {
-            $('link-volver').href = 'super/dash.html'; $('volver-movil').href = 'super/dash.html'; $('txt-volver').textContent = 'Panel de supervisor';
+            $('link-volver').href = 'super/dash.html'; $('volver-movil').href = 'super/dash.html'; $('txt-volver').textContent = 'Mi panel';
         }
 
         // "Lo mío": el asesor que inició sesión en esta computadora
@@ -797,15 +796,15 @@
             if (!editando && actual && SECCION_CLAVES[actual]) mostrar(actual);
         }, () => {});
 
-        // ---------- Edición (solo supervisor) ----------
-        let esSup = false, editando = false, borrador = null, cambios = false;
+        // ---------- Edición (supervisor y team leader) ----------
+        let esSup = false, cuenta = null, editando = false, borrador = null, cambios = false;
         onAuthStateChanged(auth, (u) => {
             if (u && cuentaDe(u.email)?.soloTiempos) { marcarSoloTiempos(true); location.replace('super/tiempos.html'); return; } // esa cuenta no ve el documento
-            esSup = !!u && String(u.email || '').toLowerCase() === SUPERVISOR_EMAIL;
+            cuenta = u && cuentaDe(u.email); esSup = !!cuenta?.panel;
             if (esSup) {
                 sessionStorage.setItem('docPanel', '1');
                 window.estiloPanel();
-                $('link-volver').href = 'super/dash.html'; $('volver-movil').href = 'super/dash.html'; $('txt-volver').textContent = 'Panel de supervisor';
+                $('link-volver').href = 'super/dash.html'; $('volver-movil').href = 'super/dash.html'; $('txt-volver').textContent = `Panel de ${cuenta.puesto.toLowerCase()}`;
                 CelDoc.pintar(actual, editando);
             }
             botonEditar();
@@ -827,7 +826,7 @@
         const vacia = (f) => !f.some(v => String(v || '').trim());
         async function guardar() {
             const b = $('btn-guardar'); b.disabled = true;
-            const datos = { actualizado: Date.now() };
+            const datos = { actualizado: Date.now(), ...firmaDe(cuenta) };
             CLAVES.forEach(k => {
                 let v = borrador[k];
                 if (Array.isArray(v) && Array.isArray(v[0])) v = v.filter(f => !vacia(f)); // quita filas vacías

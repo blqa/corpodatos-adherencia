@@ -4,14 +4,15 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, mmss, morph } from "./panel-vivo.js?v=20261226a";
-import { crearRegla } from "./regla.js?v=20261226a";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261226a";
-import { durTxt } from "./mi-dia.js?v=20261226a";
-import { partes } from "./jornada.js?v=20261226a";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261226a";
-import { turnoDe } from "./horarios.js?v=20261226a";
-import { esc, esCel, hoja } from "./cel.js?v=20261226a";
+import { catDe, mmss, morph } from "./panel-vivo.js?v=20261231t";
+import { crearRegla } from "./regla.js?v=20261231t";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261231t";
+import { durTxt } from "./mi-dia.js?v=20261231t";
+import { partes } from "./jornada.js?v=20261231t";
+import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261231t";
+import { turnoDe } from "./horarios.js?v=20261231t";
+import { esc, esCel, hoja } from "./cel.js?v=20261231t";
+import { quienAjusto } from "./cuentas.js?v=20261231t";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 
@@ -55,10 +56,11 @@ const reloj = (x, k) => {
     return `<div class="pc-chico ${mal ? 'pc-mal' : ''}" data-r="${k}" style="--k:var(--serie-${k})"><h3><i class="ph-fill ${ICO[k]}"></i>${NOM[k]}</h3><p class="pc-n">${segHtml(u, false)}</p><p class="pc-t">${!lim ? 'sin límite' : (mal ? (resta <= -1 ? `se pasó ${mmss(-resta)}` : `de ${Math.round(lim / 60)} min`) : `de ${Math.round(lim / 60)} min`)}</p>${lim ? `<span class="pc-rayas" style="${tiras(lim, u)}"></span>` : ''}</div>`;
 };
 /** Todo lo que hizo hoy, lo último primero */
-function eventos(x, t) {
+const ajustada = (r, yo) => { const c = quienAjusto(r); return !c ? '' : c.id === yo?.id ? 'Ajustada por ti' : `Ajustada por ${c.nombre}, ${c.puesto.toLowerCase()}`; };
+function eventos(x, t, yo) {
     const L = [], entro = x.ses?.primeraConexion;
     if (entro) L.push({ ms: entro, k: 'x', t: 'Entró', h: horaC(entro), n: x.punt?.tarde ? `${durTxt((entro - x.h.entrada) / MIN)} tarde` : (x.h ? 'A tiempo' : '') });
-    diaDe(x, t).tramos.filter(T => T.k !== 'fuera').forEach(T => { const r = T.id && x.regs.find(q => q.id === T.id); L.push({ ms: T.a, k: T.k, t: NOM[T.k], h: `${horaC(T.a)} a ${T.viva ? 'ahora' : horaC(T.b)}`, d: T.viva ? cron((T.b - T.a) / 1000) : mmss(r?.duracion_segundos ?? (T.b - T.a) / 1000), id: T.id, viva: T.viva, n: r?.editado_por_supervisor || r?.agregado_por_supervisor || r?.cerrado_por_supervisor ? 'Ajustada por ti' : '' }); });
+    diaDe(x, t).tramos.filter(T => T.k !== 'fuera').forEach(T => { const r = T.id && x.regs.find(q => q.id === T.id); L.push({ ms: T.a, k: T.k, t: NOM[T.k], h: `${horaC(T.a)} a ${T.viva ? 'ahora' : horaC(T.b)}`, d: T.viva ? cron((T.b - T.a) / 1000) : mmss(r?.duracion_segundos ?? (T.b - T.a) / 1000), id: T.id, viva: T.viva, n: ajustada(r, yo) }); });
     x.desc.forEach(d => {
         if (d.salida) { L.push({ ms: d.ini, k: 'v', t: 'Terminó el día', h: horaC(d.ini) }); return; }
         const en = d.cat ? ` en ${NOM[d.cat].toLowerCase()}` : '';
@@ -111,9 +113,10 @@ export function crearFicha({ app }) {
         morph($('.fi-ahora').firstElementChild, `<div><p class="pc-est">${m.punto ? '<i class="pc-vivo"></i>' : `<i class="${m.icono}"></i>`}${esc(m.est)}</p><p class="pc-num">${m.num}</p>${m.sub ? `<p class="pc-sub">${m.sub}</p>` : ''}${m.msj ? `<p class="debe-msj"><i class="ph-fill ph-warning-circle"></i>${esc(m.msj)}</p>` : ''}</div>`);
         morph($('.fi-debe').firstElementChild, `<div>${htmlDebe(x)}</div>`);
         morph($('.fi-rels').firstElementChild, `<div>${['bath', 'food', 'quality'].map(k => reloj(x, k)).join('')}</div>`);
+        const editoDia = (s, t) => { const ms = +s?.editado_por_supervisor || 0, c = ms && new Date(ms).toDateString() === new Date(t).toDateString() ? quienAjusto(s) : null; return c ? dato('Día editado', `${c.id === app().quien?.id ? 'Por ti' : `${c.nombre}, ${c.puesto.toLowerCase()}`}, ${horaC(ms)}`) : ''; };
         const E = x.ext, com = x.com && (x.c.usado.food < 60 ? `le toca de ${horaC(x.com.a)} a ${horaC(x.com.b)}` : `le tocaba a las ${horaC(x.com.a)}`);
-        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
-        const ev = eventos(x, t).map(htmlEvento).join('') || '<li class="pc-nada">Todavía no hay actividad hoy.</li>', ul = $('.fi-lista'); morph(ul, `<ul class="pc-lista fi-lista">${ev}</ul>`);
+        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${editoDia(x.ses, t)}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
+        const ev = eventos(x, t, app().quien).map(htmlEvento).join('') || '<li class="pc-nada">Todavía no hay actividad hoy.</li>', ul = $('.fi-lista'); morph(ul, `<ul class="pc-lista fi-lista">${ev}</ul>`);
 
         const f = [id, Math.floor(t / 15000), app().state.cambio, x.c.activo, x.cx.conectado].join('|'); if (f === firma) return; firma = f;
         const D = diaDe(x, t), h = x.h, caj = $('.fi-regla'); caj.hidden = !h && !D.desde; if (caj.hidden) return;

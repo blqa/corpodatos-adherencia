@@ -12,6 +12,21 @@
     // Páginas de supervisor: si ya entró en esta pestaña, el menú se pinta de inmediato al cambiar de página
     try { if (sessionStorage.getItem('superOK') === '1') root.classList.add('super-ok'); } catch (e) {}
 
+    // Quién está en el panel. El menú viene escrito con el nombre del supervisor; si entró alguien más, aquí se cambia.
+    // Es solo lo que se ve: lo que cada quien puede leer o cambiar lo deciden las reglas de Firestore.
+    var ponerQuien = function (q) {
+        if (!q || q.id === '17620') return;
+        document.querySelectorAll('.sidebar-brand small').forEach(function (e) { if (e.dataset.quien === q.id) return; e.dataset.quien = q.id; e.textContent = q.nombre; var p = document.createElement('span'); p.className = 'pn-puesto'; p.textContent = q.puesto; e.appendChild(p); });
+        // "Mi tiempo" es del supervisor (su entrada y su huella): en su lugar va la página de asesor de quien entró
+        document.querySelectorAll('a[href$="mi-tiempo.html"]').forEach(function (a) {
+            a.href = '/index.html'; var t = a.querySelector('.nav-t'), i = a.querySelector('i'); if (i) i.className = 'ph-bold ph-user-circle';
+            if (t) t.textContent = 'Mi página'; else if (a.lastChild) a.lastChild.textContent = 'Mi página';
+            a.addEventListener('click', function () { try { var y = JSON.parse(localStorage.getItem('asesorDashboard') || 'null'); if (!y || y.id !== q.id) localStorage.setItem('asesorDashboard', JSON.stringify({ id: q.id })); } catch (e) {} });
+        });
+    };
+    window.vestirPanel = function (q) { try { sessionStorage.setItem('panelQuien', JSON.stringify(q)); } catch (e) {} ponerQuien(q); };
+    if (/\/(super|operaciones)\//.test(location.pathname)) document.addEventListener('DOMContentLoaded', function () { try { ponerQuien(JSON.parse(sessionStorage.getItem('panelQuien') || 'null')); } catch (e) {} });
+
     // Panel de supervisor en computadora: el menú de la izquierda se puede ocultar (botón junto al título o Ctrl+B) y se recuerda
     if (/\/(super|operaciones)\//.test(location.pathname)) {
         try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('sin-menu'); } catch (e) {}

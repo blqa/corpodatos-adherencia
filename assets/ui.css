@@ -393,7 +393,7 @@ html.dark { --serie-bath: #8b6cf0; --serie-food: #e0701f; --serie-quality: #1f9b
 /* Horarios del día: turno, comida y salida de todos */
 .ld-plan { min-width: 620px; }
 .ld-plan .ld-eje, .ld-plan .ld-fila, .ld-plan .ld-rejilla { grid-template-columns: 158px 1fr 62px; }
-.ld-plan .ld-fila { height: 36px; }
+.ld-plan .ld-fila { height: 36px; } .pl-puesto { display: block; font-size: 11px; line-height: 1.15; color: var(--text-2); font-weight: 500; }
 .ld-plan .ld-rejilla { z-index: 0; } .ld-plan .ld-fila { position: relative; }
 .ld-plan .ld-rejilla b { z-index: 3; }
 .pl-turno { position: absolute; top: 6px; bottom: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; border-radius: 8px; font-size: 11px; font-variant-numeric: tabular-nums;

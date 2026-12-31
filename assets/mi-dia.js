@@ -2,8 +2,10 @@
 // Página del asesor: "Mi día", "¿Hay lugar?" y "Mi semana"
 // Solo cálculos y HTML. No escribe nada en la base.
 // =====================================================================
-import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261226a";
-import { horarioDe } from "./horarios.js?v=20261226a";
+import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261231t";
+import { horarioDe } from "./horarios.js?v=20261231t";
+import { quienAjusto } from "./cuentas.js?v=20261231t";
+const ajustada = (r) => { const c = quienAjusto(r); return !c ? '' : c.id === r.asesor_id ? 'Ajustada por ti' : `Ajustada por tu ${c.puesto.toLowerCase()}`; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const TU = { bath: 'tu baño', food: 'tu comida', quality: 'calidad' };
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -21,7 +23,7 @@ export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ahora = Date.now(
         if (!cat || r.pausa_sigue) return;
         const ini = r.inicio || fin - r.duracion_segundos * 1000;
         L.push({ ms: ini, t: 'pausa', k: cat, ini, fin, tit: meta[cat].label, hora: `${hhmm(ini)} – ${hhmm(fin)}`, chip: `<span class="chip ${meta[cat].chip}"><i class="ph-fill ${meta[cat].icon}"></i> ${meta[cat].label}</span>`, dur: mmss(r.duracion_segundos),
-            nota: r.editado_por_supervisor || r.agregado_por_supervisor || r.cerrado_por_supervisor ? 'Ajustada por tu supervisor' : '' });
+            nota: ajustada(r) });
     });
     if (hoy && enPausa(ses) && meta[ses.estadoActivo] && ses.tiempoInicioEstado) {
         const m = meta[ses.estadoActivo];
