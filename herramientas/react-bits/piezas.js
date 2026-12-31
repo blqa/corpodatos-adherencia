@@ -43,7 +43,7 @@ export function brillo(el, o = {}) {
 export function proximidad(el, o = {}) {
     if (!el || (!fino && !o.ola)) return; const c = getComputedStyle(el), g = parseFloat(c.fontWeight) || 700, a = parseFloat(c.fontStretch) || 100, archivo = /archivo/i.test(c.fontFamily);
     if (!archivo && !o.siempre) return;
-    texto(el, (t) => h(VariableProximity, { label: t, fromFontVariationSettings: `'wght' ${g}, 'wdth' ${a}`, toFontVariationSettings: `'wght' ${o.g || 250}, 'wdth' ${o.a || 68}`, radius: o.radio || Math.max(70, parseFloat(c.fontSize) * 2.1), falloff: 'gaussian', smoothing: .16, lift: o.sube || 0, idleWave: !!o.ola }));
+    texto(el, (t) => h(VariableProximity, { label: t, containerRef: { current: el }, style: { fontFamily: 'inherit' }, fromFontVariationSettings: `'wght' ${g}, 'wdth' ${a}`, toFontVariationSettings: `'wght' ${o.g || 250}, 'wdth' ${o.a || 68}`, radius: o.radio || Math.max(70, parseFloat(c.fontSize) * 2.1), falloff: 'gaussian', smoothing: .16, lift: o.sube || 0, idleWave: !!o.ola }));
 }
 // ---------- ShinyText: un reflejo cruza el texto ----------
 export function reluce(el, o = {}) { if (!el) return; const c = o.color || getComputedStyle(el).color; texto(el, (t) => h(ShinyText, { text: t, color: c, shineColor: o.luz || '#7dd3fc', speed: 3, delay: 5, shineWidth: 30, softness: .9 })); }
