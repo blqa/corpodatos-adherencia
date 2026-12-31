@@ -31,21 +31,18 @@
     window.vestirPanel = function (q) { try { sessionStorage.setItem('panelQuien', JSON.stringify(q)); } catch (e) {} ponerQuien(q); };
     if (/\/(super|operaciones)\//.test(location.pathname)) document.addEventListener('DOMContentLoaded', function () { try { ponerQuien(JSON.parse(sessionStorage.getItem('panelQuien') || 'null')); } catch (e) {} });
 
-    // Panel de supervisor en computadora, botón junto al título o Ctrl+B. Se recuerda.
-    // Ventana completa: el menú se queda angosto, con iconos y nombres. A media pantalla ya es angosto, y ahí el botón lo oculta.
+    // Panel de supervisor en computadora: el botón junto al título (o Ctrl+B) deja el menú en puros iconos o lo abre con sus nombres. Se recuerda.
     if (/\/(super|operaciones)\//.test(location.pathname)) {
-        var ancha = window.matchMedia('(min-width: 1240px)');
-        try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('menu-chico'); if (localStorage.getItem('menuSuperMedia') === '0') root.classList.add('sin-menu'); } catch (e) {}
+        try { if (localStorage.getItem('menuSuper') === '0') root.classList.add('menu-chico'); } catch (e) {}
         var rotular = function () {
-            var cerrado = root.classList.contains(ancha.matches ? 'menu-chico' : 'sin-menu'), t = ancha.matches ? (cerrado ? 'Abrir el menú' : 'Hacer angosto el menú') : (cerrado ? 'Mostrar el menú' : 'Ocultar el menú');
-            document.querySelectorAll('.btn-menu').forEach(function (b) { b.title = t + ' (Ctrl+B)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!cerrado)); });
+            var oculto = root.classList.contains('menu-chico');
+            document.querySelectorAll('.btn-menu').forEach(function (b) { b.title = (oculto ? 'Mostrar' : 'Ocultar') + ' el menú (Ctrl+B)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!oculto)); });
         };
         window.alternarMenu = function () {
-            var cerrado = root.classList.toggle(ancha.matches ? 'menu-chico' : 'sin-menu');
-            try { localStorage.setItem(ancha.matches ? 'menuSuper' : 'menuSuperMedia', cerrado ? '0' : '1'); } catch (e) {}
+            var oculto = root.classList.toggle('menu-chico');
+            try { localStorage.setItem('menuSuper', oculto ? '0' : '1'); } catch (e) {}
             rotular(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
         };
-        if (ancha.addEventListener) ancha.addEventListener('change', rotular);
         document.addEventListener('DOMContentLoaded', rotular);
         document.addEventListener('keydown', function (e) { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); window.alternarMenu(); } });
     }
