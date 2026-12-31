@@ -14,6 +14,6 @@
 .rb-luz { position: fixed; left: 0; top: 0; z-index: 8000; pointer-events: none; opacity: 0; transition: opacity .25s; } .rb-luz * { pointer-events: none !important; }
 .rb-pix { z-index: -1; overflow: hidden; } .rb-pix ~ * { position: relative; } :has(> .rb-pix) { isolation: isolate; }
 .rb-cinta { margin: 4px 0 -34px; overflow: hidden; } .rb-cinta .curved-loop-jacket { min-height: 0 !important; height: auto !important; }
-.rb-rayo { z-index: 0; }
+.rb-rayo { grid-area: 1 / 1 / 2 / 2; z-index: -1; } /* va en el renglón de #urgente, no adentro: la página vuelve a dibujar lo de adentro cada segundo */
 .fx-off :is(.rb-capa, .rb-luz, .rb-chispas) { display: none; }
 @media print { .rb-capa, .rb-luz, .rb-chispas, .rb-cinta { display: none !important; } }

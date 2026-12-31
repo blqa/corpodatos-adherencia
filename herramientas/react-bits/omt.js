@@ -35,7 +35,7 @@ if (en('/super/') || en('/operaciones/')) {
     cada('.btn.btn-primary', (b) => { iman(b, 6, 40); });
     luz('.kpi-btn, .lu-p, .co, .pn-dias button, .fi-rels > div > *, .card, .kpi, .agent-card, .sidebar .nav-item:not(.active)');
     // ElectricBorder: rayo alrededor del reloj grande solo cuando alguien ya se pasó
-    cada('#urgente', (e) => import('./rayo.js').then((M) => M.rayo(e, () => document.documentElement.dataset.e === 'danger')).catch(() => {}));
+    cada('#urgente', (e) => import('./rayo.js').then((M) => M.rayo(e.parentNode, () => document.documentElement.dataset.e === 'danger')).catch(() => {}));
 }
 
 // ---------- Cursos ----------

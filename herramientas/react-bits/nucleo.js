@@ -51,11 +51,12 @@ const mover = () => { clearTimeout(reposo); reposo = setTimeout(() => { quieto =
 
 // ---------- Montar una pieza dentro de algo de la página ----------
 const ISLAS = new Set();
+const meter = (o) => o.fondo ? o.host.prepend(o.caja) : o.host.append(o.caja); // lo que no es fondo va al final: la página busca a su primer hijo
 function pintarIsla(o) {
     if (!o.host.isConnected) { render(null, o.caja); o.caja.remove(); ISLAS.delete(o); o.host.__rb?.delete(o.nombre); return; }
     const si = vivo() && (!o.fondo || conFondos()) && (!o.si || o.si());
     if (!si) { if (o.puesta) { render(null, o.caja); o.caja.remove(); o.puesta = false; } return; }
-    if (o.caja.parentNode !== o.host) o.host.prepend(o.caja);
+    if (o.caja.parentNode !== o.host) meter(o);
     o.puesta = true; render(o.que(), o.caja);
 }
 export function repintar(soloFondos) { ISLAS.forEach((o) => { if (!soloFondos || o.fondo) pintarIsla(o); }); if (!soloFondos) pintarTextos(); }
@@ -66,7 +67,7 @@ export function capa(host, nombre, que, { fondo = false, clase = '', si } = {}) 
     const caja = document.createElement('rb-c'); /* etiqueta propia: así no le caen los estilos de los span y div de cada página */ caja.className = `rb-capa ${fondo ? 'rb-fondo' : ''} ${clase}`; caja.setAttribute('aria-hidden', 'true');
     const o = { host, nombre, que, fondo, si, caja, puesta: false }; ISLAS.add(o); pintarIsla(o); if (fondo && o.puesta) medir();
     // Si la página vuelve a escribir lo de adentro (por ejemplo «Entrar» se vuelve un circulito), la pieza regresa a su lugar
-    new MutationObserver(() => { if (o.puesta && host.isConnected && o.caja.parentNode !== host) host.prepend(o.caja); }).observe(host, { childList: true });
+    new MutationObserver(() => { if (o.puesta && host.isConnected && o.caja.parentNode !== host) meter(o); }).observe(host, { childList: true });
     return o;
 }
 /** Estas piezas esperan el mouse en su propio cuadro: se lo pasamos desde el botón de verdad */
