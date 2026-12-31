@@ -112,15 +112,16 @@ export function crearPartitura(cont, { titulos = '', cielo = true, alTocar = nul
         pintarListas([{ cont: filas, items: o.filas, vacio: '' }]);
         const v = $('.pa-vacio'); v.hidden = o.filas.length > 0; if (v.__h !== o.vacio) { v.__h = o.vacio; v.innerHTML = o.vacio || ''; }
         C = new Map((o.todos || o.filas).map(f => [f.id, clasesFila(f.dia, o, n)]));
+        const sube = !nacio && vivo() && cont.getBoundingClientRect().top < innerHeight; // si está más abajo, nadie lo vería crecer
         const dt = (o.b - o.a) / n, iA = o.ahora ? Math.floor((o.ahora - o.a) / dt) : -9; let k = 0;
         o.filas.forEach(f => {
             const e = document.getElementById(f.id), caja = e?.querySelector('.pa-r'); if (!caja) return; let t = caja.firstElementChild; if (!t) { t = document.createElement('div'); t.className = 'pa-ts'; caja.append(t); }
             let L = C.get(f.id); if (!L) { L = clasesFila(f.dia, o, n); C.set(f.id, L); }
             const L2 = f.dia.vivo ? L.map((q, i) => i <= iA && i > iA - 3 && !/^[sdvnt]/.test(q) ? `${q} vivo v${iA - i}` : q) : L;
-            if (rayas(t, L2) && !nacio && vivo()) { t.style.setProperty('--f', k++); t.classList.add('pa-crece'); setTimeout(() => t.classList.remove('pa-crece'), 2600); }
+            if (rayas(t, L2) && sube) { t.style.setProperty('--f', k++); t.classList.add('pa-crece'); setTimeout(() => t.classList.remove('pa-crece'), 2600); }
             if (f.abierta) encima(caja, f.dia); else caja.querySelector('.pa-sobre')?.remove();
         });
-        contar(); if (cielo) { const nuevo = pintarCielo(); if (nuevo && !nacio && vivo()) { alto.classList.add('pa-crece'); setTimeout(() => alto.classList.remove('pa-crece'), 2600); } }
+        contar(); if (cielo) { const nuevo = pintarCielo(); if (nuevo && sube) { alto.classList.add('pa-crece'); setTimeout(() => alto.classList.remove('pa-crece'), 2600); } }
         eje(); lectura(viendo); if (o.filas.length) nacio = true; if (viendo !== null) antes(viendo);
     }
 
