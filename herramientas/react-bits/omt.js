@@ -4,7 +4,8 @@ import { cada, vivo, oscuro, conFondos, capa, h, texto, render, angosta, color }
 import { alLlegar, brillo, chispas, dock, estrella, fiesta, iman, luz, paleta, proximidad, reluce } from './piezas.js';
 
 const $ = (s) => document.querySelector(s), ruta = location.pathname, libre = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 400));
-const conFondo = (f) => libre(() => { if (vivo() && conFondos()) import('./fondos.js').then(f).catch(() => {}); });
+let fila = Promise.resolve(); // de uno en uno: preparar varios fondos juntos trababa la página un momento
+const conFondo = (f) => { fila = fila.then(() => new Promise((z) => libre(() => { if (!vivo() || !conFondos()) return z(); import('./fondos.js').then(f).catch(() => {}).then(() => setTimeout(z, 180)); }))); };
 const en = (p) => ruta.includes(p);
 
 chispas();
