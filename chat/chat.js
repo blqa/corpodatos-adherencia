@@ -6,7 +6,7 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231v';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat2';
 import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
@@ -33,9 +33,15 @@ window.addEventListener('message', (e) => {
     const d = e.data;
     if (d.tipo === 'visible') { abierto = !!d.abierto; if (abierto) { marcarLoVisto(); if (E.vista.t === 'sala') setTimeout(() => $('.ct-caja textarea')?.focus(), 60); } }
     if (d.tipo === 'ir' && E.yo) ir(destino(d.a, d.sala));
-    if (d.tipo === 'id' && d.id && String(d.id).toUpperCase() !== idPedido) { idPedido = String(d.id).toUpperCase(); if (E.yo && E.yo.id !== SUPER && E.yo.id !== idPedido) B.salir(); }
+    if (d.tipo === 'id' && d.id && String(d.id).toUpperCase() !== idPedido) { idPedido = String(d.id).toUpperCase(); if (E.yo && E.yo.id !== SUPER && E.yo.id !== idPedido) salir(); }
 });
 const cerrar = () => decirAfuera({ tipo: 'cerrar' });
+/** Salir del chat: se borra lo guardado en esta computadora y la página se vuelve a abrir limpia, ya con el ID de quien está ahora */
+let saliendo = false;
+async function salir() {
+    if (DEMO) return B.salir(); saliendo = true;
+    await B.salir(); const u = new URL(location.href); if (idPedido) u.searchParams.set('id', idPedido); location.replace(u.href);
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EMBED && !$('.ct-pant')) cerrar(); });
 
 // ---------- Utilidades ----------
@@ -123,8 +129,9 @@ async function arrancar() {
     try { B = DEMO ? crearDemo(P.has('como') ? String(P.get('como')).toUpperCase() : SUPER) : await crearFirebase(); }
     catch (e) { console.error(e); $app.innerHTML = pantallaSimple('wifi-x', 'No se pudo abrir el chat', 'Revisa tu internet y vuelve a intentar.', '<button class="bt pri" onclick="location.reload()">Reintentar</button>'); return; }
     B.alCambiarSesion(async (yo, u) => {
+        if (saliendo) return;
         // Otra persona usa esta computadora: se cierra el chat del anterior (nunca la sesión del supervisor)
-        if (!DEMO && yo && yo.id !== SUPER && idPedido && yo.id !== idPedido) { await B.salir(); return; }
+        if (!DEMO && yo && yo.id !== SUPER && idPedido && yo.id !== idPedido) { await salir(); return; }
         if (!yo && u && !EMBED && !DEMO) { $app.innerHTML = pantallaSimple('user-circle-minus', 'Esta cuenta no es del chat', 'Entraste con otra cuenta en esta computadora.', '<a class="bt pri" href="../">Ir a la página</a>'); return; }
         if (yo) { if (E.yo?.id !== yo.id) { E.yo = yo; iniciar(); } }
         else { E.yo = null; detener(); pantallaEntrar(idPedido || (EMBED ? '' : idGuardado())); }
@@ -207,9 +214,10 @@ async function iniciar(intento = 0) {
     // Si el supervisor le reinició el PIN, esta sesión ya no sirve: se le pide crear uno nuevo
     if (!E.yo.esSuper) {
         const c = await B.cuenta(E.yo.id);
-        if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await B.salir(); return; }
+        if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await salir(); return; }
         if (c && c !== 'sinReglas' && !c.creada) B.marcarCreada?.(E.yo.id, E.yo.v).catch(() => {}); // por si no se alcanzó a guardar al crear el PIN
     }
+    E.v2 = await B.conV2?.().catch(() => false) || false; // con las reglas de antes no hay respuestas, reacciones ni lo demás
     try {
         E.equipo = await B.equipo(); E.nombres = Object.fromEntries(E.equipo.map(x => [x.id, x.nombre]));
     } catch (e) { if (await otraVez(e)) return; return sinPermiso(e); }
@@ -222,7 +230,7 @@ async function iniciar(intento = 0) {
     fuera.push(B.oirSalas(alCambiarSalas, mal));
     fuera.push(B.oirDifusiones(alCambiarDifusiones, mal));
     // Si el supervisor le reinicia el PIN mientras está dentro: se le pide crear uno nuevo al momento
-    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Se reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); B.salir(); } }, (e) => console.warn('chat_cuentas', e)));
+    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Se reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); salir(); } }, (e) => console.warn('chat_cuentas', e)));
     armar();
     if (!perfil) pantallaPerfil(true);
 }
@@ -252,7 +260,8 @@ function alCambiarSalas(salas) {
     if (antes) Object.entries(salas).forEach(([k, s]) => {
         const u = s.ultimo; if (!u || !u.ts || u.ts <= (antes[k] || 0) || u.ts <= (E.lect[k] || 0) || u.de === E.yo.id || !meToca(k)) return;
         if (viendo(k)) return;
-        notificar(k === 'general' ? `${corto(u.de)}${lider(u.de) ? ` (${puesto(u.de)})` : ''} en Toda la plantilla` : nombre(u.de) + (lider(u.de) ? ` · ${puesto(u.de)}` : ''), plano(u.texto, 110), { t: 'sala', sala: k }, u.de);
+        const quien = `${corto(u.de)}${lider(u.de) ? ` (${puesto(u.de)})` : ''}`, aMi = u.menciona?.includes(E.yo.id) ? ' te mencionó' : u.respA === E.yo.id ? ' te respondió' : '';
+        notificar(k === 'general' ? `${quien}${aMi} en Toda la plantilla` : nombre(u.de) + (lider(u.de) ? ` · ${puesto(u.de)}` : '') + aMi, plano(u.texto, 110), { t: 'sala', sala: k }, u.de);
     });
     E.conocidos = ahora; E.listo = true;
     pintarLista(); avisarEstado();
@@ -314,7 +323,7 @@ function itemSala(k) {
     else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${nom(a, nombre(a).split(' ')[0])} y ${nom(b, nombre(b).split(' ')[0])}`; }
     const prev = u ? `${u.de === E.yo.id || k === 'general' || !meToca(k) ? (u.de === E.yo.id ? esc(corto(u.de)) : nom(u.de, corto(u.de))) + ': ' : ''}${esc(plano(u.texto, 70))}` : (k === 'general' ? 'Escríbele a todos' : 'Sin mensajes');
     return `<button class="ct-it${nuevo ? ' nuevo' : ''}${act}" data-sala="${esc(k)}">${fig}<span class="tx"><span class="n"><b>${tit}</b>${et}<time>${cuando(u?.ts)}</time></span>
-        <span class="p"><span>${prev}</span>${!meToca(k) ? '<i class="ph-bold ph-eye ojo" title="Solo lectura"></i>' : nuevo ? '<span class="cuenta">1</span>' : ''}</span></span></button>`;
+        <span class="p"><span>${prev}</span>${!meToca(k) ? '<i class="ph-bold ph-eye ojo" title="Solo lectura"></i>' : nuevo ? (u.menciona?.includes(E.yo.id) || u.respA === E.yo.id ? '<span class="cuenta arroba" title="Te mencionaron o te respondieron">@</span>' : '<span class="cuenta">1</span>') : ''}</span></span></button>`;
 }
 function pintarLista() {
     const L = $('#lista'); if (!L || !E.yo) return;
@@ -341,6 +350,8 @@ function clicGeneral(e) {
     const s = e.target.closest('[data-sala]'); if (s) return ir({ t: 'sala', sala: s.dataset.sala });
     const i = e.target.closest('[data-ir]'); if (i) return ir({ t: i.dataset.ir });
     if (e.target.closest('[data-atras]')) return ir({ t: 'lista' });
+    const a = e.target.closest('[data-a]'); if (a && !a.closest('.acc, #msgs')) { if (a.dataset.a === 'buscar') return abrirBuscar(); if (a.dataset.a === 'desfijar') return hacer('desfijar', {}); }
+    const m = e.target.closest('#ct-arriba [data-ir-m]'); if (m) return irAMensaje(m.dataset.irM);
 }
 
 // ---------- La parte derecha ----------
@@ -359,86 +370,310 @@ const cabVista = (fig, titulo, sub, extra = '') => `<header class="ct-cab"><butt
     <div class="crece"><h2>${titulo}</h2>${sub ? `<small>${sub}</small>` : ''}</div>${extra}${EMBED ? `<button class="bt-i solo-angosto" data-cerrar aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>` : ''}</header>`;
 
 // ---------- Una conversación ----------
+// Lo nuevo (con las reglas v2): responder a un mensaje, reacciones, @menciones, corregir y borrar lo tuyo, fijar un mensaje, "Visto",
+// buscar, la raya de "Mensajes nuevos" y el botón para bajar. Con las reglas de antes se ve y funciona como antes.
+const REAC = ['👍', '❤️', '😂', '😮', '🙏', '✅'];
+const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const primerNombre = (id) => nombre(id).split(/\s+/)[0] || id;
+const puedoEscribir = (k) => meToca(k);
+const puedoFijar = (k) => E.v2 && meToca(k) && (esPrivada(k) || E.yo.esSuper);
+const puedoBorrarOtro = (m) => E.yo.esSuper && (E.yo.id === SUPER || m.de !== SUPER);
+const borrador = { clave: (k) => `chatBorr:${E.yo.id}:${k}`,
+    leer(k) { if (k in E.borradores) return E.borradores[k]; try { return localStorage.getItem(this.clave(k)) || ''; } catch (e) { return ''; } },
+    poner(k, t) { E.borradores[k] = t; try { t ? localStorage.setItem(this.clave(k), t) : localStorage.removeItem(this.clave(k)); } catch (e) {} } };
+/** Personas a las que se puede mencionar en esta conversación */
+const mencionables = (k) => k === 'general' ? [{ id: SUPER, nombre: SUPER_NOMBRE }, ...E.equipo].filter(x => x.id !== E.yo.id) : esPrivada(k) ? [otroDe(k, E.yo.id)].map(id => ({ id, nombre: nombre(id) })) : [];
+/** @Nombre resaltado. Solo en el texto, no dentro de las etiquetas */
+function conMenciones(html, m) {
+    const ids = new Set(m.menciona || []); if (!ids.size && !html.includes('@')) return html;
+    const por = {}; [{ id: SUPER }, ...E.equipo].forEach(x => { por[normal(primerNombre(x.id))] = x.id; });
+    return html.split(/(<[^>]+>)/).map((p, i) => i % 2 ? p : p.replace(/(^|[\s(])@([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,})/g, (t, a, n) => {
+        const id = por[normal(n)]; if (!id) return t; return `${a}<span class="menc${id === E.yo.id ? ' yo' : ''}">@${n}</span>`;
+    })).join('');
+}
+
 function pintarSala(V) {
     const k = E.vista.sala, leo = !meToca(k), priv = esPrivada(k);
     let fig, tit, sub;
     if (k === 'general') { fig = avIco('users-three'); tit = 'Toda la plantilla'; sub = `${E.equipo.length + 1} personas · lo ven todos`; }
     else if (!leo) { const o = otroDe(k, E.yo.id); fig = av(o); tit = nom(o); sub = eti(o) || puesto(o) || 'Chat privado'; }
     else { const [a, b] = k.split('__').slice(1); fig = `<span class="par">${av(a)}${av(b)}</span>`; tit = `${nom(a)} y ${nom(b)}`; sub = 'Chat entre asesores'; }
+    const extra = `<button class="bt-i" data-a="buscar" title="Buscar en la conversación" aria-label="Buscar en la conversación"><i class="ph-bold ph-magnifying-glass"></i></button>`;
     if (E.salaOida !== k || !$('#msgs')) {
-        V.innerHTML = `${cabVista(fig, tit, sub)}
+        cerrarPop();
+        V.innerHTML = `${cabVista(fig, tit, sub, extra)}
+            <div id="ct-arriba">${barraFijado(k)}</div>
             ${priv ? `<div class="ct-priv"><i class="ph-bold ph-${leo ? 'eye' : 'lock-simple'}"></i><span>${leo ? 'Solo lectura. Los asesores saben que el supervisor y el team leader pueden ver sus chats.' : E.yo.id === SUPER ? `Chat privado con tu ${puesto(otroDe(k, SUPER)).toLowerCase() || 'asesor'}.` : conSuper(k) ? (E.yo.esSuper ? 'Chat privado con tu supervisor.' : 'Chat interno de la campaña: tu supervisor puede ver esta conversación.') : E.yo.esSuper ? 'Chat privado con tu asesor. Tu supervisor también lo puede ver.' : 'Chat interno de la campaña: tu supervisor y tu team leader pueden ver esta conversación.'}</span></div>` : ''}
-            <div class="ct-msgs" id="msgs"><div class="ct-vacio"><span class="ct-gira"></span></div></div>
+            <div class="ct-msgs-env"><div class="ct-msgs" id="msgs"><div class="ct-vacio"><span class="ct-gira"></span></div></div>
+                <button class="ct-abajo" id="abajo" hidden aria-label="Ir a lo más nuevo"><i class="ph-bold ph-arrow-down"></i><span class="cuenta" hidden></span></button></div>
             ${leo ? `<div class="ct-solo"><i class="ph-bold ph-eye"></i> Estás viendo un chat entre asesores. Aquí no puedes escribir.</div>` : cajaEscribir(k)}`;
-        E.fueraMsgs?.(); E.salaOida = k; E.msgs = []; E.primeraVez = true;
-        E.fueraMsgs = B.oirMensajes(k, (L) => { const nuevos = !E.primeraVez; E.msgs = L; pintarMensajes(nuevos); E.primeraVez = false; marcarLoVisto(); },
+        E.fueraMsgs?.(); E.salaOida = k; E.msgs = []; E.primeraVez = true; E.accion = null; E.busca = null; E.abajoN = 0; E.sel = null;
+        E.desde = sinLeerSala(k) && E.lect[k] ? E.lect[k] : 0; // la raya de "Mensajes nuevos" se queda donde estaba al abrir
+        E.fueraMsgs = B.oirMensajes(k, (L) => { const nuevos = !E.primeraVez; const antes = E.msgs.length; E.msgs = L; pintarMensajes(nuevos && L.length > antes); E.primeraVez = false; marcarLoVisto(); },
             (e) => { console.error(e); const m = $('#msgs'); if (m) m.innerHTML = `<div class="ct-vacio"><i class="ph-bold ph-wifi-x"></i>No se pudieron cargar los mensajes.</div>`; });
+        const M = $('#msgs');
+        M.addEventListener('scroll', () => { cerrarPop(); const cerca = M.scrollHeight - M.scrollTop - M.clientHeight < 120; if (cerca) E.abajoN = 0; botonAbajo(!cerca); }, { passive: true });
+        M.addEventListener('click', clicMensajes);
+        M.addEventListener('dblclick', (e) => { const f = e.target.closest('.ct-m'); if (f && E.v2 && puedoEscribir(k) && !e.target.closest('a,button') && matchMedia('(hover: hover)').matches) { getSelection()?.removeAllRanges(); responder(f.dataset.m); } });
+        $('#abajo').onclick = () => { M.scrollTo({ top: M.scrollHeight, behavior: animar() ? 'smooth' : 'auto' }); E.abajoN = 0; botonAbajo(false); };
         if (!leo) armarCaja(k);
-    } else { const c = $('.ct-cab', V); if (c) c.outerHTML = cabVista(fig, tit, sub); pintarMensajes(false); }
+    } else {
+        const c = $('.ct-cab', V); if (c) c.outerHTML = cabVista(fig, tit, sub, extra);
+        const a = $('#ct-arriba'); if (a) a.innerHTML = barraFijado(k) + (E.busca ? barraBuscar() : '');
+        if (E.busca) armarBuscar(); pintarMensajes(false);
+    }
 }
+const animar = () => document.documentElement.classList.contains('pocas') ? false : !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function botonAbajo(ver) { const b = $('#abajo'); if (!b) return; b.hidden = !ver; const c = $('.cuenta', b); c.hidden = !E.abajoN; c.textContent = E.abajoN > 9 ? '9+' : E.abajoN; }
+function barraFijado(k) {
+    const f = E.v2 && E.salas[k]?.fijado; if (!f) return '';
+    return `<div class="ct-fijo"><button class="crece" data-ir-m="${esc(f.id)}" title="Ir al mensaje"><i class="ph-fill ph-push-pin"></i><span><b>${nom(f.de, f.de === E.yo.id ? 'Tú' : primerNombre(f.de))}:</b> ${esc(plano(f.texto, 140))}</span></button>
+        ${puedoFijar(k) ? `<button class="bt-i chico" data-a="desfijar" title="Quitar de arriba" aria-label="Quitar de arriba"><i class="ph-bold ph-x"></i></button>` : ''}</div>`;
+}
+
+function htmlMensaje(m, i, ctx) {
+    const { ver, grupo, k } = ctx, antes = E.msgs[i - 1], sig = E.msgs[i + 1];
+    const mio = m.de === E.yo.id && !ver, raya = ctx.raya === m.id;
+    const junto = !raya && antes && antes.de === m.de && m.ts - antes.ts < 5 * 60000 && mismoDia(antes.ts, m.ts) && !m.resp;
+    const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts) && !sig.resp && ctx.raya !== sig.id);
+    const cl = `${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : lider(m.de) ? (mio ? ' lider-yo' : ' lider') : ''}${junto ? '' : ' sig'}${ultimoDelBloque ? ' fin' : ''}${m.borrado ? ' borrado' : ''}${m.pend ? ' pend' : ''}${(m.menciona || []).includes(E.yo.id) && !mio ? ' me-mencionan' : ''}${E.sel === m.id ? ' sel' : ''}`;
+    const cita = m.resp ? `<button class="cita${m.resp.de === SUPER ? ' jefe' : lider(m.resp.de) ? ' lider' : ''}" data-ir-m="${esc(m.resp.id)}" title="Ir al mensaje"><b>${esc(m.resp.de === E.yo.id ? 'Tú' : nombre(m.resp.de))}</b><span>${esc(plano(m.resp.texto, 140)) || '<i>Mensaje borrado</i>'}</span></button>` : '';
+    const cuerpo = m.borrado ? `<p class="ct-borrado"><i class="ph-bold ph-prohibit"></i> Mensaje borrado</p>` : `<div class="fmt">${conMenciones(formatear(m.texto), m)}</div>`;
+    let estado = '';
+    if (mio) {
+        if (m.pend) estado = `<i class="ph-bold ph-clock est" title="Se manda cuando haya internet"></i>`;
+        else if (ctx.vistoHasta != null) estado = m.ts <= ctx.vistoHasta ? `<i class="ph-bold ph-checks est visto" title="Visto"></i>` : `<i class="ph-bold ph-check est" title="Enviado"></i>`;
+    }
+    const hora_ = `<span class="hora">${m.editado && !m.borrado ? '<span class="ed">editado</span>' : ''}${hora(m.ts)}${estado}</span>`;
+    const R = m.reac && Object.keys(m.reac).length ? reacciones(m) : '';
+    const acc = !m.borrado && !m.pend ? `<div class="acc" role="toolbar" aria-label="Acciones del mensaje">
+            ${E.v2 && puedoEscribir(k) ? `<button data-a="resp" title="Responder" aria-label="Responder"><i class="ph-bold ph-arrow-bend-up-left"></i></button><button data-a="reac" title="Reaccionar" aria-label="Reaccionar"><i class="ph-bold ph-smiley"></i></button>` : ''}
+            <button data-a="mas" title="Más" aria-label="Más"><i class="ph-bold ph-dots-three"></i></button></div>` : '';
+    return `${raya ? '<div class="ct-raya" id="raya"><span>Mensajes nuevos</span></div>' : ''}<div class="ct-m${cl}" data-m="${esc(m.id)}">
+        ${!mio ? (ultimoDelBloque ? av(m.de, 'chico') : '<span class="hueco"></span>') : ''}
+        <div class="cu"><div class="gl">${!mio && !junto && grupo ? `<span class="quien">${esc(nombre(m.de))}${puesto(m.de) ? ` <small>· ${puesto(m.de)}</small>` : ''}</span>` : ''}${cita}${cuerpo}${hora_}</div>${R}</div>
+        ${acc}</div>`;
+}
+function reacciones(m) {
+    const por = {}; Object.entries(m.reac).forEach(([q, e]) => { if (e) (por[e] = por[e] || []).push(q); });
+    const puedo = E.v2 && puedoEscribir(E.salaOida);
+    return `<div class="reacs">${Object.entries(por).sort((a, b) => b[1].length - a[1].length).map(([e, q]) => `<button class="reac${q.includes(E.yo.id) ? ' mia' : ''}" ${puedo ? `data-reac="${esc(e)}"` : 'disabled'} title="${esc(q.map(x => x === E.yo.id ? 'Tú' : primerNombre(x)).join(', '))}"><span>${esc(e)}</span>${q.length > 1 ? `<b>${q.length}</b>` : ''}</button>`).join('')}</div>`;
+}
+
 function pintarMensajes(llegan) {
     const M = $('#msgs'); if (!M) return;
-    const abajo = M.scrollHeight - M.scrollTop - M.clientHeight < 80 || E.primeraVez;
     const k = E.salaOida, ver = !meToca(k), grupo = k === 'general' || ver;
+    const abajo = M.scrollHeight - M.scrollTop - M.clientHeight < 120 || E.primeraVez;
     if (!E.msgs.length) { M.innerHTML = `<div class="ct-vacio"><i class="ph-bold ph-chat-teardrop-dots"></i>${k === 'general' ? 'Todavía no hay mensajes. Saluda al equipo.' : ver ? 'Sin mensajes.' : 'Escribe el primer mensaje.'}</div>`; return; }
-    let h = '<div class="primero"></div>', antes = null;
-    E.msgs.forEach((m, i) => {
-        if (!antes || !mismoDia(antes.ts, m.ts)) { h += `<div class="ct-dia">${esc(diaTxt(m.ts))}</div>`; antes = null; }
-        const mio = m.de === E.yo.id && !ver, junto = antes && antes.de === m.de && m.ts - antes.ts < 5 * 60000, sig = E.msgs[i + 1];
-        const ultimoDelBloque = !(sig && sig.de === m.de && sig.ts - m.ts < 5 * 60000 && mismoDia(sig.ts, m.ts));
-        h += `<div class="ct-m${mio ? ' mio' : ''}${m.de === SUPER ? (mio ? ' jefe-yo' : ' jefe') : lider(m.de) ? (mio ? ' lider-yo' : ' lider') : ''}${junto ? '' : ' sig'}${llegan && i === E.msgs.length - 1 ? ' llega' : ''}" data-m="${esc(m.id)}">
-            ${!mio ? (ultimoDelBloque ? av(m.de, 'chico') : '<span class="hueco"></span>') : ''}
-            <div class="gl">${!mio && !junto && (grupo || ver) ? `<span class="quien">${esc(nombre(m.de))}${puesto(m.de) ? ` <small>· ${puesto(m.de)}</small>` : ''}</span>` : ''}<div class="fmt">${formatear(m.texto)}</div><span class="hora">${hora(m.ts)}</span></div>
-            ${E.yo.esSuper && (E.yo.id === SUPER || m.de !== SUPER) ? `<button class="borrar" data-borrar="${esc(m.id)}" title="Borrar mensaje" aria-label="Borrar mensaje"><i class="ph-bold ph-trash"></i></button>` : ''}</div>`;
-        antes = m;
-    });
+    const raya = E.desde ? E.msgs.find(m => m.ts > E.desde && m.de !== E.yo.id)?.id : null;
+    const otro = esPrivada(k) && !ver ? otroDe(k, E.yo.id) : null, vistoHasta = E.v2 && otro ? (E.salas[k]?.vistos?.[otro] || 0) : null;
+    const ctx = { ver, grupo, k, raya, vistoHasta };
+    let h = '<div class="primero"></div>', dia = null;
+    E.msgs.forEach((m, i) => { if (!dia || !mismoDia(dia, m.ts)) { h += `<div class="ct-dia">${esc(diaTxt(m.ts))}</div>`; dia = m.ts; } h += htmlMensaje(m, i, ctx); });
+    const yaEstaba = !E.primeraVez, arriba = M.scrollTop;
     M.innerHTML = h;
-    if (abajo) M.scrollTop = M.scrollHeight;
-    $$('[data-borrar]', M).forEach(b => b.onclick = async () => {
-        if (!b.classList.contains('seguro')) { b.classList.add('seguro'); b.innerHTML = 'Borrar'; setTimeout(() => { b.classList.remove('seguro'); b.innerHTML = '<i class="ph-bold ph-trash"></i>'; }, 3000); return; }
-        try { await B.borrarMensaje(E.salaOida, b.dataset.borrar); } catch (e) { toast('No se pudo borrar.'); }
-    });
+    if (llegan) { const u = M.lastElementChild; if (u?.classList.contains('ct-m') && animar()) u.classList.add('llega'); }
+    if (E.primeraVez && raya) { const r = $('#raya', M); M.scrollTop = Math.max(0, r.offsetTop - 60); botonAbajo(M.scrollHeight - M.scrollTop - M.clientHeight > 120); }
+    else if (abajo) M.scrollTop = M.scrollHeight;
+    else if (yaEstaba) { M.scrollTop = arriba; if (llegan && E.msgs[E.msgs.length - 1]?.de !== E.yo.id) { E.abajoN++; botonAbajo(true); } }
+    const u = E.msgs[E.msgs.length - 1]; if (llegan && u?.de === E.yo.id) M.scrollTop = M.scrollHeight; // lo que yo mando siempre se ve
+    if (E.busca) marcarHallados();
 }
-/** Lo que estoy viendo cuenta como leído */
+/** Brinca a un mensaje y lo ilumina un momento */
+function irAMensaje(id) {
+    const f = $(`.ct-m[data-m="${CSS.escape(id)}"]`, $('#msgs'));
+    if (!f) { toast('Ese mensaje ya no está cargado.'); return; }
+    f.scrollIntoView({ block: 'center', behavior: animar() ? 'smooth' : 'auto' });
+    f.classList.remove('brilla'); void f.offsetWidth; f.classList.add('brilla'); setTimeout(() => f.classList.remove('brilla'), 1800);
+}
+function clicMensajes(e) {
+    const ir_ = e.target.closest('[data-ir-m]'); if (ir_) { e.preventDefault(); return irAMensaje(ir_.dataset.irM); }
+    const r = e.target.closest('[data-reac]'); if (r) { const f = r.closest('.ct-m'); return ponerReaccion(f.dataset.m, r.dataset.reac); }
+    const a = e.target.closest('.acc [data-a]'); if (a) { e.stopPropagation(); const f = a.closest('.ct-m'); return accion(a.dataset.a, f.dataset.m, a); }
+    // En el teléfono no hay "pasar el mouse": tocar el mensaje muestra sus botones
+    const f = e.target.closest('.ct-m'); if (f && !e.target.closest('a') && !matchMedia('(hover: hover)').matches) {
+        const ya = f.classList.contains('sel'); $$('.ct-m.sel', $('#msgs')).forEach(x => x.classList.remove('sel')); E.sel = ya ? null : f.dataset.m; if (!ya) f.classList.add('sel');
+    }
+}
+const msgPorId = (id) => E.msgs.find(m => m.id === id);
+function accion(a, id, boton) {
+    const m = msgPorId(id); if (!m) return;
+    if (a === 'resp') return responder(id);
+    if (a === 'reac') return abrirPop(boton, `<div class="pop-reac">${REAC.map(e => `<button data-pr="${e}" aria-label="${e}" class="${m.reac?.[E.yo.id] === e ? 'on' : ''}">${e}</button>`).join('')}</div>`, (b) => { if (b.dataset.pr) { ponerReaccion(id, b.dataset.pr); return true; } });
+    if (a === 'mas') {
+        const k = E.salaOida, mio = m.de === E.yo.id && meToca(k), fijo = E.salas[k]?.fijado?.id === id;
+        const ops = [];
+        if (E.v2 && puedoEscribir(k)) ops.push(['resp', 'arrow-bend-up-left', 'Responder']);
+        ops.push(['copiar', 'copy', 'Copiar texto']);
+        if (puedoFijar(k)) ops.push([fijo ? 'desfijar' : 'fijar', 'push-pin', fijo ? 'Quitar de arriba' : 'Fijar arriba']);
+        if (E.v2 && mio) ops.push(['editar', 'pencil-simple', 'Corregir']);
+        if (E.v2 && mio) ops.push(['borrarMio', 'trash', 'Borrar']);
+        else if (puedoBorrarOtro(m)) ops.push(['borrarTodo', 'trash', mio ? 'Borrar' : 'Borrar para todos']);
+        abrirPop(boton, `<div class="pop-menu" role="menu">${ops.map(([q, i, t]) => `<button role="menuitem" data-op="${q}" class="${q.startsWith('borrar') ? 'peligro' : ''}"><i class="ph-bold ph-${i}"></i>${t}</button>`).join('')}</div>`, (b) => {
+            const op = b.dataset.op; if (!op) return;
+            if (op.startsWith('borrar') && !b.classList.contains('seguro')) { b.classList.add('seguro'); b.innerHTML = '<i class="ph-bold ph-warning"></i>Pícale otra vez para borrar'; return false; }
+            hacer(op, m); return true;
+        });
+    }
+}
+async function hacer(op, m) {
+    const k = E.salaOida, ult = E.msgs[E.msgs.length - 1]?.id === m.id ? { ts: m.ts } : null;
+    try {
+        if (op === 'resp') responder(m.id);
+        else if (op === 'copiar') { await navigator.clipboard.writeText(plano(m.texto, 99999)); toast('<b>Copiado</b>'); }
+        else if (op === 'fijar') { await B.fijar(k, m); }
+        else if (op === 'desfijar') { await B.fijar(k, null); }
+        else if (op === 'editar') editarMensaje(m);
+        else if (op === 'borrarMio') await B.borrarMio(k, m.id, ult);
+        else if (op === 'borrarTodo') await B.borrarMensaje(k, m.id);
+    } catch (e) { console.error(e); toast(e?.code === 'permission-denied' ? 'No tienes permiso para eso.' : 'No se pudo. Revisa tu internet.'); }
+}
+async function ponerReaccion(id, emoji) {
+    const m = msgPorId(id); if (!m || !E.v2) return;
+    const quitar = m.reac?.[E.yo.id] === emoji;
+    m.reac = { ...(m.reac || {}) }; if (quitar) delete m.reac[E.yo.id]; else m.reac[E.yo.id] = emoji; pintarMensajes(false); // se ve al momento
+    try { await B.reaccionar(E.salaOida, id, quitar ? null : emoji); } catch (e) { console.error(e); toast('No se guardó la reacción.'); }
+}
+
+// Ventanita flotante (reacciones y el menú de "Más")
+function abrirPop(ancla, html, alPicar) {
+    cerrarPop(); const p = document.createElement('div'); p.className = 'ct-pop'; p.id = 'ct-pop'; p.innerHTML = html; document.body.appendChild(p);
+    const r = ancla.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    let x = Math.min(Math.max(8, r.right - w), innerWidth - w - 8), y = r.top - h - 6; if (y < 8) y = r.bottom + 6;
+    p.style.left = x + 'px'; p.style.top = Math.min(y, innerHeight - h - 8) + 'px';
+    p.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && alPicar(b) !== false) cerrarPop(); });
+    setTimeout(() => document.addEventListener('pointerdown', fueraPop, true), 0);
+    $('button', p)?.focus({ preventScroll: true });
+}
+function fueraPop(e) { if (!e.target.closest('#ct-pop')) cerrarPop(); }
+function cerrarPop() { $('#ct-pop')?.remove(); document.removeEventListener('pointerdown', fueraPop, true); }
+
+// ---------- Buscar dentro de la conversación ----------
+const barraBuscar = () => `<div class="ct-buscar"><i class="ph-bold ph-magnifying-glass"></i><input id="q-msg" placeholder="Buscar en esta conversación" aria-label="Buscar en esta conversación" autocomplete="off">
+    <span class="nota" id="q-n"></span><button class="bt-i chico" data-q="-1" aria-label="Anterior"><i class="ph-bold ph-caret-up"></i></button><button class="bt-i chico" data-q="1" aria-label="Siguiente"><i class="ph-bold ph-caret-down"></i></button>
+    <button class="bt-i chico" data-q="x" aria-label="Cerrar búsqueda"><i class="ph-bold ph-x"></i></button></div>`;
+function abrirBuscar() {
+    if (E.busca) { $('#q-msg')?.focus(); return; }
+    E.busca = { q: '', i: 0, ids: [] }; $('#ct-arriba').insertAdjacentHTML('beforeend', barraBuscar()); armarBuscar(); $('#q-msg').focus();
+}
+function armarBuscar() {
+    const q = $('#q-msg'); if (!q) return; q.value = E.busca.q;
+    q.oninput = () => { E.busca.q = q.value; E.busca.i = 0; marcarHallados(true); };
+    q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); mover(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarBuscar(); } };
+    $$('[data-q]', $('.ct-buscar')).forEach(b => b.onclick = () => b.dataset.q === 'x' ? cerrarBuscar() : mover(+b.dataset.q));
+    marcarHallados();
+}
+function mover(d) { const B_ = E.busca; if (!B_?.ids.length) return; B_.i = (B_.i + d + B_.ids.length) % B_.ids.length; marcarHallados(true); }
+function marcarHallados(irAlli) {
+    const B_ = E.busca, M = $('#msgs'); if (!B_ || !M) return;
+    const q = normal(B_.q.trim());
+    B_.ids = q.length < 2 ? [] : E.msgs.filter(m => !m.borrado && (normal(m.texto).includes(q) || normal(nombre(m.de)).includes(q))).map(m => m.id).reverse(); // del más nuevo al más viejo
+    $$('.ct-m.hallado', M).forEach(x => x.classList.remove('hallado', 'actual'));
+    B_.ids.forEach((id, n) => $(`.ct-m[data-m="${CSS.escape(id)}"]`, M)?.classList.add('hallado', ...(n === B_.i ? ['actual'] : [])));
+    const t = $('#q-n'); if (t) t.textContent = q.length < 2 ? '' : B_.ids.length ? `${B_.i + 1} de ${B_.ids.length}` : 'Nada';
+    if (irAlli && B_.ids.length) $(`.ct-m[data-m="${CSS.escape(B_.ids[B_.i])}"]`, M)?.scrollIntoView({ block: 'center' });
+}
+function cerrarBuscar() { E.busca = null; $('.ct-buscar')?.remove(); $$('.ct-m.hallado').forEach(x => x.classList.remove('hallado', 'actual')); $('#escribe textarea')?.focus(); }
+
+/** Lo que estoy viendo cuenta como leído. En los chats de dos también avisa "Visto" */
 function marcarLoVisto() {
     if (!E.yo || !visible() || E.vista.t !== 'sala') return;
     const k = E.vista.sala, u = E.msgs[E.msgs.length - 1]; if (!meToca(k) || !u || E.salaOida !== k) return;
     const t = Math.max(u.ts, E.salas[k]?.ultimo?.ts || 0);
-    if ((E.lect[k] || 0) < t) { E.lect[k] = t; B.marcarSala(k, t).catch(() => {}); pintarLista(); avisarEstado(); }
+    if ((E.lect[k] || 0) < t) {
+        E.lect[k] = t; B.marcarSala(k, t).catch(() => {}); pintarLista(); avisarEstado();
+        const delOtro = [...E.msgs].reverse().find(m => m.de !== E.yo.id);
+        if (E.v2 && esPrivada(k) && delOtro && (E.salas[k]?.vistos?.[E.yo.id] || 0) < delOtro.ts) B.marcarVisto(k, delOtro.ts);
+    }
 }
 
+// ---------- Escribir ----------
 const HERR = [['negrita', 'text-b', 'Negritas (Ctrl+B)'], ['cursiva', 'text-italic', 'Cursivas (Ctrl+I)'], ['tachado', 'text-strikethrough', 'Tachado'], ['lista', 'list-bullets', 'Viñetas'], ['numeros', 'list-numbers', 'Lista numerada'], ['enlace', 'link', 'Enlace']];
 const herramientas = (titulo) => `<div class="ct-herr" role="toolbar" aria-label="Formato">${HERR.concat(titulo ? [['titulo', 'text-h', 'Título']] : []).map(([q, i, t]) => `<button type="button" data-f="${q}" title="${t}" aria-label="${t}"><i class="ph-bold ph-${i}"></i></button>`).join('')}</div>`;
 function cajaEscribir() {
-    return `<form class="ct-escribe" id="escribe"><div class="ct-fila">
+    return `<form class="ct-escribe" id="escribe"><div id="ct-accion"></div><div class="ct-menc" id="menc" hidden role="listbox" aria-label="Mencionar a"></div><div class="ct-fila">
         <button type="button" class="bt-i ct-aa${E.formatoOn ? ' on' : ''}" id="aa" title="Formato" aria-label="Formato" aria-pressed="${E.formatoOn}"><i class="ph-bold ph-text-aa"></i></button>
-        <div class="ct-caja">${E.formatoOn ? herramientas(false) : ''}<textarea rows="1" placeholder="Escribe un mensaje" aria-label="Mensaje" maxlength="4000"></textarea></div>
+        <div class="ct-caja">${E.formatoOn ? herramientas(false) : ''}<textarea rows="1" placeholder="${E.v2 ? 'Escribe un mensaje · @ para mencionar' : 'Escribe un mensaje'}" aria-label="Mensaje" maxlength="4000"></textarea></div>
         <button class="ct-enviar" id="enviar" disabled aria-label="Enviar" title="Enviar"><i class="ph-fill ph-paper-plane-right"></i></button></div></form>`;
 }
 const atajos = (ta, e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && ['b', 'i'].includes(e.key.toLowerCase())) { e.preventDefault(); aplicarFormato(ta, e.key.toLowerCase() === 'b' ? 'negrita' : 'cursiva'); } };
 const conHerramientas = (raiz, ta) => raiz.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { e.preventDefault(); aplicarFormato(ta, b.dataset.f); } });
+/** La barrita arriba de la caja: a qué mensaje respondes, o que estás corrigiendo uno */
+function pintarAccion() {
+    const A = $('#ct-accion'), env = $('#enviar'); if (!A) return; const a = E.accion;
+    A.innerHTML = !a ? '' : `<div class="ct-acc-barra${a.tipo === 'editar' ? ' ed' : ''}"><i class="ph-bold ph-${a.tipo === 'editar' ? 'pencil-simple' : 'arrow-bend-up-left'}"></i>
+        <button type="button" class="crece" data-ir-m="${esc(a.m.id)}"><b>${a.tipo === 'editar' ? 'Corrigiendo tu mensaje' : `Respondiendo a ${esc(a.m.de === E.yo.id ? 'ti' : nombre(a.m.de))}`}</b><span>${esc(plano(a.m.texto, 120))}</span></button>
+        <button type="button" class="bt-i chico" id="acc-x" title="Cancelar (Esc)" aria-label="Cancelar"><i class="ph-bold ph-x"></i></button></div>`;
+    if (a) { $('#acc-x').onclick = cancelarAccion; $('[data-ir-m]', A).onclick = () => irAMensaje(a.m.id); }
+    if (env) env.innerHTML = `<i class="ph-${a?.tipo === 'editar' ? 'bold ph-check' : 'fill ph-paper-plane-right'}"></i>`;
+}
+function responder(id) { const m = msgPorId(id); if (!m || !E.v2) return; E.accion = { tipo: 'resp', m }; pintarAccion(); const ta = $('#escribe textarea'); ta?.focus(); }
+function editarMensaje(m) {
+    const ta = $('#escribe textarea'); if (!ta) return;
+    if (!E.accion || E.accion.tipo !== 'editar') E.guardado = ta.value; // lo que llevabas escrito regresa al terminar
+    E.accion = { tipo: 'editar', m }; pintarAccion(); ta.value = m.texto; ta.dispatchEvent(new Event('input')); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function cancelarAccion() {
+    const ta = $('#escribe textarea'), ed = E.accion?.tipo === 'editar'; E.accion = null; pintarAccion();
+    if (ed && ta) { ta.value = E.guardado || ''; E.guardado = ''; ta.dispatchEvent(new Event('input')); } ta?.focus();
+}
 function armarCaja(k) {
-    const F = $('#escribe'), ta = $('textarea', F), env = $('#enviar');
-    ta.value = E.borradores[k] || '';
-    const crecer = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; env.disabled = !ta.value.trim(); };
-    ta.addEventListener('input', crecer); crecer();
+    const F = $('#escribe'), ta = $('textarea', F), env = $('#enviar'), MN = $('#menc');
+    ta.value = borrador.leer(k); pintarAccion();
+    let tB; const crecer = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; env.disabled = !ta.value.trim(); };
+    ta.addEventListener('input', () => { crecer(); if (E.accion?.tipo !== 'editar') { clearTimeout(tB); tB = setTimeout(() => borrador.poner(k, ta.value), 400); } buscarMencion(); }); crecer();
+    // @menciones: al escribir @ salen los nombres
+    let M = { lista: [], i: 0, desde: -1 };
+    const cerrarM = () => { MN.hidden = true; M.lista = []; };
+    function buscarMencion() {
+        if (!E.v2) return; const c = ta.selectionStart, antes = ta.value.slice(0, c), r = /(^|\s)@([A-Za-zÁÉÍÓÚÑáéíóúñü]{0,20})$/.exec(antes);
+        if (!r) return cerrarM();
+        const q = normal(r[2]); M.desde = c - r[2].length - 1;
+        M.lista = mencionables(k).filter(x => !q || normal(x.nombre).split(/\s+/).some(p => p.startsWith(q))).slice(0, 6); M.i = 0;
+        if (!M.lista.length) return cerrarM();
+        pintarM();
+    }
+    const pintarM = () => { MN.hidden = false; MN.innerHTML = M.lista.map((x, n) => `<button type="button" role="option" aria-selected="${n === M.i}" class="${n === M.i ? 'on' : ''}" data-mn="${n}">${av(x.id, 'mini')}<span>${nom(x.id, x.nombre)}</span>${eti(x.id)}</button>`).join(''); };
+    const ponerM = (x) => { const n = '@' + primerNombre(x.id) + ' '; ta.setRangeText(n, M.desde, ta.selectionStart, 'end'); (E.menc = E.menc || new Set()).add(x.id); cerrarM(); ta.dispatchEvent(new Event('input')); ta.focus(); };
+    MN.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-mn]'); if (b) { e.preventDefault(); ponerM(M.lista[+b.dataset.mn]); } });
+    ta.addEventListener('blur', () => setTimeout(cerrarM, 150));
     ta.addEventListener('keydown', (e) => {
+        if (!MN.hidden && M.lista.length) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); M.i = (M.i + (e.key === 'ArrowDown' ? 1 : -1) + M.lista.length) % M.lista.length; pintarM(); return; }
+            if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); ponerM(M.lista[M.i]); return; }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarM(); return; }
+        }
+        if (e.key === 'Escape' && E.accion) { e.preventDefault(); e.stopPropagation(); cancelarAccion(); return; }
+        // Flecha arriba con la caja vacía: corregir tu último mensaje
+        if (e.key === 'ArrowUp' && !ta.value && E.v2 && !E.accion) { const m = [...E.msgs].reverse().find(x => x.de === E.yo.id && !x.borrado && !x.pend); if (m) { e.preventDefault(); editarMensaje(m); } return; }
         atajos(ta, e); if (e.key !== 'Enter' || e.isComposing) return;
         const enviaConEnter = matchMedia('(hover: hover)').matches; // en computadora Enter envía y Shift+Enter baja de renglón
         if (enviaConEnter && !e.shiftKey) { e.preventDefault(); F.requestSubmit(); return; }
         if (seguirLista(ta)) e.preventDefault();
     });
     conHerramientas(F, ta);
-    $('#aa').onclick = () => { E.formatoOn = !E.formatoOn; guardarBorrador(); const v = ta.value, s = ta.selectionStart; F.outerHTML = cajaEscribir(); armarCaja(k); const t2 = $('#escribe textarea'); t2.value = v; t2.focus(); t2.setSelectionRange(s, s); };
+    $('#aa').onclick = () => { E.formatoOn = !E.formatoOn; const v = ta.value, s = ta.selectionStart; F.outerHTML = cajaEscribir(); armarCaja(k); const t2 = $('#escribe textarea'); t2.value = v; t2.dispatchEvent(new Event('input')); t2.focus(); t2.setSelectionRange(s, s); };
     F.onsubmit = async (e) => {
         e.preventDefault(); const texto = ta.value.trim(); if (!texto) return;
-        ta.value = ''; E.borradores[k] = ''; crecer(); ta.focus();
-        try { await B.enviar(k, texto); }
+        const a = E.accion;
+        if (a?.tipo === 'editar') {
+            if (texto === a.m.texto) return cancelarAccion();
+            const ult = E.msgs[E.msgs.length - 1]?.id === a.m.id ? { ts: a.m.ts } : null;
+            E.accion = null; pintarAccion(); ta.value = E.guardado || ''; E.guardado = ''; crecer();
+            try { await B.editar(k, a.m.id, texto, ult); } catch (x) { console.error(x); toast('No se corrigió. Revisa tu internet.'); }
+            return;
+        }
+        // A quién menciona: los que eligió de la lista y los @Nombre escritos a mano (si el nombre no se repite en el equipo)
+        const cuenta = {}; mencionables(k).forEach(x => { const n = normal(primerNombre(x.id)); cuenta[n] = (cuenta[n] || 0) + 1; });
+        const menciona = E.v2 ? mencionables(k).filter(x => { const n = normal(primerNombre(x.id)); return new RegExp(`(^|[\\s(])@${n}(?![a-z])`).test(normal(texto)) && (cuenta[n] === 1 || E.menc?.has(x.id)); }).map(x => x.id) : [];
+        const extra = { ...(a?.tipo === 'resp' ? { resp: { id: a.m.id, de: a.m.de, texto: plano(a.m.texto, 140) } } : {}), ...(menciona.length ? { menciona } : {}) };
+        ta.value = ''; borrador.poner(k, ''); E.accion = null; E.menc = null; pintarAccion(); crecer(); ta.focus();
+        try { await B.enviar(k, texto, extra); }
         catch (x) { console.error(x); ta.value = texto; crecer(); toast(x?.code === 'permission-denied' ? 'No tienes permiso de escribir aquí.' : 'No se envió. Revisa tu internet.'); }
     };
     if (matchMedia('(hover: hover)').matches && (abierto || !EMBED)) setTimeout(() => ta.focus({ preventScroll: true }), 30);
 }
-function guardarBorrador() { const ta = $('#escribe textarea'); if (ta && E.salaOida) E.borradores[E.salaOida] = ta.value; }
+function guardarBorrador() { const ta = $('#escribe textarea'); if (ta && E.salaOida && E.accion?.tipo !== 'editar') borrador.poner(E.salaOida, ta.value); }
 
 // ---------- Avisos ----------
 function pintarAvisos() {
@@ -575,7 +810,7 @@ function pintarAjustes(V) {
     $('#pf-guardar').onclick = async () => { try { await B.guardarPerfil(ed.valor()); toast('<b>Foto guardada</b>'); } catch (e) { toast('No se guardó. Revisa tu internet.'); } };
     $('#aj-sonido').onchange = (e) => { PREFS.sonido = e.target.checked; guardarPrefs(); if (PREFS.sonido) sonar(); };
     if (E.yo.esSuper) pintarPines();
-    $('#aj-salir')?.addEventListener('click', () => B.salir());
+    $('#aj-salir')?.addEventListener('click', () => salir());
 }
 
 async function pintarPines() {

@@ -239,3 +239,104 @@ html.embed .ct-cab { min-height: 56px; }
 }
 
 .ct-red { position: fixed; left: 0; right: 0; top: 0; z-index: 30; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 7px 12px; background: #b45309; color: #fff; font-size: 13px; font-weight: 600; }
+
+/* =====================================================================
+   CHAT 2 · conversación nueva: respuestas, reacciones, menciones, fijado, buscar
+   Ligero a propósito: sin sombras pesadas ni efectos; con "Animaciones: Pocas" no se mueve nada.
+   ===================================================================== */
+:root { --fondo: #f6f7f7; --gl: #fff; --gl-b: #e6e9e9; --acento: #2563eb; --acento-s: #e8efff; --menc: #fff1b8; --menc-t: #7a4b00; }
+html.dark { --fondo: #0a0d0d; --gl: #182020; --gl-b: #243030; --acento: #7aa2ff; --acento-s: #17213d; --menc: #4a3a08; --menc-t: #ffe08a; }
+html.pocas *, html.pocas *::before, html.pocas *::after { animation: none !important; transition: none !important; }
+
+.ct-msgs-env { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: var(--fondo); }
+.ct-msgs { background: var(--fondo); padding: 12px 14px 12px; scroll-padding: 60px; }
+.ct-dia { background: var(--papel); border: 1px solid var(--borde); box-shadow: 0 1px 1px rgb(0 0 0 / .03); position: sticky; top: 6px; z-index: 2; }
+
+/* Cada mensaje */
+.ct-m { position: relative; margin-top: 2px; border-radius: 12px; }
+.ct-m.sig { margin-top: 12px; }
+.ct-m .cu { min-width: 0; max-width: min(80%, 580px); display: flex; flex-direction: column; align-items: flex-start; }
+.ct-m.mio .cu { align-items: flex-end; }
+.ct-m .gl { max-width: 100%; background: var(--gl); box-shadow: inset 0 0 0 1px var(--gl-b); border-radius: 18px; padding: 7px 12px 6px; line-height: 1.42; }
+.ct-m.fin:not(.mio) .gl { border-bottom-left-radius: 6px; } .ct-m.mio.fin .gl { border-bottom-right-radius: 6px; }
+.ct-m.mio .gl { background: var(--mio); color: var(--mio-t); box-shadow: none; border-radius: 18px; }
+.ct-m.mio.fin .gl { border-bottom-right-radius: 6px; }
+.ct-m .hora { display: inline-flex; gap: 4px; align-items: center; float: right; margin: 6px 0 0 10px; font-size: 10.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ct-m .hora .ed { font-style: italic; opacity: .9; }
+.ct-m .hora .est { font-size: 13px; } .ct-m .hora .est.visto { color: #60a5fa; } html.dark .ct-m.mio .hora .est.visto { color: #2563eb; }
+.ct-m.pend .gl { opacity: .75; }
+.ct-m.borrado .gl { background: transparent; box-shadow: inset 0 0 0 1px var(--borde2); color: var(--t3); }
+.ct-m.mio.borrado .gl { color: var(--t3); } .ct-m.mio.borrado .hora { color: var(--t3); }
+.ct-borrado { margin: 0; font-style: italic; font-size: 13px; display: inline-flex; gap: 5px; align-items: center; }
+.ct-m.me-mencionan .gl { box-shadow: inset 3px 0 0 var(--aviso-b), inset 0 0 0 1px var(--gl-b); }
+.menc { background: var(--acento-s); color: var(--acento); font-weight: 650; border-radius: 5px; padding: 0 3px; }
+.menc.yo { background: var(--menc); color: var(--menc-t); }
+.ct-m.mio .menc { background: rgb(255 255 255 / .16); color: inherit; } html.dark .ct-m.mio .menc { background: rgb(0 0 0 / .1); }
+
+/* La cita del mensaje al que responde: un toque y brinca al original */
+.cita { display: flex; flex-direction: column; text-align: left; width: 100%; min-width: 120px; margin: 2px 0 5px; padding: 5px 9px; border-radius: 9px; background: rgb(0 0 0 / .045); box-shadow: inset 3px 0 0 var(--acento); font-size: 12.5px; line-height: 1.35; }
+.cita b { font-weight: 700; color: var(--acento); font-size: 12px; } .cita span { color: var(--t2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cita.jefe { box-shadow: inset 3px 0 0 var(--jefe); } .cita.jefe b { color: var(--jefe); } .cita.lider { box-shadow: inset 3px 0 0 var(--lider); } .cita.lider b { color: var(--lider); }
+html.dark .cita { background: rgb(255 255 255 / .06); }
+.ct-m.mio .cita { background: rgb(255 255 255 / .13); box-shadow: inset 3px 0 0 rgb(255 255 255 / .7); } .ct-m.mio .cita b, .ct-m.mio .cita span { color: inherit; } .ct-m.mio .cita span { opacity: .85; }
+html.dark .ct-m.mio .cita { background: rgb(0 0 0 / .07); box-shadow: inset 3px 0 0 rgb(0 0 0 / .45); }
+.cita:hover { filter: brightness(.97); }
+
+/* Reacciones */
+.reacs { display: flex; flex-wrap: wrap; gap: 4px; margin: -5px 6px 0; position: relative; z-index: 1; }
+.reac { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--papel); border: 1px solid var(--borde); font-size: 13px; line-height: 1; }
+.reac b { font-size: 11.5px; font-weight: 650; color: var(--t2); }
+.reac.mia { background: var(--acento-s); border-color: var(--acento); } .reac.mia b { color: var(--acento); }
+.reac:not([disabled]):hover { border-color: var(--borde2); } .reac[disabled] { cursor: default; }
+
+/* Los botones de cada mensaje: aparecen al pasar el mouse (o al tocar el mensaje en el teléfono) */
+.ct-m .acc { align-self: center; display: flex; gap: 1px; padding: 2px; border-radius: 10px; background: var(--papel); border: 1px solid var(--borde); opacity: 0; pointer-events: none; transition: opacity .12s; margin: 0 4px; }
+.ct-m .acc button { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--t2); font-size: 15px; }
+.ct-m .acc button:hover { background: var(--s2); color: var(--tinta); }
+@media (hover: hover) { .ct-m:hover .acc, .ct-m:focus-within .acc { opacity: 1; pointer-events: auto; } }
+.ct-m.sel .acc { opacity: 1; pointer-events: auto; }
+.ct-m.sel .gl { filter: brightness(.96); }
+@media (prefers-reduced-motion: no-preference) {
+    .ct-m.brilla .gl { animation: brilla 1.6s ease-out; }
+    @keyframes brilla { 0%, 35% { box-shadow: 0 0 0 3px var(--acento); } }
+}
+@media (prefers-reduced-motion: reduce) { .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); } }
+html.pocas .ct-m.brilla .gl { box-shadow: 0 0 0 3px var(--acento); }
+.ct-m.hallado .gl { box-shadow: inset 0 0 0 2px var(--aviso-b); } .ct-m.hallado.actual .gl { box-shadow: 0 0 0 3px var(--aviso-b); }
+
+/* "Mensajes nuevos" y el botón para bajar */
+.ct-raya { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--rojo); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ct-raya::before, .ct-raya::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--rojo) 45%, transparent); }
+.ct-abajo { position: absolute; right: 14px; bottom: 12px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; background: var(--papel); border: 1px solid var(--borde2); display: grid; place-items: center; font-size: 18px; box-shadow: 0 6px 18px -8px rgb(0 0 0 / .35); }
+.ct-abajo .cuenta { position: absolute; top: -6px; right: -4px; }
+
+/* Lo fijado y la búsqueda, debajo del encabezado */
+.ct-fijo { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--borde); background: var(--papel); flex: none; }
+.ct-fijo > .crece { display: flex; gap: 8px; align-items: center; min-width: 0; text-align: left; padding: 4px 0; font-size: 13px; color: var(--t2); }
+.ct-fijo > .crece i { color: var(--acento); font-size: 15px; flex: none; }
+.ct-fijo > .crece span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ct-fijo b { color: var(--tinta); font-weight: 650; }
+.bt-i.chico { width: 30px; height: 30px; font-size: 15px; border-radius: 8px; }
+.ct-buscar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--borde); background: var(--papel); flex: none; }
+.ct-buscar > i { color: var(--t3); } .ct-buscar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; height: 32px; font-size: 14px; }
+.ct-buscar .nota { margin: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* La caja de escribir: a qué respondes y la lista de @menciones */
+.ct-escribe { position: relative; }
+.ct-acc-barra { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--s2); box-shadow: inset 3px 0 0 var(--acento); }
+.ct-acc-barra.ed { box-shadow: inset 3px 0 0 var(--aviso-b); }
+.ct-acc-barra > i { color: var(--acento); font-size: 16px; flex: none; } .ct-acc-barra.ed > i { color: var(--t2); }
+.ct-acc-barra .crece { display: flex; flex-direction: column; min-width: 0; text-align: left; font-size: 12.5px; line-height: 1.3; }
+.ct-acc-barra .crece b { font-weight: 700; } .ct-acc-barra .crece span { color: var(--t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-menc { position: absolute; left: 10px; right: 10px; bottom: calc(100% - 4px); z-index: 6; background: var(--papel); border: 1px solid var(--borde2); border-radius: 12px; padding: 4px; box-shadow: var(--sombra); max-width: 340px; }
+.ct-menc button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 13.5px; }
+.ct-menc button.on, .ct-menc button:hover { background: var(--s2); } .ct-menc button span { flex: 1; }
+
+/* Ventanitas: reacciones y "Más" */
+.ct-pop { position: fixed; z-index: 40; background: var(--papel); border: 1px solid var(--borde2); border-radius: 14px; box-shadow: var(--sombra); padding: 4px; }
+.pop-reac { display: flex; gap: 2px; } .pop-reac button { width: 38px; height: 38px; border-radius: 10px; font-size: 21px; display: grid; place-items: center; }
+.pop-reac button:hover, .pop-reac button.on { background: var(--s3); }
+.pop-menu { display: flex; flex-direction: column; min-width: 190px; } .pop-menu button { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 9px; text-align: left; font-size: 13.5px; }
+.pop-menu button:hover, .pop-menu button:focus-visible { background: var(--s2); } .pop-menu button.peligro { color: var(--rojo); } .pop-menu button.seguro { background: var(--rojo); color: #fff; }
+.cuenta.arroba { background: var(--acento); }
+@media (prefers-reduced-motion: no-preference) { .ct-pop { animation: sube .12s ease-out; } @keyframes sube { from { opacity: 0; transform: translateY(4px); } } }
+@media (max-width: 719px) { .ct-m .cu { max-width: 84%; } .ct-m .acc { position: absolute; top: -32px; z-index: 4; } .ct-m:not(.mio) .acc { left: 36px; } .ct-m.mio .acc { right: 0; } }

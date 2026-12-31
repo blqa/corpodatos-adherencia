@@ -17,12 +17,14 @@ const ms = (t) => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : t in
 export async function crearFirebase() {
     const V = 'https://www.gstatic.com/firebasejs/11.6.1/';
     const [{ initializeApp }, F, A] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js'), import(V + 'firebase-auth.js')]);
-    const { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, writeBatch } = F;
+    const { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, writeBatch, terminate, clearIndexedDbPersistence } = F;
     const app = initializeApp({
         apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7",
         storageBucket: "tratocom-d38e7.firebasestorage.app", messagingSenderId: "205037546432", appId: "1:205037546432:web:b5bce8294aba3fa8cfb625"
     });
-    const db = getFirestore(app), auth = A.getAuth(app);
+    // Lo escrito se guarda en la computadora: si se va el internet o recargan la página antes de que vuelva, se manda solo al regresar
+    let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) { db = getFirestore(app); }
+    const auth = A.getAuth(app);
     const EST = { serverTimestamps: 'estimate' };
     let yo = null;
     // Asesor: <id>.<v>@chat.omt.godsplan.site; v sube cuando el supervisor le reinicia el PIN (la cuenta anterior deja de servir)
@@ -32,8 +34,13 @@ export async function crearFirebase() {
     const clave = (id, pin) => id === SUPER ? pin : `omt-${pin}-chat`; // Firebase pide 6 letras como mínimo; el PIN puede ser de 4
     const lista = (snap) => { const L = []; snap.forEach(d => L.push({ id: d.id, ...d.data(EST) })); return L; };
 
+    /** Las reglas nuevas (v2) dejan leer chat_config; las de antes no. Sin ellas el chat sigue igual que antes, sin respuestas, reacciones ni lo demás */
+    let v2 = null;
+    const conV2 = async () => { if (v2 !== null) return v2; try { await getDoc(doc(db, 'chat_config', 'version')); v2 = true; } catch (e) { v2 = e?.code === 'permission-denied' ? false : null; } return !!v2; };
+    const campos = (sala) => sala === 'general' ? ['tipo', 'ultimo', 'actualizado'] : ['tipo', 'miembros', 'ultimo', 'actualizado'];
     return {
         demo: false,
+        conV2,
         /** ID → puesto de quienes no son solo asesores */
         puestos: PUESTOS,
         /** cb(usuario o null). usuario = { id, esSuper }. esSuper: entró con cuenta del panel (supervisor o team leader) y maneja el chat. Una cuenta que no es del chat cuenta como "nadie" */
@@ -51,7 +58,8 @@ export async function crearFirebase() {
         marcarCreada(id, v) { return reintentar(() => setDoc(doc(db, 'chat_cuentas', id), { v, creada: true })); },
         /** Justo después de entrar, Firestore a veces todavía no tiene la sesión nueva: se renueva y ya */
         refrescar: () => auth.currentUser?.getIdToken(true).catch(() => {}),
-        salir: () => A.signOut(auth),
+        /** Al salir se borra lo guardado en esta computadora (otra persona puede usarla después) y se recarga limpio */
+        async salir() { await A.signOut(auth).catch(() => {}); try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) {} try { Object.keys(localStorage).filter(k => k.startsWith('chatBorr:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); },
         async equipo() {
             const L = [];
             (await getDocs(collection(db, 'operadores'))).forEach(d => { if (d.id === SUPER) return; const o = d.data(); L.push({ id: d.id, nombre: o.nombreCorto || o.nombre || d.id, completo: o.nombre || '' }); });
@@ -83,12 +91,13 @@ export async function crearFirebase() {
         },
         oirMensajes(sala, cb, mal) {
             return onSnapshot(query(collection(db, 'chat_salas', sala, 'mensajes'), orderBy('ts', 'desc'), limit(150)),
-                (s) => cb(lista(s).map(m => ({ ...m, ts: ms(m.ts) ?? Date.now() })).reverse()), mal);
+                (s) => { const L = []; s.forEach(d => L.push({ id: d.id, ...d.data(EST), pend: d.metadata.hasPendingWrites })); cb(L.map(m => ({ ...m, ts: ms(m.ts) ?? Date.now(), editado: ms(m.editado) })).reverse()); }, mal);
         },
         /** El mensaje y el "último mensaje" de la conversación van juntos. La conversación se escribe completa (igual si ya existe):
          *  así no hay que preguntar antes si existe y el mensaje sale al instante, también con internet lento. */
-        enviar(sala, texto) {
+        enviar(sala, texto, extra = {}) {
             const msg = doc(collection(db, 'chat_salas', sala, 'mensajes')); // el mismo id en cada intento: no se duplica
+            if (v2) return this._enviarV2(sala, texto, extra, msg);
             const ultimo = () => ({ de: yo.id, texto: texto.slice(0, 160), ts: serverTimestamp() });
             const sala_ = () => sala === 'general' ? { tipo: 'general', ultimo: ultimo(), actualizado: serverTimestamp() } : { tipo: 'privado', miembros: sala.split('__').slice(1), ultimo: ultimo(), actualizado: serverTimestamp() };
             return reintentar(() => { const b = writeBatch(db); b.set(msg, { de: yo.id, texto, ts: serverTimestamp() }); b.set(doc(db, 'chat_salas', sala), sala_()); return b.commit(); }, 2)
@@ -99,6 +108,36 @@ export async function crearFirebase() {
                     await reintentar(() => setDoc(doc(db, 'chat_salas', sala), sala_()), 3).catch(x => console.warn('chat: el mensaje salió pero no se actualizó la lista', x));
                 });
         },
+        /** Con las reglas nuevas: respuesta a un mensaje y menciones. La sala se escribe solo en sus campos, para no borrar el mensaje fijado ni los vistos */
+        _enviarV2(sala, texto, extra, msg) {
+            const m = { de: yo.id, texto, ts: serverTimestamp() };
+            if (extra.resp) m.resp = { id: String(extra.resp.id), de: String(extra.resp.de), texto: String(extra.resp.texto || '').slice(0, 140) };
+            if (extra.menciona?.length) m.menciona = extra.menciona.slice(0, 20);
+            const ultimo = { de: yo.id, texto: texto.slice(0, 160), ts: serverTimestamp(), ...(m.menciona ? { menciona: m.menciona } : {}), ...(m.resp && m.resp.de !== yo.id ? { respA: m.resp.de } : {}) };
+            const s = sala === 'general' ? { tipo: 'general', ultimo, actualizado: serverTimestamp() } : { tipo: 'privado', miembros: sala.split('__').slice(1), ultimo, actualizado: serverTimestamp() };
+            return reintentar(() => { const b = writeBatch(db); b.set(msg, m); b.set(doc(db, 'chat_salas', sala), s, { mergeFields: campos(sala) }); return b.commit(); }, 3)
+                .catch(async (e) => {
+                    if (e?.code !== 'permission-denied') throw e;
+                    await reintentar(() => setDoc(doc(collection(db, 'chat_salas', sala, 'mensajes'), msg.id + 'b'), m), 3);
+                    await reintentar(() => setDoc(doc(db, 'chat_salas', sala), s, { mergeFields: campos(sala) }), 3).catch(x => console.warn('chat: el mensaje salió pero no se actualizó la lista', x));
+                });
+        },
+        /** Corregir un mensaje propio. Si es el último de la conversación, también la vista previa de la lista */
+        async editar(sala, id, texto, esUltimo) {
+            await reintentar(() => updateDoc(doc(db, 'chat_salas', sala, 'mensajes', id), { texto, editado: serverTimestamp() }), 3);
+            if (esUltimo) updateDoc(doc(db, 'chat_salas', sala), { ultimo: { de: yo.id, texto: texto.slice(0, 160), ts: esUltimo.ts ? new Date(esUltimo.ts) : serverTimestamp() } }).catch(() => {});
+        },
+        /** Borrar un mensaje propio: queda "Mensaje borrado" para que las respuestas sigan teniendo sentido */
+        async borrarMio(sala, id, esUltimo) {
+            await reintentar(() => updateDoc(doc(db, 'chat_salas', sala, 'mensajes', id), { texto: '', borrado: true, editado: serverTimestamp() }), 3);
+            if (esUltimo) updateDoc(doc(db, 'chat_salas', sala), { ultimo: { de: yo.id, texto: 'Mensaje borrado', ts: esUltimo.ts ? new Date(esUltimo.ts) : serverTimestamp() } }).catch(() => {});
+        },
+        /** Una reacción por persona; null la quita */
+        reaccionar: (sala, id, emoji) => reintentar(() => updateDoc(doc(db, 'chat_salas', sala, 'mensajes', id), { ['reac.' + yo.id]: emoji || deleteField() }), 3),
+        /** Fijar un mensaje arriba de la conversación (null lo quita) */
+        fijar: (sala, m) => updateDoc(doc(db, 'chat_salas', sala), { fijado: m ? { id: m.id, de: m.de, texto: String(m.texto).slice(0, 200), por: yo.id } : deleteField() }),
+        /** En los chats de dos: hasta dónde vio cada quien (la palomita de "Visto") */
+        marcarVisto: (sala, t) => updateDoc(doc(db, 'chat_salas', sala), { ['vistos.' + yo.id]: Math.round(t) }).catch(() => {}),
         borrarMensaje: (sala, id) => deleteDoc(doc(db, 'chat_salas', sala, 'mensajes', id)),
         oirDifusiones(cb, mal) {
             const conv = (s) => lista(s).map(d => ({ ...d, ts: ms(d.ts) ?? Date.now(), leidos: Object.fromEntries(Object.entries(d.leidos || {}).map(([k, v]) => [k, ms(v) ?? Date.now()])) }));
@@ -136,12 +175,19 @@ export function crearDemo(comoId = SUPER) {
     };
     let n = 0; const M = {};
     Object.entries(msgs).forEach(([s, L]) => { M[s] = L.map(([de, texto, hace]) => ({ id: 'm' + n++, de, texto, ts: ahora - hace * min })); salas[s].ultimo = { ...M[s][M[s].length - 1] }; });
+    // Para que la demo muestre de todo: una respuesta, reacciones, una mención, un mensaje corregido y uno fijado
+    { const G = M.general; G[1].reac = { '10544': '👍', '11020': '👍', '11872': '❤️' }; G[3].reac = { '10231': '🙏' };
+      G.splice(4, 0, { id: 'm' + n++, de: '10231', texto: 'Yo tampoco lo encuentro 😅', ts: ahora - 28 * min, resp: { id: G[3].id, de: G[3].de, texto: G[3].texto } });
+      G[5].resp = { id: G[3].id, de: G[3].de, texto: G[3].texto }; G[5].reac = { '11872': '🙏', '10231': '✅' };
+      G.push({ id: 'm' + n++, de: '10544', texto: '@Citlali también lo subí al grupo de la mañana', ts: ahora - 22 * min, menciona: ['11872'], editado: ahora - 21 * min });
+      salas.general.ultimo = { ...G[G.length - 1] }; salas.general.fijado = { id: G[0].id, de: G[0].de, texto: G[0].texto, por: SUPER };
+      const P = M[salaPrivada(SUPER, '11020')]; P[1].resp = { id: P[0].id, de: P[0].de, texto: P[0].texto }; salas[salaPrivada(SUPER, '11020')].vistos = { '11020': P[1].ts + 60000 }; }
     const difusiones = [
         { id: 'd1', de: SUPER, texto: '# Junta trimestral\nEl **jueves 31** a las 14:30 en la sala 2.\n- Traigan sus monitoreos\n- _Puntuales_, por favor', para: ['TODOS'], ts: ahora - 120 * min, leidos: { '10231': ahora - 100 * min, '10544': ahora - 99 * min, '11020': ahora - 80 * min } },
         { id: 'd2', de: SUPER, texto: 'Recuerden que el **1 de enero** hay guardia. Revisen su horario en su página.', para: ['10231', '11307', '12093'], ts: ahora - 300 * min, leidos: { '10231': ahora - 280 * min } },
         { id: 'd3', de: '10544', texto: 'Hoy yo reviso los tickets de **Neko**. Si traen dudas, me escriben.', para: ['TODOS'], ts: ahora - 45 * min, leidos: { '11020': ahora - 40 * min } }
     ];
-    let yo = null, lect = {}, oyentes = { perfiles: [], salas: [], lect: [], dif: [], m: {} };
+    let yo = null, lect = { general: ahora - 25 * min }, oyentes = { perfiles: [], salas: [], lect: [], dif: [], m: {} };
     const sueltaSalas = () => oyentes.salas.forEach(f => f(visibles()));
     const visibles = () => Object.fromEntries(Object.entries(salas).filter(([k, s]) => yo.id === SUPER || k === 'general' || s.miembros?.includes(yo.id) || (yo.esSuper && !s.miembros?.includes(SUPER))).map(([k, s]) => [k, JSON.parse(JSON.stringify(s))]));
     const misDif = () => difusiones.filter(d => yo.esSuper || d.para.includes('TODOS') || d.para.includes(yo.id)).map(d => ({ ...d, leidos: { ...d.leidos } })).sort((a, b) => b.ts - a.ts);
@@ -154,6 +200,12 @@ export function crearDemo(comoId = SUPER) {
     setTimeout(() => yo && yo.id !== '10544' && poner('general', '10544', 'Te lo paso en un momento.'), 18000);
     setTimeout(() => yo && poner('general', yo.id === '10231' ? '11872' : '10231', 'Ya llegué, ¿alguien me pasa el link del examen?'), 12000);
     setTimeout(() => { if (!yo || yo.esSuper) return; difusiones.push({ id: 'd' + n++, de: SUPER, texto: '**Aviso:** hoy hay monitoreo de calidad a partir de las 12.', para: ['TODOS'], ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); }, 25000);
+    // Respuesta y reacción de mentira a lo que escribas, para ver cómo llega
+    let tResp; const contestar = (sala, m) => { clearTimeout(tResp); if (!sala.startsWith('p__')) return; const otro = sala.split('__').slice(1).find(x => x !== yo.id); tResp = setTimeout(() => {
+        const r = { id: 'm' + n++, de: otro, texto: 'Va, enterado 👌', ts: Date.now(), resp: { id: m.id, de: m.de, texto: m.texto } }; M[sala].push(r); const mm = M[sala].find(x => x.id === m.id); if (mm) mm.reac = { ...(mm.reac || {}), [otro]: '👍' };
+        salas[sala].ultimo = { de: otro, texto: r.texto, ts: r.ts }; salas[sala].vistos = { ...(salas[sala].vistos || {}), [otro]: r.ts }; (oyentes.m[sala] || []).forEach(f => f(M[sala].slice())); sueltaSalas(); }, 4000); };
+    const avisaM = (sala) => { (oyentes.m[sala] || []).forEach(f => f(M[sala].map(x => ({ ...x, reac: x.reac ? { ...x.reac } : undefined })))); };
+    const sinV2 = new URLSearchParams(location.search).has('v1'); // ?v1: la demo como con las reglas de antes
     const cuenta = new Set(['10231', '10544', '11020']);
     return {
         demo: true, puestos,
@@ -173,8 +225,18 @@ export function crearDemo(comoId = SUPER) {
         oirLecturas(cb) { oyentes.lect.push(cb); cb({ ...lect }); return () => {}; },
         async marcarSala(sala, t = Date.now()) { lect[sala] = t; oyentes.lect.forEach(f => f({ ...lect })); },
         oirSalas(cb) { oyentes.salas.push(cb); cb(visibles()); return () => {}; },
-        oirMensajes(sala, cb) { const L = (oyentes.m[sala] = oyentes.m[sala] || []); L.push(cb); cb((M[sala] || []).slice()); return () => L.splice(L.indexOf(cb), 1); },
-        async enviar(sala, texto) { poner(sala, yo.id, texto); },
+        oirMensajes(sala, cb) { const L = (oyentes.m[sala] = oyentes.m[sala] || []); L.push(cb); cb((M[sala] || []).map(x => ({ ...x, reac: x.reac ? { ...x.reac } : undefined }))); return () => L.splice(L.indexOf(cb), 1); },
+        async conV2() { return !sinV2; },
+        async enviar(sala, texto, extra = {}) {
+            poner(sala, yo.id, texto); const m = M[sala][M[sala].length - 1];
+            if (!sinV2) { if (extra.resp) m.resp = { ...extra.resp }; if (extra.menciona?.length) m.menciona = extra.menciona; salas[sala].ultimo.menciona = extra.menciona; avisaM(sala); }
+            contestar(sala, m);
+        },
+        async editar(sala, id, texto, ult) { const m = M[sala].find(x => x.id === id); m.texto = texto; m.editado = Date.now(); if (ult) { salas[sala].ultimo.texto = texto; sueltaSalas(); } avisaM(sala); },
+        async borrarMio(sala, id, ult) { const m = M[sala].find(x => x.id === id); m.texto = ''; m.borrado = true; if (ult) { salas[sala].ultimo.texto = 'Mensaje borrado'; sueltaSalas(); } avisaM(sala); },
+        async reaccionar(sala, id, e) { const m = M[sala].find(x => x.id === id); m.reac = { ...(m.reac || {}) }; if (e) m.reac[yo.id] = e; else delete m.reac[yo.id]; avisaM(sala); },
+        async fijar(sala, m) { if (m) salas[sala].fijado = { id: m.id, de: m.de, texto: m.texto.slice(0, 200), por: yo.id }; else delete salas[sala].fijado; sueltaSalas(); },
+        async marcarVisto(sala, t) { salas[sala].vistos = { ...(salas[sala].vistos || {}), [yo.id]: t }; },
         async borrarMensaje(sala, id) { M[sala] = M[sala].filter(m => m.id !== id); (oyentes.m[sala] || []).forEach(f => f(M[sala].slice())); },
         oirDifusiones(cb) { oyentes.dif.push(cb); cb(misDif()); return () => {}; },
         async difundir(texto, para) { difusiones.push({ id: 'd' + n++, de: yo.id, texto, para, ts: Date.now(), leidos: {} }); oyentes.dif.forEach(f => f(misDif())); },
