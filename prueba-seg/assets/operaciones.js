@@ -10,6 +10,7 @@ import { getFirestore, doc, getDoc, onSnapshot } from "/prueba-seg/fb.js";
 import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
 import { esc, esCel, hoja, mq, quieto, vibrar } from "./cel.js?v=20261231t";
 import { entrarPanel, SUPERVISOR_ID } from "./cuentas.js?v=20270101tm";
+import { oirReparto } from "./corte-reparte.js?v=20270101co"; // además de avisar cómo va, reparte "Mi corte" a los asesores
 
 const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
 const db = getFirestore(app), auth = getAuth(app);
@@ -198,12 +199,22 @@ function pintarHoja(h, s, ajustar) {
     else if (aj.ver === 'lista') { const l = filas.filter(f => f.r > enc && f.o.size).reverse(); cuerpo = `<div class="op-bit">${l.map(f => `<article><header><h3>${esc(tx(f, 2))}</h3><time>${esc(tx(f, 1))}</time></header>${esc(tx(f, 3)).split('\n').map(t => `<p ${/ojo:|error|no pude/i.test(t) ? 'class="op-ojo"' : ''}>${t}</p>`).join('')}</article>`).join('')}</div>`; }
     else { const b = tablas({ filas: filas.filter(f => f.r >= cab), cols: s.c.map(([c, w]) => ({ c, w })), comb: s.m, enc, fija, aj }); cuerpo = `<div class="op-bs">${b.html}</div>`; cuantos = aj.fecha || b.partes > 1 ? 0 : b.cuantos; }
     pag.innerHTML = `<div class="op-cab"><h2>${esc(nombre)}</h2>${cuantos > 30 ? '<label class="field op-busca"><i class="ph-bold ph-magnifying-glass"></i><input type="search" class="input" placeholder="Buscar en la hoja" aria-label="Buscar en la hoja"></label>' : ''}
-        ${pares.length ? `<dl class="op-pares">${pares.map(p => `<div><dt>${esc(p.l)}</dt><dd>${esc(p.v.join(p.v.length === 2 && p.v.every(x => /^\d+\/\d+\/\d+$/.test(x)) ? ' al ' : ', '))}</dd></div>`).join('')}</dl>` : ''}${notas.filter(n => !/celdas amarillas/i.test(n)).map(n => `<p class="pn-nota">${esc(n)}</p>`).join('')}</div>${cuerpo}`;
+        ${pares.length ? `<dl class="op-pares">${pares.map(p => `<div><dt>${esc(p.l)}</dt><dd>${esc(p.v.join(p.v.length === 2 && p.v.every(x => /^\d+\/\d+\/\d+$/.test(x)) ? ' al ' : ', '))}</dd></div>`).join('')}</dl>` : ''}${notas.filter(n => !/celdas amarillas/i.test(n)).map(n => `<p class="pn-nota">${esc(n)}</p>`).join('')}${k === 'CORTE_SEM' || k === 'CORTE_QNA' ? '<div id="op-reparto" class="pn-nota"></div>' : ''}</div>${cuerpo}`;
+    pintarReparto();
     const q = pag.querySelector('.op-busca input'); if (q) q.addEventListener('input', () => { const v = norm(q.value).split(/\s+/).filter(Boolean); pag.querySelectorAll('tbody tr').forEach(r => { r.hidden = !!v.length && (r.classList.contains('op-sep') || !v.every(p => norm(r.textContent).includes(p))); }); });
     // Se abre donde importa: en el día de hoy o en la última columna con datos
     delete pag.dataset.fue; if (!ajustar) return; pag.scrollTo(0, 0); scrollTo(0, 0);
     const hoy = pag.querySelector('tr.op-hoy'); if (hoy) { const alto = hoy.closest('table').tHead?.offsetHeight || 0, y = hoy.offsetTop + hoy.closest('table').offsetTop; if (y + hoy.offsetHeight > pag.clientHeight - 90) { pag.scrollTop = y - alto - hoy.offsetHeight * 3; pag.dataset.fue = 1; } }
     const fin = pag.querySelector('th[data-fin]'); if (fin && fin.offsetLeft + fin.offsetWidth > pag.clientWidth) { pag.scrollLeft = fin.offsetLeft + fin.offsetWidth * 1.4 - pag.clientWidth; pag.dataset.fue = 1; }
+}
+
+// ---------- En los cortes: hasta qué día ven el suyo los asesores en su página ----------
+let reparto = null; oirReparto(x => { reparto = x; pintarReparto(); });
+function pintarReparto() {
+    const el = $('op-reparto'); if (!el || !reparto) return; const { e, hasta, avisos } = reparto;
+    const t = { listo: `Tus asesores ya ven su corte en su página, con datos hasta el ${hasta ? new Date(hasta + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : ''}.`,
+        reglas: 'Tus asesores todavía no ven su corte: falta publicar las reglas nuevas en Firebase.', sin: 'No pude sacar el corte de tus asesores con lo que subió el Excel.', error: 'No pude pasarles el corte a tus asesores. Revisa tu internet y vuelve a abrir esta página.' }[e];
+    el.innerHTML = (t ? `<p>${esc(t)}</p>` : '') + avisos.map(a => `<p>${esc(a)}</p>`).join('');
 }
 
 /** Lo que está arriba de la tabla: los datos con su etiqueta y las notas. Lo que solo sirve para capturar en Excel no sale. */

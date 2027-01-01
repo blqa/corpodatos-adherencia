@@ -4,11 +4,11 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, crono, durS, enPunto, lleva, morph } from "./panel-vivo.js?v=c203055";
-import { crearRegla } from "./regla.js?v=c203055";
-import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=c203055";
-import { partes } from "./jornada.js?v=c203055";
-import { diaDe, prisa, sinDatoLlamada, tiras, tonoDe } from "./monitor.js?v=c203055";
+import { catDe, crono, durS, enPunto, lleva, morph } from "./panel-vivo.js?v=c203534";
+import { crearRegla } from "./regla.js?v=c203534";
+import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=c203534";
+import { partes } from "./jornada.js?v=c203534";
+import { diaDe, prisa, sinDatoLlamada, tiras, tonoDe } from "./monitor.js?v=c203534";
 import { turnoDe } from "./horarios.js?v=20261231t";
 import { esc, esCel, hoja } from "./cel.js?v=20261231t";
 import { quienAjusto } from "./cuentas.js?v=20270101tm";

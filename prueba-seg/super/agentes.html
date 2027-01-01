@@ -60,8 +60,8 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=c203055">
-    <link rel="stylesheet" href="../assets/panel.css?v=c203055">
+    <link rel="stylesheet" href="../assets/asesor.css?v=c203534">
+    <link rel="stylesheet" href="../assets/panel.css?v=c203534">
     <script src="../assets/fx.js?v=20261231t" defer></script>
     <style>
         .tl { margin-bottom: 26px; } .tl[hidden] { display: none; } .tl h2 { display: block; }
@@ -200,8 +200,8 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
         import { conPuestos, entrarPanel, firmaDe, LIDER, lideres, limpio, oirPuestos, PUESTOS, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tm";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { anotarAjuste, durLetra, leerDur, mascaraDur } from "../assets/ajustes.js?v=c203055";
-        import { crono } from "../assets/panel-vivo.js?v=c203055";
+        import { anotarAjuste, durLetra, leerDur, mascaraDur } from "../assets/ajustes.js?v=c203534";
+        import { crono } from "../assets/panel-vivo.js?v=c203534";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -488,6 +488,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 
         function __arrancar() { init(); }
     </script>
+<script type="module" src="../assets/corte-reparte.js?v=20270101co"></script><!-- reparte "Mi corte" a cada asesor cuando el Excel sube datos -->
 <script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
 </body>
 </html>

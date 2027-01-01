@@ -3,7 +3,7 @@
 // Es la misma página de computadora, partida en cuatro: aquí van las pestañas, el color de la pantalla y mover comidas con el dedo.
 // En computadora no se crea nada: monitor() y plan() se salen de inmediato.
 // =====================================================================
-import { morph } from "./panel-vivo.js?v=c203055";
+import { morph } from "./panel-vivo.js?v=c203534";
 import { deMin } from "./horarios.js?v=20261231t";
 import { colorBarra, deslizar, esCel, guiaInstalar, hoja, instalada, mq, quieto, vibrar } from "./cel.js?v=20261231t";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261231t";

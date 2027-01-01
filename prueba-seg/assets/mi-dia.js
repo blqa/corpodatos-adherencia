@@ -2,7 +2,7 @@
 // Página del asesor: "Mi día", "¿Hay lugar?" y "Mi semana"
 // Solo cálculos y HTML. No escribe nada en la base.
 // =====================================================================
-import { catDe, crono, desconexiones, durS, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=c203055";
+import { catDe, crono, desconexiones, durS, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=c203534";
 import { horarioDe } from "./horarios.js?v=20261231t";
 import { quienAjusto } from "./cuentas.js?v=20270101tm";
 const ajustada = (r) => { const c = quienAjusto(r); return !c ? '' : c.id === r.asesor_id ? 'Ajustada por ti' : `Ajustada por tu ${c.puesto.toLowerCase()}`; };
@@ -10,7 +10,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 export const TU = { bath: 'tu baño', food: 'tu comida', quality: 'calidad' };
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Para tiempos programados (límites, turnos). Lo que se midió va con durS(), que trae los segundos */
-export const durTxt = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
 
 // ---------- Mi día: lista de todo lo que pasó ----------
 export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ajustes = [], ahora = Date.now() }) {

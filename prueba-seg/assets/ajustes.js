@@ -6,7 +6,7 @@
 // =====================================================================
 import { doc, writeBatch } from "/prueba-seg/fb.js";
 import { firmaDe } from "./cuentas.js?v=20270101tm";
-import { crono, durS, hms } from "./panel-vivo.js?v=c203055";
+import { crono, durS, hms } from "./panel-vivo.js?v=c203534";
 import { isoDia } from "./dia-sesion.js?v=20270101f";
 
 export const esAjuste = (r) => r.tipo_evento === 'AJUSTE';

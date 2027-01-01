@@ -3,14 +3,14 @@
 // Solo dibuja: los datos y las cuentas son los mismos del teléfono (llegan en `d`, los arma index.html).
 //   Arriba, sobre el color de lo que estás haciendo: tres relojes (salida, baño y comida) y la regla del turno.
 //   El reloj de lo que haces ahora se pone en grande. Si sales a una pausa, la regla se acerca a esa pausa.
-//   Abajo: tu día con la semana, y los horarios del equipo.
+//   Abajo: su corte (assets/corte.js), tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=c203055";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c203055";
+import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=c203534";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c203534";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c203055";
-import { crearRegla } from "./regla.js?v=c203055";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c203534";
+import { crearRegla } from "./regla.js?v=c203534";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
@@ -170,7 +170,7 @@ export function crearPcAsesor(d) {
         const ver = d.prefs().mostrar.historial, s = $('.pc-dia'); if (s.hidden === ver) s.hidden = !ver;
         if (ver) { const q = $('.pc-dia-caja'); if (!q.firstElementChild) q.innerHTML = '<div></div>'; morph(q.firstElementChild, tuDia(c)); pintarMini(); }
         const verS = d.prefs().mostrar.semana, w = $('.pc-semana'); if (w.hidden === verS) w.hidden = !verS; if (verS) { const q = $('.pc-semana-caja'); if (!q.firstElementChild) q.innerHTML = '<div></div>'; morph(q.firstElementChild, semana(c)); }
-        pintarEquipo();
+        pintarEquipo(); d.corte.pintarPc($('.pc-corte'));
     }
     /** El reloj de lo que haces pasa a grande, el color se abre desde ahí y la regla se acerca (o se aleja) */
     function cambiarCon(acerca) {
@@ -209,13 +209,14 @@ export function crearPcAsesor(d) {
             <div class="pc-arriba pc-ancho"><div class="pc-izq"><div class="pc-reloj pc-grande"></div><div class="pc-debe-caja"></div></div><div class="pc-rels"></div></div>
             <div class="pc-ancho"><div class="pc-regla" role="group"></div></div></section>
             <section class="pc-alerta pc-ancho" hidden></section>
+            <div class="pc-corte pc-ancho" hidden></div>
             <div class="pc-abajo pc-ancho">
                 <section class="pc-dia pc-sec"><h2>Tu día</h2><div class="pc-dia-caja"></div></section>
                 <section class="pc-equipo pc-sec"><header><h2>Equipo</h2><div class="pc-tabs" role="group" aria-label="Qué día ver"></div></header><p class="pc-equipo-nota"></p><div class="pc-plan"></div><div class="pc-rol" hidden></div><div class="pc-equipo-pie"></div></section>
                 <section class="pc-semana pc-sec"><h2>Tu semana</h2><div class="pc-semana-caja"></div></section>
             </div>
             <footer class="pc-pie pc-ancho">Tus pausas se registran solas desde Touchpoint y se actualizan en vivo.</footer>`;
-        document.getElementById('dashboard-view').append(raiz);
+        document.getElementById('dashboard-view').append(raiz); d.corte.conectar($('.pc-corte'));
         regla = crearRegla($('.pc-regla'), { alTocar: (i) => { const T = sobreRegla[i]; if (T) irAEvento(T.a); } });
         raiz.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && b.tagName === 'BUTTON' && HACER[b.dataset.a]) HACER[b.dataset.a](b); });
         raiz.addEventListener('change', (e) => { if (e.target.dataset.a === 'fecha' && e.target.value) { d.irA(e.target.value); pintar(); } });

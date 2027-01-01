@@ -61,7 +61,8 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=c203055">
+    <link rel="stylesheet" href="assets/asesor.css?v=c203534">
+    <link rel="stylesheet" href="assets/corte.css?v=20270101co">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
         try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
@@ -69,7 +70,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <script src="assets/ext-estado.js?v=20261231t"></script>
     <script src="assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="assets/fx.js?v=20261231t" defer></script>
-    <script src="assets/tour.js?v=20261231a" defer></script>
+    <script src="assets/tour.js?v=20270101co" defer></script>
     
     <style>.en-panel { font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .en-panel.hidden { display: none; }</style>
 </head>
@@ -156,16 +157,17 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { initializeApp } from "/prueba-seg/fb.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "/prueba-seg/fb.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "/prueba-seg/fb.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=c203055";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=c203055";
-        import { jornadaDe } from "./assets/jornada.js?v=c203055";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=c203534";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=c203534";
+        import { jornadaDe } from "./assets/jornada.js?v=c203534";
         import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=c203055";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=c203055";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=c203055";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=c203534";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=c203534";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=c203534";
         import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tm";
-        import { clavePara, esAjuste } from "./assets/ajustes.js?v=c203055";
-        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=c203055";
+        import { crearCorte } from "./assets/corte.js?v=c203534";
+        import { clavePara, esAjuste } from "./assets/ajustes.js?v=c203534";
+        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=c203534";
         import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {
@@ -292,7 +294,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
             const c = cuentaDe(auth.currentUser?.email); if (c?.panel && c.id === asesorDatos?.id && pusoPin(c)) { location.href = c.pagina; return; }
             try { sessionStorage.setItem('pideUsuario', usuarioDe(asesorDatos.id)); } catch (e) {} localStorage.removeItem('asesorDashboard'); location.reload();
         };
-        window.cerrarSesion = function () { localStorage.removeItem('asesorDashboard'); location.reload(); };
+        window.cerrarSesion = function () { Corte.cerrar(); localStorage.removeItem('asesorDashboard'); location.reload(); };
 
         let abierta = false;
         /** Quita la entrada y enseña tu página. Viniendo de poner el ID, la regla de abajo sube a su lugar. */
@@ -332,7 +334,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
                 llego.rol = true; usarRol(filas); pintar();
             }, (e) => { llego.rol = true; console.warn('rol', e); });
             onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data() || {}; pintar(); }, (e) => console.warn('comidas', e));
-            pedirLoVisible(); escucharAjustes();
+            pedirLoVisible(); escucharAjustes(); Corte.iniciar();
         }
         /** Lo que solo se lee si lo tienes a la vista */
         function pedirLoVisible() { escucharLugares(); cargarSemana(); if (prefs.mostrar.equipo) cargarEquipo(); }
@@ -620,6 +622,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
             conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true), lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos, puestos: PUESTOS,
             cargado: () => llego.sesion && llego.rol, irA: irAFecha, irAHoy: () => irAFecha(diaInicial)
         };
+        const Corte = datos.corte = crearCorte({ d: datos, pintar }); // sus retardos, faltas y adeudo: solo con el PIN de su chat
         const Pc = crearPcAsesor(datos), Cel = crearCelAsesor(datos);
 
         // Si ya había puesto su ID en esta computadora, entra directo

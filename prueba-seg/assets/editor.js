@@ -9,8 +9,8 @@
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "/prueba-seg/fb.js";
 import { firmaDe, quienAjusto, SUPERVISOR_ID } from "./cuentas.js?v=20270101tm";
 import { isoDia, sesionDeHoy } from "./dia-sesion.js?v=20270101f";
-import { anotarAjuste, delDia, durLetra, horaTxt, leerDur, mascaraDur, ponerAjuste } from "./ajustes.js?v=c203055";
-import { catDe, crono, desconexiones, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=c203055";
+import { anotarAjuste, delDia, durLetra, horaTxt, leerDur, mascaraDur, ponerAjuste } from "./ajustes.js?v=c203534";
+import { catDe, crono, desconexiones, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=c203534";
 
 const TIPOS = {
     bath:    { label: 'Baño',    key: 'bath' },

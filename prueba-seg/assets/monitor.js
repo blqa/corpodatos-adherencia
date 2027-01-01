@@ -7,9 +7,9 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, crono, desconexiones, durS, enPunto, lleva } from "./panel-vivo.js?v=c203055";
+import { catDe, crono, desconexiones, durS, enPunto, lleva } from "./panel-vivo.js?v=c203534";
 import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261231t";
-import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=c203055";
+import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=c203534";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
