@@ -4,7 +4,7 @@
 //   - crearDemo(): una plantilla inventada en memoria, para ver el diseño sin tocar Firebase (?demo=1)
 // Las dos tienen las mismas funciones; chat.js no sabe cuál está usando.
 // =====================================================================
-import { cuentaDe, cuentaDeId, oirPuestos, PUESTOS, puestosListos } from '../assets/cuentas.js?v=20270101tl';
+import { cuentaDe, cuentaDeId, oirPuestos, PUESTOS, puestosListos } from '../assets/cuentas.js?v=20270101tm';
 export const SUPER = '17620', SUPER_CORREO = cuentaDeId(SUPER).correo, SUPER_NOMBRE = cuentaDeId(SUPER).nombre;
 export const DOMINIO = 'chat.omt.godsplan.site';
 export const salaPrivada = (a, b) => 'p__' + [a, b].sort().join('__');

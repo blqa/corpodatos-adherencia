@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
     <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
 <body class="auth-pending">
@@ -98,10 +98,11 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel, quienAjusto, quienFue } from "../assets/cuentas.js?v=20270101tl";
-        import { instalarEditor } from "../assets/editor.js?v=20270101tl";
+        import { entrarPanel, cuentaDeId, quienAjusto, quienFue } from "../assets/cuentas.js?v=20270101tm";
+        import { instalarEditor } from "../assets/editor.js?v=20270101tm";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101tm";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -117,7 +118,11 @@
                 __iniciado = true;
                 const ed = instalarEditor({ db, toast: avisar, quien: () => QUIEN,
                     operadores: () => OPERADORES, alGuardar: () => buscarLogs() });
-                window.editarLog = (i) => ed.editarRegistro(datosActuales[i]);
+                window.editarLog = async (i) => {
+                    const r = datosActuales[i], dia = getFechaISO(r.fecha.toDate()), regs = datosRango.filter(x => !x.borrado && !esAjuste(x) && x.asesor_id === r.asesor_id && getFechaISO(x.fecha.toDate()) === dia); let ses = null;
+                    if (dia === getFechaISO(new Date())) { try { const s = await getDoc(doc(db, 'sesiones_activas', r.asesor_id)); ses = s.exists() ? s.data() : null; } catch (e) { console.warn('sesión', e); } }
+                    ed.editarRegistro(r, { regs, ses });
+                };
                 window.agregarLog = () => ed.nuevoRegistro();
                 __arrancar();
             }
@@ -145,7 +150,10 @@
             'FIN_BREAK':          que('w', 'Regresó de pausa'),
             'REGRESO':            que('x', 'Volvió a Touchpoint'),
             'FIN_TRABAJO':        que('w', 'Cambio de estado'),
-            'PAUSA_NO_PERMITIDA': que('aviso', 'Pausa sin turno')
+            'PAUSA_NO_PERMITIDA': que('aviso', 'Pausa sin turno'),
+            'SALIDA_ANULADA':     que('v', 'Salida quitada'),
+            'REGRESO_ANULADO':    que('v', 'Regreso quitado'),
+            'AJUSTE':             que('aviso', 'Ajuste')
         };
         const ESTADOS = { bath: que('bath', 'Baño'), food: que('food', 'Comida'), quality: que('quality', 'Calidad') };
         ESTADOS['Baño'] = ESTADOS.bath; ESTADOS['Comida'] = ESTADOS.food; ESTADOS['Calidad'] = ESTADOS.quality;
@@ -166,7 +174,7 @@
             return normTxt([
                 fechaObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }), nombre, OPERADORES[d.asesor_id]?.nombreCorto || '', d.asesor_id, evTxt, detTxt,
                 esLogin ? '' : formatearHora(d.inicio), formatearHora(d.fin || fechaObj.getTime()), esLogin ? '' : formatearTiempo(d.duracion_segundos),
-                d.pausa_sigue ? 'lo sacaron fuera de touchpoint tiempo sigue contando' : '', d.tras_desconexion ? 'volvio a entrar fuera de touchpoint' : '', d.borrado ? `borrado por ${d.borrado.nombre}` : quienAjusto(d) ? `modificado por ${quienAjusto(d).nombre}` : ''
+                d.titulo || '', d.texto || '', d.pausa_sigue ? 'lo sacaron fuera de touchpoint tiempo sigue contando' : '', d.tras_desconexion ? 'volvio a entrar fuera de touchpoint' : '', d.borrado ? `borrado por ${d.borrado.nombre}` : quienAjusto(d) ? `modificado por ${quienAjusto(d).nombre}` : ''
             ].join(' | '));
         }
 
@@ -193,28 +201,34 @@
                 return;
             }
 
+            const falsas = new Set(datosRango.filter(d => d.sin_salir).map(d => d.asesor_id + d.sin_salir)), ORIGEN = { boton: 'Le picó a Cerrar sesión', pestana: 'Cerró la pestaña de Touchpoint', chrome: 'Se cerró Chrome o se apagó la computadora' };
             tbody.innerHTML = datosActuales.map((d, i) => {
                 const fechaObj = d.fecha.toDate();
                 const esLogin = d.tipo_evento === 'LOGIN';
-                const badge = badges[d.tipo_evento] || que('v', 'Registro web');
+                const sinSalir = !!d.sin_salir, badge = sinSalir ? que('x', 'No se había salido') : badges[d.tipo_evento] || que('v', 'Registro web');
                 let detalle = esLogin ? '<span class="muted">—</span>' : (ESTADOS[d.estado] || `<span class="muted">${esc(d.estado === 'null' || !d.estado ? 'Trabajando' : d.estado)}</span>`);
                 const volvio = d.tipo_evento === 'REGRESO', desde = volvio ? d.fin - d.duracion_segundos * 1000 : d.inicio; // al volver: de qué hora a qué hora estuvo fuera
                 if (volvio) detalle = '<span class="muted">Estuvo fuera</span>';
+                if (sinSalir) detalle = `<span class="muted">Su Touchpoint seguía abierto: la salida de las ${formatearHora(d.sin_salir)} no cuenta</span>`;
+                if (esAjuste(d)) detalle = `<span>${esc(d.titulo)}</span><small class="block muted">${esc(d.texto)}</small>`;
+                if (/_ANULAD[OA]$/.test(d.tipo_evento || '')) detalle = '<span class="muted">Ya no cuenta en sus tiempos</span>';
+                if (!d.borrado && falsas.has(d.asesor_id + d.fin) && !sinSalir) detalle += '<small class="block muted">No cuenta: su Touchpoint seguía abierto</small>';
+                else if (ORIGEN[d.origen] && !volvio && !/_ANULAD[OA]$/.test(d.tipo_evento || '')) detalle += `<small class="block muted">${ORIGEN[d.origen]}</small>`;
                 if (d.pausa_sigue) detalle += `<small class="c-danger block">Quedó fuera de Touchpoint a mitad de la pausa; su tiempo sigue contando hasta que vuelva a entrar</small>`;
                 if (d.tras_desconexion) detalle += `<small class="c-danger block">Volvió a entrar ${formatearTiempo(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</small>`;
                 const nombre = d.asesor_nombre || 'Sin nombre', ajusto = quienAjusto(d), quien = (c) => `${c.nombre}, ${c.puesto.toLowerCase()}`;
                 if (d.borrado) detalle += `<small class="c-danger block">Borrado por ${quien(d.borrado)} el ${esc(d.borradoTxt)}. Ya no cuenta en los tiempos</small>`;
-                else if (ajusto) detalle += `<small class="block muted">Modificado por ${quien(ajusto)}</small>`;
+                else if (ajusto && !esAjuste(d)) detalle += `<small class="block muted">Modificado por ${quien(ajusto)}</small>`;
                 return `
                 <tr${d.borrado ? ' class="au-borrado"' : d.pausa_sigue ? ' class="au-sigue"' : ''}>
                     <td class="whitespace-nowrap">${fechaObj.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</td>
                     <td title="${esc(nombre)}"><b>${esc(OPERADORES[d.asesor_id]?.nombreCorto || nombre)}</b> <small>${esc(d.asesor_id)}</small></td>
                     <td>${badge}</td>
                     <td>${detalle}</td>
-                    <td>${esLogin ? '—' : formatearHora(desde)}</td>
+                    <td>${esLogin || esAjuste(d) || sinSalir ? '—' : formatearHora(desde)}</td>
                     <td>${formatearHora(d.fin || fechaObj.getTime())}</td>
-                    <td class="!text-right"><b>${esLogin ? '—' : formatearTiempo(d.duracion_segundos)}</b></td>
-                    <td>${d.borrado ? '' : `<button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button>`}</td>
+                    <td class="!text-right"><b>${esLogin || esAjuste(d) || sinSalir ? '—' : formatearTiempo(d.duracion_segundos)}</b></td>
+                    <td>${d.borrado || esAjuste(d) || sinSalir || d.tipo_evento === 'REGRESO_ANULADO' ? '' : `<button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button>`}</td>
                 </tr>`;
             }).join('');
             document.getElementById('resumen-resultados').innerText = termino
@@ -280,7 +294,7 @@
             datosActuales.forEach(d => {
                 const f = d.fecha.toDate();
                 filas.push([f.toLocaleDateString('es-MX'), f.toLocaleTimeString('es-MX'), d.asesor_id, d.asesor_nombre || '',
-                    d.tipo_evento || 'REGISTRO', d.estado || '', d.inicio ? new Date(d.inicio).toLocaleTimeString('es-MX') : '',
+                    d.tipo_evento || 'REGISTRO', esAjuste(d) ? `${d.titulo}. ${d.texto}` : d.estado || '', d.inicio ? new Date(d.inicio).toLocaleTimeString('es-MX') : '',
                     d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', d.duracion_segundos || 0, quienAjusto(d)?.nombre || '', d.borrado?.nombre || '']);
             });
             const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');

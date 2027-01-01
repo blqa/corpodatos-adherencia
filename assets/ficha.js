@@ -4,15 +4,15 @@
 // No tapa ni detiene el monitor: con las flechas ↑ y ↓ se pasa a otra persona y con Esc se cierra.
 // Los datos son los mismos del monitor (x, ver monitor.js). Las ediciones las hace editor.js.
 // =====================================================================
-import { catDe, mmss, morph } from "./panel-vivo.js?v=20261231t";
-import { crearRegla } from "./regla.js?v=20261231t";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20270101tl";
-import { durTxt } from "./mi-dia.js?v=20270101tl";
-import { partes } from "./jornada.js?v=20270101tl";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20270101tl";
+import { catDe, mmss, morph } from "./panel-vivo.js?v=20270101tm";
+import { crearRegla } from "./regla.js?v=20270101tm";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20270101tm";
+import { durTxt } from "./mi-dia.js?v=20270101tm";
+import { partes } from "./jornada.js?v=20270101tm";
+import { diaDe, prisa, sinDatoLlamada, tiras, tonoDe } from "./monitor.js?v=20270101tm";
 import { turnoDe } from "./horarios.js?v=20261231t";
 import { esc, esCel, hoja } from "./cel.js?v=20261231t";
-import { quienAjusto } from "./cuentas.js?v=20270101tl";
+import { quienAjusto } from "./cuentas.js?v=20270101tm";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 
@@ -36,7 +36,7 @@ function momento(x, t, tol) {
         if (!f && cx.fresco) return { e: 'danger', est: 'Touchpoint', icono: 'ph-fill ph-sign-out', num: letras('Sin sesión'), sub: 'su extensión sí manda señal' };
         return { e: f ? 'danger' : 'neutro', est: f ? 'Fuera de Touchpoint' : 'Sin señal de su extensión', icono: `ph-fill ${f ? 'ph-sign-out' : 'ph-plugs'}`, num: durHtml((t - de) / MIN), sub: `desde las <b>${horaC(de)}</b>` };
     }
-    const est = cx.estadoTP || 'Trabajando';
+    const est = cx.llamada ? 'En llamada' : (cx.estadoTP || 'Trabajando') + (cx.llamada === false ? ', sin llamada' : '');
     if (J?.cumplio) return { e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', num: J.extra >= 60 ? `<span class="pc-mas">+</span>${durHtml(Math.floor(J.extra / 60))}` : letras('Ya quedó'), sub: J.extra >= 60 ? 'de tiempo extra' : '' };
     if (!h) return { e: 'ok', est, punto: true, num: durHtml((t - (entro || t)) / MIN), sub: entro ? `desde las <b>${horaC(entro)}</b>` : '' };
     const sale = t < h.salida ? h.salida : (J?.sale || h.salida);
@@ -49,7 +49,7 @@ function htmlDebe(x) {
     const [tono, t] = J.cumplio ? (J.exced > 60 ? ['ok', 'Ya pagó lo que debía'] : []) : (J.seFue ? (J.falta > 60 ? ['', ''] : []) : (J.noCabe ? ['warn', `Le van a faltar <b>${min(J.noCabe)}</b> para sus 8 horas: a las ${horaC(J.cierra)} es el cierre`]
         : (J.debe ? ['warn', `Debe ${min(J.debe)}: lo paga si sale a las <b>${horaC(J.sale)}</b>`] : (J.cubierto ? ['ok', 'Lo que debía ya queda pagado porque entró antes'] : []))));
     if (tono === undefined) return ''; const P = partes(J, false);
-    return `${t ? `<p class="debe-t debe-${tono}"><i class="ph-fill ${tono === 'ok' ? 'ph-check-circle' : 'ph-hourglass-medium'}"></i><span>${t}</span></p>` : ''}${P.length ? `<ul class="debe-l">${P.map(q => `<li><i class="rg-k rg-k-${de(q)}"></i>${esc(q)}</li>`).join('')}</ul>` : ''}`;
+    return `${t ? `<p class="debe-t debe-${tono}"><i class="ph-fill ${tono === 'ok' ? 'ph-check-circle' : 'ph-hourglass-medium'}"></i><span>${t}</span></p>` : ''}${P.length ? `<ul class="debe-l">${P.map(q => `<li><i class="rg-k rg-k-${de(q)}"></i>${de(q) === 'fuera' ? `<button type="button" class="fi-fuera" data-fuera title="Ajustar o quitar">${esc(q)}<i class="ph-bold ph-pencil-simple"></i></button>` : esc(q)}</li>`).join('')}</ul>` : ''}`;
 }
 const reloj = (x, k) => {
     const c = x.c, lim = c.lim[k], u = c.usado[k], mal = !!lim && u >= lim, resta = lim - u;
@@ -62,10 +62,13 @@ function eventos(x, t, yo) {
     if (entro) L.push({ ms: entro, k: 'x', t: 'Entró', h: horaC(entro), n: x.punt?.tarde ? `${durTxt((entro - x.h.entrada) / MIN)} tarde` : (x.h ? 'A tiempo' : '') });
     diaDe(x, t).tramos.filter(T => T.k !== 'fuera').forEach(T => { const r = T.id && x.regs.find(q => q.id === T.id); L.push({ ms: T.a, k: T.k, t: NOM[T.k], h: `${horaC(T.a)} a ${T.viva ? 'ahora' : horaC(T.b)}`, d: T.viva ? cron((T.b - T.a) / 1000) : mmss(r?.duracion_segundos ?? (T.b - T.a) / 1000), id: T.id, viva: T.viva, n: ajustada(r, yo) }); });
     x.desc.forEach(d => {
-        if (d.salida) { L.push({ ms: d.ini, k: 'v', t: 'Terminó el día', h: horaC(d.ini) }); return; }
+        const r = x.regs.find(q => q.id === d.id), v = d.regreso && x.regs.find(q => q.id === d.regreso), aj = ajustada(r, yo) || ajustada(v, yo);
+        if (d.salida) { L.push({ ms: d.ini, k: 'v', t: 'Terminó el día', h: horaC(d.ini), id: d.id, n: aj }); return; }
         const en = d.cat ? ` en ${NOM[d.cat].toLowerCase()}` : '';
-        L.push({ ms: d.ini + 1, k: 'fuera', t: d.tipo === 'expulsion' ? 'Lo sacó el sistema' : `Salió de Touchpoint${en}`, h: d.fin ? `${horaC(d.ini)} a ${horaC(d.fin)}` : horaC(d.ini), d: d.seg !== null ? mmss(d.seg) : '', n: d.sigue ? 'Sigue fuera' : (d.fin ? '' : 'No quedó registrado a qué hora volvió'), viva: d.sigue });
+        L.push({ ms: d.ini + 1, k: 'fuera', t: d.tipo === 'expulsion' ? 'Lo sacó el sistema' : `Salió de Touchpoint${en}`, h: d.fin ? `${horaC(d.ini)} a ${horaC(d.fin)}` : horaC(d.ini), d: d.seg !== null ? mmss(d.seg) : '', n: [d.sigue ? 'Sigue fuera' : (d.fin ? '' : 'No quedó registrado a qué hora volvió'), d.dudosa ? 'Puede ser falsa' : '', aj].filter(Boolean).join('. '), viva: d.sigue, id: d.id });
     });
+    // Las que se quitaron: ya no cuentan, pero se pueden volver a poner
+    x.regs.filter(r => r.tipo_evento === 'SALIDA_ANULADA').forEach(r => { const ms = r.fin || r.fecha.toDate().getTime(), c = quienAjusto(r); L.push({ ms, k: 'v', t: 'Desconexión quitada', h: horaC(ms), id: r.id, n: `Ya no cuenta. ${c?.id === yo?.id ? 'La quitaste tú' : `La quitó ${c?.nombre || 'alguien del panel'}`}` }); });
     x.regs.filter(r => r.tipo_evento === 'PAUSA_NO_PERMITIDA').forEach(r => { const ms = r.fin || r.fecha.toDate().getTime(); L.push({ ms, k: 'aviso', t: 'Pausa sin turno', h: horaC(ms), n: { bath: 'Quiso ir al baño y no había lugar', food: 'Quiso salir a comer y no había lugar', quality: 'Quiso ponerse en calidad y no había lugar' }[catDe(r)] || 'No había lugar' }); });
     return L.sort((a, b) => b.ms - a.ms);
 }
@@ -75,9 +78,15 @@ export function crearFicha({ app }) {
     const caja = document.getElementById('ficha'); let id = null, regla = null, raiz = null, hojaC = null, firma = '', origen = null, ultimos = null, cierra = 0;
     const plantilla = '<div class="fi-campo"><div class="fi-ahora"><div></div></div><div class="fi-regla"></div><div class="fi-debe"><div></div></div></div><div class="fi-cuerpo"><div class="fi-rels"><div></div></div><div class="fi-datos"><div></div></div><h3 class="fi-h">Lo que hizo hoy</h3><ul class="pc-lista fi-lista"></ul></div>';
 
+    /** Abre el editor. En el teléfono primero se cierra la hoja: si no, queda tapado detrás de ella */
+    const editar = (que, cual) => { if (!hojaC) return app().Editor[que](cual); hojaC.cerrar(); setTimeout(() => app().Editor[que](cual), 240); };
     function armar(cont) {
-        raiz = cont; regla = crearRegla(cont.querySelector('.fi-regla'), { paso: 6, gordo: 3, de: 'suyo', alTocar: (i) => { const T = regla.tramos?.[i]; if (T?.id) app().Editor.registro(T.id); } }); firma = '';
-        cont.addEventListener('click', (e) => { const b = e.target.closest('[data-reg]'); if (b) app().Editor.registro(b.dataset.reg); });
+        raiz = cont; regla = crearRegla(cont.querySelector('.fi-regla'), { paso: 6, gordo: 3, de: 'suyo', alTocar: (i) => { const T = regla.tramos?.[i]; if (T?.id) editar('registro', T.id); } }); firma = '';
+        cont.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-reg]'); if (b) return editar('registro', b.dataset.reg);
+            if (!e.target.closest('[data-fuera]')) return; // una sola desconexión se abre de una vez; si son varias, se escoge en la lista
+            const D = ultimos?.L.find(o => o.ag.id === id)?.desc.filter(d => !d.salida && d.id) || []; if (D.length === 1) editar('registro', D[0].id); else if (D.length) editar('sesion', id);
+        });
     }
     function abrir(nuevo) {
         if (!nuevo) return; if (nuevo === id && !esCel()) return cerrar();
@@ -115,7 +124,7 @@ export function crearFicha({ app }) {
         morph($('.fi-rels').firstElementChild, `<div>${['bath', 'food', 'quality'].map(k => reloj(x, k)).join('')}</div>`);
         const editoDia = (s, t) => { const ms = +s?.editado_por_supervisor || 0, c = ms && new Date(ms).toDateString() === new Date(t).toDateString() ? quienAjusto(s) : null; return c ? dato('Día editado', `${c.id === app().quien?.id ? 'Por ti' : `${c.nombre}, ${c.puesto.toLowerCase()}`}, ${horaC(ms)}`) : ''; };
         const E = x.ext, com = x.com && (x.c.usado.food < 60 ? `le toca de ${horaC(x.com.a)} a ${horaC(x.com.b)}` : `le tocaba a las ${horaC(x.com.a)}`);
-        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${editoDia(x.ses, t)}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
+        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${editoDia(x.ses, t)}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${x.cx.llamada !== null ? dato('Llamada', x.cx.llamada ? 'En llamada' : 'Sin llamada', x.cx.llamada ? 'c-ok' : '') : (x.cx.enTP && !x.cx.enPausa ? dato('Llamada', `No se sabe<small>${sinDatoLlamada(x)}</small>`) : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
         const ev = eventos(x, t, app().quien).map(htmlEvento).join('') || '<li class="pc-nada">Todavía no hay actividad hoy.</li>', ul = $('.fi-lista'); morph(ul, `<ul class="pc-lista fi-lista">${ev}</ul>`);
 
         const f = [id, Math.floor(t / 15000), app().state.cambio, x.c.activo, x.cx.conectado].join('|'); if (f === firma) return; firma = f;

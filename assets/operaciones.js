@@ -9,7 +9,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getFirestore, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { esc, esCel, hoja, mq, quieto, vibrar } from "./cel.js?v=20261231t";
-import { entrarPanel, SUPERVISOR_ID } from "./cuentas.js?v=20270101tl";
+import { entrarPanel, SUPERVISOR_ID } from "./cuentas.js?v=20270101tm";
 
 const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
 const db = getFirestore(app), auth = getAuth(app);

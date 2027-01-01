@@ -6,11 +6,11 @@
 //   Abajo: tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261231t";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101tl";
+import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20270101tm";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101tm";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101tl";
-import { crearRegla } from "./regla.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101tm";
+import { crearRegla } from "./regla.js?v=20270101tm";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
@@ -82,13 +82,13 @@ export function crearPcAsesor(d) {
             return `<button type="button" class="pc-d" data-a="dia" data-dia="${k}" ${futuro ? 'disabled' : ''} aria-pressed="${k === dd.dia}" ${k === hoy ? 'data-hoy' : ''} title="${esc(Mayus(fechaTxt(f, { weekday: 'long', day: 'numeric', month: 'long' })))}${paso ? '. Te pasaste' : ''}"><small>${fechaTxt(f, { weekday: 'short' }).replace('.', '').slice(0, 3)}</small><b>${f.getDate()}</b>${abajo}${paso ? '<u></u>' : ''}</button>`;
         }).join('')}</div>`;
     }
-    const COLOR = { bath: 'bath', food: 'food', quality: 'quality', desc: 'fuera', expulsion: 'fuera', sinturno: 'aviso', entro: 'w', salida: 'v' };
+    const COLOR = { bath: 'bath', food: 'food', quality: 'quality', desc: 'fuera', expulsion: 'fuera', sinturno: 'aviso', entro: 'w', salida: 'v', ajuste: 'x' };
     function lista(dd) {
         if (!d.listos()) return '<ol class="pc-lista"><li class="pc-nada"><span class="spinner"></span></li></ol>';
         const L = d.eventos(dd).filter(e => !filtro || e.t === filtro);
         if (!L.length) return `<ol class="pc-lista"><li class="pc-nada">${{ '': 'No hay nada registrado este día.', pausa: 'No hay pausas este día.', desc: 'Sin desconexiones este día.' }[filtro]}</li></ol>`;
         return `<ol class="pc-lista">${L.map(e => {
-            const sola = e.k === 'entro' || e.k === 'salida' || e.k === 'sinturno' || !(e.fin || e.viva);
+            const sola = e.k === 'entro' || e.k === 'ajuste' || e.k === 'salida' || e.k === 'sinturno' || !(e.fin || e.viva);
             return `<li class="${e.viva ? 'pc-viva' : ''}" data-ini="${e.ini}"><time>${horaC(e.ini)}${sola ? '' : `<span> a ${e.viva ? 'ahora' : horaC(e.fin)}</span>`}</time><i class="rg-k rg-k-${COLOR[e.k] || 'v'}"></i><div><b>${esc(e.tit)}</b>${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div><span>${e.dur && e.dur !== '—' ? e.dur : ''}</span></li>`;
         }).join('')}</ol>`;
     }

@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
     <script src="../assets/fx.js?v=20261231t" defer></script>
     <style>
         .tl { margin-bottom: 26px; } .tl[hidden] { display: none; } .tl h2 { display: block; }
@@ -154,8 +154,9 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { conPuestos, entrarPanel, firmaDe, LIDER, lideres, limpio, oirPuestos, PUESTOS, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tl";
+        import { conPuestos, entrarPanel, firmaDe, LIDER, lideres, limpio, oirPuestos, PUESTOS, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tm";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
+        import { anotarAjuste, durLetra } from "../assets/ajustes.js?v=20270101tm";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -360,12 +361,15 @@
                     if (QUIEN?.id === SUPERVISOR_ID && tl?.activo && tl.nombre !== nTl) await updateDoc(doc(db, 'puestos', id), { nombre: nTl });
 
                     // Guardar tiempos manuales en la sesión de hoy
-                    const refSes = doc(db, "sesiones_activas", id);
+                    const refSes = doc(db, "sesiones_activas", id), antes = App.state.sesiones[id]?.tiemposAcumulados || {};
                     if (App.state.sesiones[id]) {
                         await updateDoc(refSes, { tiemposAcumulados: nwTiempos, ...(cambioTiempos(App.state.sesiones[id].tiemposAcumulados, nwTiempos) ? { editado_por_supervisor: Date.now(), ...firmaDe(QUIEN) } : {}) });
                     } else {
                         await setDoc(refSes, { estadoActivo: null, tiempoInicioEstado: null, fecha: isoDia(), tiemposAcumulados: nwTiempos });
                     }
+
+                    const movio = [['bath', 'el baño'], ['food', 'la comida'], ['quality', 'la calidad']].filter(([k]) => (antes[k] || 0) !== nwTiempos[k]).map(([k, n]) => `${n} pasó de ${durLetra(antes[k] || 0)} a ${durLetra(nwTiempos[k])}`);
+                    if (!isNew && movio.length) { const t = movio.join(', '); anotarAjuste(db, QUIEN, { asesor: { id, nombre }, que: 'Tus tiempos de hoy', verbo: 'ajustados', texto: t[0].toUpperCase() + t.slice(1) + '.' }).catch(e => console.error('ajuste', e)); }
 
                     Utils.toast(isNew ? "Asesor creado." : "Perfil actualizado.");
                     App.UI.volverListado();

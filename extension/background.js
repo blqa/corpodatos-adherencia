@@ -3,6 +3,8 @@
 // - Cada cambio de estado se guarda primero en esta PC, con su hora real, y luego se manda en orden.
 //   Sin internet no se pierde nada: se queda en la cola y sale solo cuando vuelve.
 // - Guarda la hora a la que regresa quien cerró Touchpoint (también si cerró Chrome o apagó la PC).
+// - No se cree una salida si Touchpoint sigue abierto con su sesión en otra pestaña o en otra PC (sección 8c).
+// - Avisa en la barrita cuando el supervisor o el team leader le ajustan un tiempo (sección 5b).
 // - Avisa 2 minutos antes, al acabarse el tiempo, a la hora de comer y cuando se libera un lugar.
 // - Se actualiza sola desde la carpeta de red, sin interrumpir una pausa.
 // =====================================================================
@@ -13,7 +15,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.7';
+const VERSION = '2.8';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -98,6 +100,8 @@ async function registrosEntre(campo, a, b) {
 //    Devuelve null si no hay nada que hacer, o { ses, regs }.
 //    Pausas, salidas y expulsiones quedan igual que en las versiones anteriores. Lo nuevo es el registro REGRESO
 //    (a qué hora volvió quien cerró Touchpoint) y el campo ultimo (para no aplicar dos veces el mismo cambio).
+//    ev.desde: desde cuándo tiene su sesión abierta la pestaña que avisa. Si es de antes de la "salida", esa salida fue falsa
+//    (cerró otra pestaña, o la marcó otra PC con su ID): se deja un REGRESO con sin_salir = la hora de la salida que no cuenta.
 // =====================================================================
 function aplicar(previa, ev, nombre = 'Desconocido') {
     const { agenteId, estado, razon, ts } = ev, regs = [];
@@ -105,12 +109,19 @@ function aplicar(previa, ev, nombre = 'Desconocido') {
     if (d.ultimo === ev.id) return null;
     d.fecha = isoLocal(ts); d.tiemposAcumulados = { bath: 0, food: 0, quality: 0, ...(d.tiemposAcumulados || {}) }; d.ultimo = ev.id;
     const anterior = OMT.enPausa(d) ? d.estadoActivo : null, sale = razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA';
-    const registro = (x) => regs.push({ asesor_id: agenteId, asesor_nombre: nombre, ...x, fecha: { _ts: x.fin } });
+    const registro = (x) => regs.push({ asesor_id: agenteId, asesor_nombre: nombre, ...x, fecha: { _ts: x.fin } }), de = { ...(ev.origen ? { origen: ev.origen } : {}), ...(ev.pc ? { pc: ev.pc } : {}) };
     const seg = (a, b) => Math.max(0, Math.floor((b - a) / 1000));
 
     if (sale && d.desconectadoEn) return null;                                                  // ya estaba fuera (la "salida" que llega después de una expulsión)
     if (sale && !anterior && !d.tiempoInicioEstado) return null;                                // ya había cerrado sesión, o nunca entró
-    if (!sale && (estado || null) === anterior && !d.desconectadoEn && d.tiempoInicioEstado) return null; // sigue igual (recargó la página, por ejemplo)
+    const falsa = sale ? null : salidaDe(d);
+    if (falsa && ev.desde && ev.desde < falsa) {
+        registro({ tipo_evento: 'REGRESO', estado: 'No se había salido', duracion_segundos: 0, inicio: ts, fin: ts, sin_salir: falsa, ...de });
+        if (!anterior) d.tiempoInicioEstado = d.antesDeSalir || d.primeraConexion || ts;
+        d.desconectadoEn = null; d.motivoDesconexion = null; d.origenSalida = null; d.ultimaDesconexion = d.salidaPrevia || null;
+    }
+    if (!sale && (estado || null) === anterior && !d.desconectadoEn && d.tiempoInicioEstado) return regs.length ? { ses: d, regs } : null; // sigue igual (recargó la página, por ejemplo)
+    if (sale) { d.salidaPrevia = d.ultimaDesconexion || null; d.antesDeSalir = anterior ? null : d.tiempoInicioEstado; d.origenSalida = ev.origen || null; }
 
     if (!sale && !d.primeraConexion) {
         d.primeraConexion = ts;
@@ -120,12 +131,12 @@ function aplicar(previa, ev, nombre = 'Desconocido') {
     if (sale && anterior) {
         const ini = d.tiempoInicioEstado || ts;
         d.desconectadoEn = ts; d.motivoDesconexion = razon === 'EXPULSION_SISTEMA' ? 'expulsion' : 'manual'; d.ultimaDesconexion = ts;
-        registro({ tipo_evento: razon, estado: anterior, duracion_segundos: seg(ini, ts), inicio: ini, fin: ts, pausa_sigue: true });
+        registro({ tipo_evento: razon, estado: anterior, duracion_segundos: seg(ini, ts), inicio: ini, fin: ts, pausa_sigue: true, ...de });
         return { ses: d, regs };
     }
     // Vuelve después de haber cerrado Touchpoint fuera de una pausa
     if (!sale && !anterior && !d.tiempoInicioEstado && d.ultimaDesconexion)
-        registro({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', duracion_segundos: seg(d.ultimaDesconexion, ts), inicio: ts, fin: ts });
+        registro({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', duracion_segundos: seg(d.ultimaDesconexion, ts), inicio: ts, fin: ts, ...de });
     // Vuelve después de haberse salido en plena pausa
     const venia = !!d.desconectadoEn, segFuera = venia ? seg(d.desconectadoEn, ts) : 0, motivo = d.motivoDesconexion || null;
     d.desconectadoEn = null; d.motivoDesconexion = null;
@@ -136,9 +147,11 @@ function aplicar(previa, ev, nombre = 'Desconocido') {
     d.tiempoInicioEstado = sale ? null : ts;
     if (sale) d.ultimaDesconexion = ts;
     if ((anterior && s > 5) || sale) registro({ tipo_evento: sale ? razon : 'FIN_BREAK', estado: anterior || 'Trabajando (Disponible)', duracion_segundos: s, inicio: ini, fin: ts,
-        ...(venia && anterior ? { tras_desconexion: motivo, seg_fuera_touchpoint: segFuera } : {}) });
+        ...(venia && anterior ? { tras_desconexion: motivo, seg_fuera_touchpoint: segFuera } : {}), ...(sale ? de : {}) });
     return { ses: d, regs };
 }
+/** Si según la sesión está fuera de Touchpoint (y no porque se le acabó el tiempo), a qué hora se salió. Si no, 0 */
+const salidaDe = (s) => !s ? 0 : OMT.enPausa(s) ? (s.motivoDesconexion === 'manual' && s.desconectadoEn) || 0 : (!s.tiempoInicioEstado && s.ultimaDesconexion) || 0;
 
 // =====================================================================
 // 4. COLA: primero se guarda aquí, luego se manda
@@ -154,7 +167,7 @@ function anotar(agenteId, estado, razon = 'NORMAL', ts = Date.now(), mas = {}) {
     if (!agenteId) return Promise.resolve();
     const ev = { id: `${agenteId}-${ts}-${Math.random().toString(36).slice(2, 7)}`, agenteId, estado: estado || null, razon, ts, ...mas };
     return enSerie(async () => {
-        anotado = Date.now();
+        anotado = Date.now(); ev.pc = await estaPC();
         await L.set({ cola: [...await lee('cola', []), ev].slice(-500) });
         const m = await espejo(agenteId), r = aplicar(m.ses, ev);
         if (r) { m.ses = r.ses; m.regs = [...m.regs, ...conId(ev, r.regs)]; if (r.ses.estadoActivo) await L.remove('espera'); }
@@ -265,17 +278,21 @@ async function ponerEspejo(m) {
     m.pend = (await lee('cola', [])).filter(x => x.agenteId === m.id).length; m.ts = Date.now();
     await L.set({ mia: m }); await ponerAlarmas(m);
 }
-/** Trae de la base lo que pudo cambiar. Para no gastar lecturas: tu sesión cada 5 min (cada minuto si estás en pausa),
- *  ajustes y comidas cada 5, rol y límites cada 15, y tus registros cada 30. nivel 1: tu sesión ya · nivel 2: todo ya */
+/** Trae de la base lo que pudo cambiar. Para no gastar lecturas: tu sesión cada 3 min (cada minuto si estás en pausa),
+ *  ajustes y comidas cada 5, rol y límites cada 15, y tus registros cada 30 o en cuanto te ajustan algo (ses.ajuste). nivel 1: tu sesión ya · nivel 2: todo ya */
 let refrescando = null;
 const refrescar = (nivel = 0) => refrescando = refrescando || (async () => {
     const id = await lee('agenteId'); if (!id) return;
     const c = await lee('cache', {}), t = Date.now(), otro = c.operadorId !== id, de = otro ? {} : c.leido || {}, m0 = await espejo(id);
     const toca = (k, min) => nivel === 2 || otro || t - (de[k] || 0) > min * MIN - 5000;
-    const ses = toca('ses', OMT.enPausa(m0.ses) ? 1 : 5) || (nivel === 1 && t - (de.ses || 0) > 15000), cfg = toca('cfg', 5), rol = toca('rol', 15), regs = toca('regs', 30) || de.dia !== m0.dia;
+    const ses = toca('ses', OMT.enPausa(m0.ses) ? 1 : 3) || (nivel === 1 && t - (de.ses || 0) > 15000), cfg = toca('cfg', 5), rol = toca('rol', 15), regs = toca('regs', 30) || de.dia !== m0.dia;
     if (!ses && !cfg && !rol && !regs) return;
     const enCola = (await lee('cola', [])).map(x => x.id), pide = []; if (ses) pide.push(`sesiones_activas/${id}`); if (cfg) pide.push('config/global', 'config/comidas'); if (rol) pide.push('hoja/rol', `operadores/${id}`);
-    const [r, propios, previos] = await Promise.all([pide.length ? leerVarios(pide) : {}, regs ? misRegistros(id, m0.dia) : null, regs && (nivel === 2 || otro || de.dia !== m0.dia) ? registrosViejos(id, m0.dia) : null]);
+    const visto = await ajustesVistos(id);
+    let [r, propios, previos] = await Promise.all([pide.length ? leerVarios(pide) : {}, regs ? misRegistros(id, m0.dia, visto.hasta) : null, regs && (nivel === 2 || otro || de.dia !== m0.dia) ? registrosViejos(id, m0.dia) : null]);
+    const aj = r?.[`sesiones_activas/${id}`]?.ajuste || 0; // la hora del último ajuste que te hicieron desde el panel
+    if (!propios && aj && aj !== de.aj) propios = await misRegistros(id, m0.dia, visto.hasta);
+    const deAjuste = (propios || []).filter(x => x.tipo_evento === 'AJUSTE'); if (propios) propios = propios.filter(x => x.tipo_evento !== 'AJUSTE' && OMT.isoDe(new Date(x.fin)) === m0.dia);
     await enSerie(async () => {
         const n = { ...await lee('cache', {}) }, m = await espejo(id); n.leido = { ...(otro ? {} : n.leido || {}) };
         if (r) {
@@ -286,19 +303,41 @@ const refrescar = (nivel = 0) => refrescando = refrescando || (async () => {
         if (propios && m.dia === m0.dia) {
             const faltan = [...enCola, ...(await lee('cola', [])).map(x => x.id)], aqui = m.regs.filter(x => x.fin >= t - 5000 || faltan.some(k => x.id.startsWith(k)));
             if (previos) m.previos = previos;
-            m.regs = [...(m.previos || []), ...propios.filter(x => !aqui.some(y => y.id === x.id)), ...aqui]; n.leido.regs = t; n.leido.dia = m.dia;
+            m.regs = [...(m.previos || []), ...propios.filter(x => !aqui.some(y => y.id === x.id)), ...aqui]; n.leido.regs = t; n.leido.dia = m.dia; if (aj) n.leido.aj = aj;
         }
         await L.set({ cache: n }); await ponerEspejo(m);
     });
+    if (propios) await guardarAjustes(id, deAjuste);
 })().catch(e => console.error('Tracker, refrescar:', e)).finally(() => { refrescando = null; });
 const soloMios = (lista, id) => lista && lista.filter(r => r.asesor_id === id).map(({ asesor_nombre, fecha, ...r }) => ({ ...r, fin: r.fin || fecha }));
-/** Los registros de hoy que mandó esta versión: su nombre empieza con el ID y la hora, así que se leen solo los tuyos */
-const misRegistros = (id, dia) => { const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ referenceValue: `${RAIZ}/registros_tiempos/${id}-${ts}` }); return registrosEntre('__name__', v(a), v(a + 86400000)).then(l => soloMios(l, id)); };
+/** Los registros de hoy que mandó esta versión: su nombre empieza con el ID y la hora, así que se leen solo los tuyos. desde: trae también los de antes de hoy, por si te ajustaron algo cuando ya te habías ido */
+const misRegistros = (id, dia, desde = Infinity) => { const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ referenceValue: `${RAIZ}/registros_tiempos/${id}-${ts}` }); return registrosEntre('__name__', v(Math.min(a, desde)), v(a + 86400000)).then(l => soloMios(l, id)); };
 /** Los que mandó una versión anterior ese mismo día. Solo hace falta el día en que se instala o se actualiza. */
 async function registrosViejos(id, dia) {
     if (await lee('instalada') !== dia) return [];
     const a = new Date(dia + 'T00:00:00').getTime(), v = (ts) => ({ timestampValue: new Date(ts).toISOString() }), l = soloMios(await registrosEntre('fecha', v(a), v(a + 86400000)), id);
     return l && l.filter(r => !r.id.startsWith(id + '-') && r.tipo_evento !== 'HUELLA' && r.tipo_evento !== 'ENTRADA_MANUAL'); // la huella y la entrada a mano no son cambios de Touchpoint
+}
+
+// =====================================================================
+// 5b. TE AJUSTARON UN TIEMPO
+// Cada cambio que hacen el supervisor o el team leader deja un registro AJUSTE con lo que hay que decirte (assets/ajustes.js).
+// Aquí se guarda el que no has visto y se enseña en la barrita en cuanto hay una pestaña de Touchpoint.
+// =====================================================================
+const DIA = 86400000;
+/** { id, hasta: desde qué hora hay que buscar, ids: los que ya se le dijeron } */
+async function ajustesVistos(id) { const a = await lee('ajustesVistos'); return a?.id === id ? { ...a, hasta: Math.max(a.hasta, Date.now() - 7 * DIA) } : { id, hasta: Date.now() - DIA / 2, ids: [] }; }
+const guardarAjustes = (id, lista) => enSerie(async () => {
+    const a = await ajustesVistos(id), nuevos = lista.filter(x => !a.ids.includes(x.id) && x.editado_por_id !== id && x.titulo).sort((x, y) => x.fin - y.fin), pend = await lee('ajustesPend', []);
+    // 15 minutos de margen: el reloj de la PC de quien ajustó puede ir atrasado
+    await L.set({ ajustesVistos: { id, hasta: Date.now() - 15 * MIN, ids: [...a.ids, ...nuevos.map(x => x.id)].slice(-80) }, ajustesPend: [...pend.filter(x => x.de === id), ...nuevos.map(x => ({ de: id, id: x.id, titulo: String(x.titulo).slice(0, 160), texto: String(x.texto || '').slice(0, 400) }))].slice(-20) });
+}).then(() => decirAjustes(id));
+async function decirAjustes(id) {
+    if (!(await lee('ajustesPend', [])).length || !await enTouchpoint(id) || !await obtenerTab(id)) return;
+    let L2 = []; await enSerie(async () => { L2 = (await lee('ajustesPend', [])).filter(x => x.de === id); await L.set({ ajustesPend: [] }); });
+    const ya = 'Ya puedes verlo actualizado.', mas = { icono: 'reloj', dura: 0 }; // se queda hasta que lo cierres
+    if (L2.length > 2) return avisar('ajustes', `Te hicieron ${L2.length} ajustes en tus tiempos`, `El último: ${L2[L2.length - 1].titulo}. Ya puedes verlos actualizados en tu página, en Tu día.`, 'marca', false, mas);
+    for (const x of L2) await avisar('ajuste-' + x.id.slice(-12), x.titulo, `${x.texto} ${ya}`.trim(), 'marca', false, mas);
 }
 
 /** Segundos que le quedan de la pausa en curso. null si no está en una pausa con límite */
@@ -360,9 +399,9 @@ async function expulsar(id) {
     const tab = await obtenerTab(id); if (tab) orden(tab).catch(todas); else todas();
 }
 /** Aviso en la barrita + notificación de Windows */
-async function avisar(clave, titulo, texto, tono = 'warn', sonido = false) {
+async function avisar(clave, titulo, texto, tono = 'warn', sonido = false, mas = {}) {
     const tab = await obtenerTab(await lee('agenteId'));
-    if (tab) chrome.tabs.sendMessage(tab, { action: 'AVISO', clave, titulo, texto, tono, sonido }).catch(() => {});
+    if (tab) chrome.tabs.sendMessage(tab, { action: 'AVISO', clave, titulo, texto, tono, sonido, ...mas }).catch(() => {});
     try { chrome.notifications.create('t-' + clave, { type: 'basic', iconUrl: 'iconos/128.png', title: titulo, message: texto, silent: true, priority: 2 }, () => void chrome.runtime.lastError); } catch (e) {}
 }
 chrome.notifications?.onClicked.addListener(async (n) => {
@@ -437,6 +476,7 @@ async function recibirPulso(agenteId, diag, tabId) {
         if (await chrome.tabs.get(buena.tabId).then(() => true, () => false)) return; // la otra pestaña sigue con sesión
     }
     await enviarPulso(agenteId, diag);
+    if (diag.touchpoint) { await revisarSalida(agenteId, diag); decirAjustes(agenteId); }
     refrescar(); mandar();
 }
 async function enviarPulso(agenteId, diag, forzar = false) {
@@ -455,6 +495,27 @@ async function enviarPulso(agenteId, diag, forzar = false) {
         estadoTP: diag.estadoTP || '',       // texto tal cual de Touchpoint (ej. "Disponible")
         enLlamada: !!diag.llamada            // está en una llamada: el chat no suena (solo avisa con lo visual)
     });
+}
+
+// =====================================================================
+// 8c. SALIDAS FALSAS
+// Cerrar una pestaña de Touchpoint no siempre es salirse: puede tener otra con su sesión abierta, o la cerró alguien en otra PC
+// que todavía trae su ID. Antes de anotar la salida se les pregunta a las demás pestañas; y si de todos modos quedó una salida,
+// la pestaña que nunca perdió su sesión la corrige.
+// =====================================================================
+/** La pestaña de Touchpoint que sigue con la sesión de este ID, sin contar una. 0 si no hay. La que no contesta en segundo y medio no cuenta */
+async function otraConSesion(id, menos) {
+    const T = (await chrome.tabs.query({ url: SITIOS })).filter(t => t.id !== menos); if (!T.length) return 0;
+    const R = await Promise.all(T.map(t => Promise.race([chrome.tabs.sendMessage(t.id, { action: 'HAY_SESION', agenteId: id }).then(r => r === true ? t.id : 0, () => 0), new Promise(x => setTimeout(x, 1500, 0))])));
+    return R.find(Boolean) || 0;
+}
+/** Llegó señal de una pestaña con sesión, pero la sesión dice que está fuera. Si esa pestaña ya estaba dentro antes de la salida, la salida no cuenta.
+ *  Cuando le picó a "Cerrar sesión" no basta con que otra pestaña se vea abierta (puede haberse quedado la pantalla): hace falta que después le entre una llamada o cambie de estado. */
+async function revisarSalida(id, diag) {
+    const m = await espejo(id), s = m.ses, salida = salidaDe(s); if (!salida || !diag.desde || diag.desde >= salida || Date.now() - salida < 40000) return;
+    if (m.turno?.salida && salida > m.turno.salida - 10 * MIN) return; // se fue al terminar su turno: una pantalla olvidada en otra PC no lo regresa
+    if (!['pestana', 'chrome'].includes(s.origenSalida) && !(diag.llamadaDesde > salida)) return;
+    return anotar(id, LIM[diag.estado] ? diag.estado : null, 'NORMAL', Date.now(), { desde: diag.desde });
 }
 
 // =====================================================================
@@ -507,8 +568,8 @@ function mandarHuellas() {
 // 9. MENSAJES
 // =====================================================================
 const HACER = {
-    CAMBIAR: (q, tab) => { if (tab) guardarTab(q.agenteId, tab.id); return anotar(q.agenteId, q.estado, 'NORMAL', q.ts); },
-    SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts); },
+    CAMBIAR: (q, tab) => { if (tab) guardarTab(q.agenteId, tab.id); return anotar(q.agenteId, q.estado, 'NORMAL', q.ts, q.desde ? { desde: q.desde } : {}); },
+    SALIR: (q) => { enviarPulso(q.agenteId, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró sesión' }, true); return anotar(q.agenteId, null, 'LOGOUT_MANUAL', q.ts, { origen: 'boton' }); },
     PAUSA_NO_PERMITIDA: (q) => { if (q.agenteId === SUPER) return; const t = Date.now(); return anotarRegistro(q.agenteId, { tipo_evento: 'PAUSA_NO_PERMITIDA', estado: q.estado, duracion_segundos: 0, inicio: t, fin: t }, t); },
     PULSO: (q, tab) => recibirPulso(q.agenteId, q.diag || {}, tab?.id),
     HUELLAS: (q, tab, de) => recibirHuellas(q, de?.url || tab?.url),
@@ -528,7 +589,8 @@ chrome.runtime.onMessage.addListener((q, de, responder) => {
 });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
     const ts = Date.now(), t = await lee('tabsActivas', {}, S), id = Object.keys(t).find(k => t[k] === tabId); if (!id) return;
-    anotar(id, null, 'LOGOUT_MANUAL', ts);
+    const otra = await otraConSesion(id, tabId); if (otra) return guardarTab(id, otra); // sigue dentro en otra pestaña: no se salió
+    anotar(id, null, 'LOGOUT_MANUAL', ts, { origen: 'pestana' });
     enviarPulso(id, { touchpoint: false, botonSalida: false, estado: 'sin_sesion', estadoTP: 'Cerró Touchpoint' }, true);
     await borrarTab(id);
 });
@@ -539,7 +601,7 @@ self.addEventListener('online', () => mandar());
 async function cerroDeGolpe() {
     const { agenteId: id, diag, cerro } = await L.get(['agenteId', 'diag', 'cerro']); if (!id || !diag?.touchpoint || diag.agenteId !== id || isoLocal(diag.ts) !== isoLocal()) return;
     const m = await espejo(id); if (!m.ses?.tiempoInicioEstado || m.ses.desconectadoEn) return;
-    return anotar(id, null, 'LOGOUT_MANUAL', Math.max(cerro >= diag.ts ? cerro : diag.ts, m.ses.tiempoInicioEstado + 1000), { deducido: true });
+    return anotar(id, null, 'LOGOUT_MANUAL', Math.max(cerro >= diag.ts ? cerro : diag.ts, m.ses.tiempoInicioEstado + 1000), { deducido: true, origen: 'chrome' });
 }
 
 // =====================================================================

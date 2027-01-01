@@ -5,8 +5,8 @@
 //  - Al pasar el mouse por una hora, el tablero dice qué hacía cada quien en ese momento y cuántos había en línea.
 // Solo dibuja. La usan super/dash.html (en vivo y en la bitácora) y super/resumen.html. Los estilos están en panel.css (.pa-…).
 // =====================================================================
-import { hhmm, mmss, morph, pintarListas } from "./panel-vivo.js?v=20261231t";
-import { clasesDia } from "./regla.js?v=20261231t";
+import { hhmm, mmss, morph, pintarListas } from "./panel-vivo.js?v=20270101tm";
+import { clasesDia } from "./regla.js?v=20270101tm";
 
 const HORA = 3600000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,7 +83,7 @@ export function crearPartitura(cont, { titulos = '', cielo = true, alTocar = nul
     function lectura(i) {
         if (!izq) return; if (!izq.firstElementChild) izq.innerHTML = '<div></div>'; const c = i === null ? null : cuenta[i], fut = !!c && !c.ya, hoy = o.enLinea !== undefined, nn = c ? (fut ? c.luego : c.on) : (hoy ? o.enLinea : Math.max(0, ...cuenta.map(q => q.on)));
         const otros = c ? [['bath', c.bath], ['food', c.food + c.come], ['quality', c.quality]].filter(q => q[1]).map(([k, v]) => `${v} ${EN[k]}`) : [];
-        morph(izq.firstElementChild, `<div><b class="pa-n"><num-vivo n="${nn}"></num-vivo></b><span>${c ? `${fut ? 'habrá en línea' : 'en línea'} a las ${corta(en(i))}` : (hoy ? 'en línea ahora' : 'en línea a la vez, el máximo')}<small>${y(otros)}</small></span></div>`);
+        morph(izq.firstElementChild, `<div><b class="pa-n"><num-vivo n="${nn}"></num-vivo></b><span>${c ? `${fut ? 'habrá en línea' : 'en línea'} a las ${corta(en(i))}` : (hoy ? 'en línea ahora' : 'en línea a la vez, el máximo')}<small>${!c && o.llamadas ? esc(o.llamadas) : y(otros)}</small></span></div>`);
     }
 
     // ---------- Horas y línea de ahora ----------
@@ -103,7 +103,7 @@ export function crearPartitura(cont, { titulos = '', cielo = true, alTocar = nul
     }
 
     /**
-     * a, b: de cuándo a cuándo (ms) · ahora: null si es un día que ya pasó · enLinea: cuántos hay ahora · vacio: texto si no hay renglones
+     * a, b: de cuándo a cuándo (ms) · ahora: null si es un día que ya pasó · enLinea: cuántos hay ahora · llamadas: lo que va abajo de ese número ("3 en llamada") · vacio: texto si no hay renglones
      * filas: [{ id, html, abierta, dia: { turno: [ini, fin], desde, hasta, tramos: [{ a, b, k, id }], plan, debe, extra, vivo, nombre } }]
      * todos: los días de toda la gente, para el cielo, aunque haya un filtro puesto. Si no viene, se cuenta con las filas.
      */

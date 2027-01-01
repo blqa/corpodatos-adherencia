@@ -7,11 +7,11 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, desconexiones } from "./panel-vivo.js?v=20261231t";
+import { catDe, desconexiones } from "./panel-vivo.js?v=20270101tm";
 import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261231t";
-import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20270101tl";
-import { durTxt } from "./mi-dia.js?v=20270101tl";
-import { extraTxt } from "./jornada.js?v=20270101tl";
+import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20270101tm";
+import { durTxt } from "./mi-dia.js?v=20270101tm";
+import { extraTxt } from "./jornada.js?v=20270101tm";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
@@ -74,7 +74,7 @@ export function htmlCola(alertas, todas, caben = 4) {
 // ---------- El renglón de cada asesor ----------
 /** Sus pausas y desconexiones, cada una en su lugar: [{ a, b, k, id, viva }] */
 export function tramosDe(regs, desc, { ses = null, activo = null, ahora = Date.now() } = {}) {
-    const L = desc.filter(d => !d.cat && !d.salida && (d.fin || d.sigue)).map(d => ({ a: d.ini, b: d.fin || ahora, k: 'fuera', viva: !!d.sigue }));
+    const L = desc.filter(d => !d.cat && !d.salida && (d.fin || d.sigue)).map(d => ({ a: d.ini, b: d.fin || ahora, k: 'fuera', viva: !!d.sigue, id: d.id }));
     regs.forEach(r => { const k = catDe(r); if (!k || r.pausa_sigue || !r.duracion_segundos) return; const b = r.fin || r.fecha.toDate().getTime(); L.push({ a: r.inicio || b - r.duracion_segundos * 1000, b, k, id: r.id }); });
     if (NOM[activo] && ses?.tiempoInicioEstado) L.push({ a: ses.tiempoInicioEstado, b: ahora, k: activo, viva: true });
     return L.sort((p, q) => p.a - q.a);
@@ -94,11 +94,14 @@ export function diaPasado({ nombre, regs, ag, fecha }) {
     const entro = regs.find(r => r.tipo_evento === 'LOGIN'), salida = desc.find(d => d.salida), desde = entro ? fin(entro) : (tramos.length ? tramos[0].a : null);
     return { nombre, turno: h?.entrada ? [h.entrada, h.salida] : null, desde, hasta: salida ? salida.ini : Math.max(desde || 0, ...regs.map(fin)), vivo: false, tramos, plan: null, debe: null, extra: null };
 }
-/** Qué está haciendo, en dos palabras: { t, s, c } */
+/** Por qué no se sabe si está en llamada. Nunca se pone "Sin llamada" si no lo dijo su extensión. */
+export const sinDatoLlamada = (x) => x.cx.avisaLlamada ? 'Su extensión no lo está confirmando en este momento' : 'Su extensión es vieja y no avisa de las llamadas';
+/** Qué está haciendo, en dos palabras: { t, s, c, tel, tit } · tel: 'si' en llamada, 'no' sin llamada */
 export function haciendo(x, ahora = Date.now()) {
     const { ses, c, cx, h, J } = x;
-    if (cx.enPausa) return { t: NOM[c.activo] || String(ses.estadoActivo), s: x.estaFuera ? 'fuera de Touchpoint' : '', c: x.estaFuera ? 'c-danger' : '' };
-    if (cx.conectado) return { t: cx.estadoTP || 'Conectado', s: '', c: '' };
+    if (cx.enPausa) return { t: NOM[c.activo] || String(ses.estadoActivo), s: x.estaFuera ? 'fuera de Touchpoint' : (cx.llamada ? 'en llamada' : ''), c: x.estaFuera ? 'c-danger' : '' };
+    if (cx.conectado && cx.llamada) return { t: 'En llamada', s: '', c: '', tel: 'si' };
+    if (cx.conectado) return cx.llamada === false ? { t: 'Sin llamada', s: cx.estadoTP, c: '', tel: 'no' } : { t: cx.estadoTP || 'Conectado', s: 'sin dato de llamada', c: '', tit: sinDatoLlamada(x) };
     if (J?.seFue) return { t: `Salió a las ${horaC(J.fin)}`, s: '', c: '' };
     if (!ses?.primeraConexion) return !h ? { t: 'No trabaja hoy', s: '', c: '' } : (ahora < h.entrada + 5 * MIN ? { t: `Entra a las ${horaC(h.entrada)}`, s: '', c: '' } : (ahora < h.salida ? { t: 'No ha entrado', s: '', c: 'c-danger' } : { t: 'No vino', s: '', c: 'c-danger' }));
     const f = x.desc.find(d => d.sigue && !d.cat); if (f) return { t: 'Fuera de Touchpoint', s: `desde las ${horaC(f.ini)}`, c: 'c-danger' };
@@ -116,7 +119,7 @@ export function htmlFila(x, ahora = Date.now()) {
     return `<div class="pa-f pa-fila ${cx.conectado ? '' : 'pa-off'}" ${tono ? `data-e="${tono}"` : ''} data-id="${id}">
         <div class="pa-izq"><button type="button" class="pa-nom" data-ver="${id}">${esc(nombre)}</button>${cx.conectado && ext.nivel === 'warn' ? `<i class="ph-fill ph-warning pa-ext" title="${esc(ext.txt)}. ${esc(ext.det)}"></i>` : ''}<small class="${tarde ? 'c-danger' : ''}">${entro ? `entró ${horaC(entro)}${tarde ? `, ${tarde}` : ''}` : (h ? `de ${horaC(h.entrada)} a ${horaC(h.salida)}` : 'descansa')}</small></div>
         <div class="pa-r" data-suyo></div>${usado('bath')}${usado('food')}<div class="pa-c pa-c-sale" title="${esc(titSale)}">${sale}</div>
-        <div class="pa-c pa-c-ahora"><div class="pa-hoy">${cx.enPausa ? `<b class="pa-cron ${p ? 'pa-' + p : ''} ${Math.abs(c.resta === null ? c.corre : c.resta) >= 6000 ? 'pa-larga' : ''}">${p === 'mal' ? '+' : ''}${cron(c.resta === null ? c.corre : Math.abs(c.resta))}</b>` : ''}<span class="${q.c}">${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span></div><div class="pa-antes" data-suyo></div></div>
+        <div class="pa-c pa-c-ahora"><div class="pa-hoy">${cx.enPausa ? `<b class="pa-cron ${p ? 'pa-' + p : ''} ${Math.abs(c.resta === null ? c.corre : c.resta) >= 6000 ? 'pa-larga' : ''}">${p === 'mal' ? '+' : ''}${cron(c.resta === null ? c.corre : Math.abs(c.resta))}</b>` : (q.tel ? `<i class="pa-tel ${q.tel === 'si' ? 'ph-fill ph-phone-call' : 'ph-bold ph-phone'}"></i>` : '')}<span class="${q.tel === 'si' ? 'pa-llama' : q.c}"${q.tit ? ` title="${esc(q.tit)}"` : ''}>${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span></div><div class="pa-antes" data-suyo></div></div>
         <button type="button" class="pa-lapiz" data-no title="Editar su día" aria-label="Editar el día de ${esc(nombre)}" onclick="App.Editor.sesion('${id}')"><i class="ph-bold ph-pencil-simple"></i></button></div>`;
 }
 

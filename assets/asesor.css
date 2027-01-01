@@ -313,3 +313,11 @@ html.ag.cel-listo:not(.fx-vt-tema) body { transition: background-color .5s; }
 #cel .cel-r-hoy { margin-inline: -10px; padding-inline: 10px; border-radius: 12px; background: var(--brand); color: var(--sobre); } #cel .cel-r-hoy :is(small, .cel-r-f small) { color: inherit; } #cel .cel-r-hoy + .cel-r { border-top-color: transparent; }
 }
 @media (max-width: 345px) { #cel .cel-ficha { padding-inline: 12px; } .cel-l small { display: none; } #cel .cel-totales p { font-size: 13px !important; } #cel .cel-totales b { font-size: 20px; } }
+
+/* ---------- Te ajustaron un tiempo: se queda hasta que le picas a "Entendido" ---------- */
+.aj-aviso { position: fixed; z-index: 90; top: 20px; left: 50%; display: flex; align-items: flex-start; gap: 14px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 17px 18px; border-radius: 14px; background: var(--tinta); color: var(--papel); box-shadow: 0 24px 60px -18px rgb(0 0 0 / .55); transform: translateX(-50%); animation: ajLlega .5s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes ajLlega { from { opacity: 0; transform: translate(-50%, -16px); } }
+.aj-aviso > i { flex-shrink: 0; font-size: 24px; line-height: 1.1; } .aj-aviso > div { flex: 1; min-width: 0; } .aj-aviso p { font-size: 15px; line-height: 1.42; font-variant-numeric: tabular-nums; } .aj-aviso p + p { margin-top: 11px; } .aj-aviso b { display: block; margin-bottom: 1px; font-size: 16px; font-weight: 700; line-height: 1.3; } .aj-aviso small { display: block; margin-top: 7px; font-size: 14px; opacity: .78; }
+.aj-aviso button { flex-shrink: 0; align-self: center; height: 42px; padding: 0 16px; border-radius: 9px; background: var(--papel); color: var(--tinta); font-size: 15px; font-weight: 700; } .aj-aviso button:focus-visible { outline: 3px solid var(--papel); outline-offset: 2px; }
+@media (max-width: 767px) { .aj-aviso { top: calc(12px + env(safe-area-inset-top)); flex-wrap: wrap; gap: 11px 12px; padding: 16px; } .aj-aviso > div { flex: 1 1 calc(100% - 40px); } .aj-aviso button { width: 100%; height: 46px; } }
+@media (prefers-reduced-motion: reduce) { .aj-aviso { animation: none; } }
