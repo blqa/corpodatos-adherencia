@@ -6,7 +6,7 @@
 // =====================================================================
 import { doc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firmaDe } from "./cuentas.js?v=20270101tm";
-import { crono, durS, hms } from "./panel-vivo.js?v=20270101seg";
+import { crono, durS, hms } from "./panel-vivo.js?v=20270101ex";
 import { isoDia } from "./dia-sesion.js?v=20270101f";
 
 export const esAjuste = (r) => r.tipo_evento === 'AJUSTE';

@@ -2,7 +2,7 @@
 // Página del asesor: "Mi día", "¿Hay lugar?" y "Mi semana"
 // Solo cálculos y HTML. No escribe nada en la base.
 // =====================================================================
-import { catDe, crono, desconexiones, durS, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=20270101seg";
+import { catDe, crono, desconexiones, durS, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=20270101ex";
 import { horarioDe } from "./horarios.js?v=20261231t";
 import { quienAjusto } from "./cuentas.js?v=20270101tm";
 const ajustada = (r) => { const c = quienAjusto(r); return !c ? '' : c.id === r.asesor_id ? 'Ajustada por ti' : `Ajustada por tu ${c.puesto.toLowerCase()}`; };

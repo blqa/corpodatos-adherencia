@@ -10,7 +10,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https:/
 import { SUPERVISOR_ID, CUENTAS, claveDe } from "./cuentas.js?v=20270101tm";
 import { adeudoDe, isoF, lunesDe, masDias, quincenaDe, rango } from "./corte-cuentas.js?v=20270101co";
 import { horarioDe, turnoDe } from "./horarios.js?v=20261231t";
-import { morph } from "./panel-vivo.js?v=20270101seg";
+import { morph } from "./panel-vivo.js?v=20270101ex";
 import { esCel, esc, hoja } from "./cel.js?v=20261231t";
 
 const pad = (n) => String(n).padStart(2, '0');

@@ -7,7 +7,7 @@
         { t: 'Bienvenido a Mi adherencia', d: 'Te la enseño en menos de un minuto. Puedes salir cuando quieras con la X.' },
         { nuevo: 1, el: '.pc-grande', t: 'Lo que estás haciendo', d: 'El color y el reloj grande cambian contigo: cuánto falta para que salgas o, si estás en una pausa, cuánto te queda.' },
         { nuevo: 1, el: '.pc-regla', t: 'Tu turno en rayitas', d: 'Cada rayita son unos minutos. Las altas son lo que trabajaste, las bajas de color son pausas y las rojas, tiempo fuera de Touchpoint. Pasa el mouse para ver la hora.' },
-        { el: '.pc-debe', t: 'Si debes tiempo', d: 'Aquí te dice a qué hora salir para pagarlo y de qué es. Al cumplir tus 8 horas, cuenta tu tiempo extra.' },
+        { el: '.pc-debe', t: 'Si debes tiempo', d: 'Aquí te dice a qué hora completas tus 8 horas y por qué. Lo que te pases de comida o baño sale aparte: se suma a tu corte aunque te quedes más tiempo.' },
         { nuevo: 1, el: '.pc-rels', t: 'Baño y comida', d: 'Lo que te queda de cada uno y si hay lugar para salir. Si está ocupado, pícale a «Avísame» y te suena cuando se libere.' },
         { el: '.pc-corte', t: 'Mi corte', d: 'Tus retardos, tus faltas, lo que debes y si conservas tu descanso, día por día. Se abre con el PIN de tu chat, para que tus compañeros no lo vean.' },
         { el: '.pc-dia', t: 'Tu día y tu semana', d: 'Todo lo que pasó, con hora y duración. Pícale a otro día de la semana para verlo.' },

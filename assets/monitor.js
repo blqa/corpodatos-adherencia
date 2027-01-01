@@ -7,9 +7,9 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, crono, desconexiones, durS, enPunto, lleva } from "./panel-vivo.js?v=20270101seg";
+import { catDe, crono, desconexiones, durS, enPunto, lleva } from "./panel-vivo.js?v=20270101ex";
 import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261231t";
-import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=20270101seg";
+import { horaC, horaS, ICO, NOM, segHtml } from "./ahora.js?v=20270101ex";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
@@ -113,7 +113,7 @@ export function htmlFila(x, ahora = Date.now()) {
     const usado = (k) => `<div class="pa-c pa-c-${k} ${c.exc[k] ? 'pa-mal' : ''}" style="--k:var(--serie-${k})" title="${NOM[k]}: lleva ${durS(c.usado[k])} de ${Math.round(c.lim[k] / 60)} min">${c.usado[k] ? `${cron(c.usado[k])}<span class="pc-rayas" style="${doce(k)}"></span>` : '<span class="pa-nada">0</span>'}</div>`;
     const tarde = punt?.tarde ? `${durS((enPunto(entro) - h.entrada) / 1000)} tarde` : '';
     const sale = !J ? (h && !entro ? horaC(h.salida) : '') : (J.cumplio && J.extra >= 1 ? `<b class="c-ok">+${crono(J.extra)}</b>` : (J.seFue ? (J.falta > 60 ? `<b class="pa-debe">−${crono(J.falta)}</b>` : '<i class="ph-fill ph-check-circle c-ok"></i>') : (J.debe || J.noCabe ? `<b class="pa-debe">${(J.noCabe ? horaC : horaS)(J.sale)}</b>` : horaC(J.sale))));
-    const titSale = !J ? '' : (J.cumplio && J.extra >= 1 ? `Tiempo extra: ${durS(J.extra)}` : (J.seFue ? (J.falta > 60 ? `Se fue debiendo ${durS(J.falta)}` : 'Cumplió sus 8 horas') : (J.noCabe ? `Le van a faltar ${durS(J.noCabe)} para sus 8 horas: a esa hora es el cierre` : (J.debe ? `Debe ${durS(J.debe)}: con esa salida queda a mano` : 'Su salida'))));
+    const titSale = !J ? '' : (J.cumplio && J.extra >= 1 ? `Tiempo extra: ${durS(J.extra)}` : (J.seFue ? (J.falta > 60 ? `Le faltaron ${durS(J.falta)} para sus 8 horas` : 'Cumplió sus 8 horas') : (J.noCabe ? `Le van a faltar ${durS(J.noCabe)} para sus 8 horas: a esa hora es el cierre` : (J.debe ? `Le faltan ${durS(J.debe)}: con esa salida completa sus 8 horas` : 'Su salida'))));
     return `<div class="pa-f pa-fila ${cx.conectado ? '' : 'pa-off'}" ${tono ? `data-e="${tono}"` : ''} data-id="${id}">
         <div class="pa-izq"><button type="button" class="pa-nom" data-ver="${id}">${esc(nombre)}</button>${cx.conectado && ext.nivel === 'warn' ? `<i class="ph-fill ph-warning pa-ext" title="${esc(ext.txt)}. ${esc(ext.det)}"></i>` : ''}<small class="${tarde ? 'c-danger' : ''}"${tarde ? ` title="Entró a las ${horaS(entro)}, ${tarde}"` : ''}>${entro ? (tarde ? `${horaS(entro)}, ${tarde}` : `entró ${horaS(entro)}`) : (h ? `de ${horaC(h.entrada)} a ${horaC(h.salida)}` : 'descansa')}</small></div>
         <div class="pa-r" data-suyo></div>${usado('bath')}${usado('food')}<div class="pa-c pa-c-sale" title="${esc(titSale)}">${sale}</div>

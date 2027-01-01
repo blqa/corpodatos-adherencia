@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="assets/asesor.css?v=20270101ex">
     <link rel="stylesheet" href="assets/corte.css?v=20270101co">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
@@ -26,7 +26,7 @@
     <script src="assets/ext-estado.js?v=20261231t"></script>
     <script src="assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="assets/fx.js?v=20261231t" defer></script>
-    <script src="assets/tour.js?v=20270101co" defer></script>
+    <script src="assets/tour.js?v=20270101ex" defer></script>
     <script src="assets/chat-burbuja.js?v=20261231chat5" data-modo="asesor" defer></script>
     <style>.en-panel { font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .en-panel.hidden { display: none; }</style>
 </head>
@@ -113,17 +113,17 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=20270101seg";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101seg";
-        import { jornadaDe } from "./assets/jornada.js?v=20270101seg";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=20270101ex";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101ex";
+        import { jornadaDe } from "./assets/jornada.js?v=20270101ex";
         import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101seg";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101seg";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=20270101seg";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101ex";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101ex";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=20270101ex";
         import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tm";
-        import { crearCorte } from "./assets/corte.js?v=20270101seg";
-        import { clavePara, esAjuste } from "./assets/ajustes.js?v=20270101seg";
-        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=20270101seg";
+        import { crearCorte } from "./assets/corte.js?v=20270101ex";
+        import { clavePara, esAjuste } from "./assets/ajustes.js?v=20270101ex";
+        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=20270101ex";
         import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {

@@ -6,11 +6,11 @@
 //   Abajo: su corte (assets/corte.js), tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=20270101seg";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101seg";
+import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=20270101ex";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101ex";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101seg";
-import { crearRegla } from "./regla.js?v=20270101seg";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101ex";
+import { crearRegla } from "./regla.js?v=20270101ex";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
@@ -40,7 +40,7 @@ export function crearPcAsesor(d) {
         const caja = (num, txt) => `<div class="pc-reloj pc-chico pc-largo" data-r="salida"><h2><i class="ph-fill ph-sign-out"></i>Salida</h2><p class="pc-n">${num}</p><p class="pc-t">${txt}</p></div>`;
         if (J?.cumplio) return caja(J.extra >= 1 ? `<span class="pc-mas">+</span>${segHtml(J.extra)}` : '8<small>h</small>', J.extra >= 1 ? 'de tiempo extra' : 'cumplidas');
         if (t < h.salida) return caja(segHtml((h.salida - t) / 1000), `para salir a las <b>${horaC(h.salida)}</b>`);
-        return J && J.sale > t ? caja(segHtml((enPunto(J.sale) - t) / 1000), `para quedar a mano a las <b>${horaS(J.sale)}</b>`) : '';
+        return J && J.sale > t ? caja(segHtml((enPunto(J.sale) - t) / 1000), `para completar 8 horas a las <b>${horaS(J.sale)}</b>`) : '';
     }
     function relojPausa(k, c, R, com) {
         const lim = c.lim[k], usado = c.usado[k], resta = lim - usado, mal = resta <= 0, poco = !mal && usado / lim > .85, l = R && R[k], espera = d.esperando().has(k), M = Math.round(lim / 60);

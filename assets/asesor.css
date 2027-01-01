@@ -145,7 +145,7 @@ html.ag .en-id:focus-visible { outline: 0; } .en-id::placeholder { color: var(--
 .pc-letras { display: block; font-size: .62em; line-height: 1.02; letter-spacing: -.045em; white-space: normal; } .pc-mas { letter-spacing: 0; margin-right: .02em; }
 .pc-sub { font-size: clamp(19px, 1.7vw, 25px); font-weight: 500; letter-spacing: -.01em; line-height: 1.25; } .pc-sub b { font-weight: 700; font-variant-numeric: tabular-nums; }
 #pc[data-e="danger"] .pc-num { color: var(--danger); }
-.pc-debe-caja { min-height: 26px; margin-top: 14px; } .debe-t { display: flex; align-items: flex-start; gap: 9px; font-size: 17px; font-weight: 500; line-height: 1.4; } .debe-t i { font-size: 20px; line-height: 24px; color: var(--debe-i); } .debe-ok i { color: var(--ok); } .debe-t b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pc-debe-caja { min-height: 26px; margin-top: 14px; } .debe-t { display: flex; align-items: flex-start; gap: 9px; font-size: 17px; font-weight: 500; line-height: 1.4; } .debe-t i { font-size: 20px; line-height: 24px; color: var(--debe-i); } .debe-ok i { color: var(--ok); } :is(.debe-t, .debe-l, .debe-msj) + .debe-mas { margin-top: 10px; } .debe-t b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .debe-l { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 7px 0 0 2px; font-size: 14.5px; color: var(--tinta-2); font-variant-numeric: tabular-nums; } .debe-l li { display: flex; align-items: center; gap: 9px; }
 .debe-msj { display: flex; align-items: flex-start; gap: 9px; max-width: 62ch; margin-bottom: 8px; font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--danger); } .debe-msj i { font-size: 21px; line-height: 24px; }
 

@@ -9,8 +9,8 @@
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firmaDe, quienAjusto, SUPERVISOR_ID } from "./cuentas.js?v=20270101tm";
 import { isoDia, sesionDeHoy } from "./dia-sesion.js?v=20270101f";
-import { anotarAjuste, delDia, durLetra, horaTxt, leerDur, mascaraDur, ponerAjuste } from "./ajustes.js?v=20270101seg";
-import { catDe, crono, desconexiones, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=20270101seg";
+import { anotarAjuste, delDia, durLetra, horaTxt, leerDur, mascaraDur, ponerAjuste } from "./ajustes.js?v=20270101ex";
+import { catDe, crono, desconexiones, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=20270101ex";
 
 const TIPOS = {
     bath:    { label: 'Baño',    key: 'bath' },

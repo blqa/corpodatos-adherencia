@@ -3,9 +3,9 @@
 // Lo usan la página en computadora (pc-asesor.js) y en teléfono (cel-asesor.js), para que las dos digan lo mismo.
 // `d` son los datos que arma index.html.
 // =====================================================================
-import { durS, enPunto, hhmm, hms, pad } from "./panel-vivo.js?v=20270101seg";
+import { durS, enPunto, hhmm, hms, pad } from "./panel-vivo.js?v=20270101ex";
 import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { partes, renglonJornada } from "./jornada.js?v=20270101seg";
+import { deMasTxt, partes, renglonJornada } from "./jornada.js?v=20270101ex";
 import { deMin } from "./horarios.js?v=20261231t";
 import { esc } from "./cel.js?v=20261231t";
 
@@ -80,11 +80,11 @@ export function ahoraDe(d, desde) {
         return { ...puntas, e: 'neutro', est: 'Terminó tu turno', num: { t: 'txt', txt: 'Sin conexión hoy' }, sub: '', turno: turno({ plan: null }), dicho: 'Terminó tu turno. No hubo conexión hoy' };
     }
     const J = d.jornada(), fin = d.hoy()?.desc.find(e => e.salida);
-    // Si ya pasó su salida y todavía paga excedentes, el día se alarga hasta la hora en que queda a mano
+    // Si ya pasó su salida y no junta sus 8 horas, el día se alarga hasta la hora en que las completa
     const paga = !!J && !J.seFue && !J.cumplio && t >= h.salida && J.sale > h.salida && t < J.sale;
     if (J && !J.seFue && J.cumplio) return { ...puntas, e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', cumplio: true, turno: turno(),
         num: J.extra >= 1 ? { t: 'extra', seg: J.extra } : { t: 'txt', txt: '¡Ya quedaste!' }, sub: J.extra >= 1 ? 'de tiempo extra' : '', dicho: `8 horas cumplidas${J.extra >= 1 ? `, llevas ${durS(J.extra)} extra` : ''}` };
-    if (paga) return { ...puntas, fin: [horaS(J.sale), 'quedas a mano'], e: 'warn', est: J.exced > 60 ? 'Pagando excedentes' : 'Completando 8 horas', icono: 'ph-fill ph-hourglass-medium', paga: true, turno: turno({ b: J.sale, plan: null }),
+    if (paga) return { ...puntas, fin: [horaS(J.sale), 'completas 8 horas'], e: 'warn', est: 'Completando 8 horas', icono: 'ph-fill ph-hourglass-medium', paga: true, turno: turno({ b: J.sale, plan: null }),
         num: { t: 'dur', seg: (enPunto(J.sale) - t) / 1000 }, sub: 'para salir', dicho: `Te faltan ${durS((enPunto(J.sale) - t) / 1000)} para completar tus 8 horas` };
     if (t >= h.salida || fin) {
         const a = J ? J.fin : (fin ? fin.ini : h.salida), hizo = J?.extra >= 1;
@@ -100,7 +100,7 @@ export function diaRegla(d, m) {
     const a = Math.min(T.a, T.desde || T.a), b = Math.max(T.b, debe ? J.sale : 0, m.fuera ? T.hasta : 0, T.desde && !m.fuera && !m.libre ? Math.min(t, T.a + 16 * 3600000) : 0), marcas = [];
     if (T.desde) marcas.push({ en: T.desde, t: horaS(T.desde), s: 'entraste', peso: 2 }); if (!T.desde || T.desde - T.a > 25 * MIN) marcas.push({ en: T.a, t: horaC(T.a), s: 'entrada', peso: 1 });
     if (sale) marcas.push({ en: sale, t: horaC(sale), s: 'salida', peso: 3 });
-    if (debe) marcas.push({ en: J.sale, t: (J.noCabe ? horaC : horaS)(J.sale), s: J.noCabe ? 'cierre' : (J.exced > 60 ? 'pagas lo que debes' : 'completas 8 horas'), tono: 'debe', peso: 4 });
+    if (debe) marcas.push({ en: J.sale, t: (J.noCabe ? horaC : horaS)(J.sale), s: J.noCabe ? 'cierre' : 'completas 8 horas', tono: 'debe', peso: 4 });
     if (m.fuera && (!sale || Math.abs(T.hasta - sale) > 20 * MIN)) marcas.push({ en: T.hasta, t: horaS(T.hasta), s: 'saliste', peso: 2 });
     return { a, b, desde: T.desde, hasta: T.hasta, ahora: t >= a && t <= b ? t : null, vivo: m.punto || m.cumplio || m.paga, tramos: T.tramos.map(x => ({ ...x, icono: x.k === 'fuera' ? 'ph-plugs' : ICO[x.k] })), plan: T.plan, debe: debe ? [sale, J.sale] : null, extra, marcas };
 }
@@ -123,9 +123,9 @@ export function tirita(lim, usado) {
     const M = lim / 60, mas = Math.max(0, usado - lim) / 60, g = M + mas <= 32 ? 1 : (M + mas <= 66 ? 1.5 : 3), m = Math.round(M / g);
     return `--m:${m};--u:${usado <= 0 ? 0 : (usado >= lim ? m : Math.min(m - 1, Math.max(1, Math.ceil(usado / 60 / g - .02))))};--x:${mas ? Math.max(1, Math.ceil(mas / g)) : 0}`;
 }
-/** Lo que debe y a qué hora lo paga, en chico. Cada parte con la rayita de su color. */
+/** Lo que le falta y a qué hora lo completa, en chico, y aparte lo que se pasó de comida y baño. Cada parte con la rayita de su color. */
 export function htmlDebe(d, m) {
-    const J = d.jornada(), r = m.espera ? null : renglonJornada(J, { enPausa: !!m.k }); if (!r && !m.msj) return '';
-    const de = (t) => /de baño$/.test(t) ? 'bath' : (/de comida$/.test(t) ? 'food' : (/Touchpoint|regreso/.test(t) ? 'fuera' : 'v'));
-    return `${m.msj ? `<p class="debe-msj"><i class="ph-fill ph-warning-circle"></i>${esc(m.msj)}</p>` : ''}${r ? `<p class="debe-t debe-${r.tono}"><i class="ph-fill ${r.icono}"></i><span>${r.t}</span></p>${r.det.length ? `<ul class="debe-l">${partes(J).map(t => `<li><i class="rg-k rg-k-${de(t)}"></i>${esc(t)}</li>`).join('')}</ul>` : ''}` : ''}`;
+    const J = d.jornada(), r = m.espera ? null : renglonJornada(J, { enPausa: !!m.k }), mas = m.espera ? '' : deMasTxt(J); if (!r && !mas && !m.msj) return '';
+    const de = (t) => /Touchpoint|regreso/.test(t) ? 'fuera' : 'v';
+    return `${m.msj ? `<p class="debe-msj"><i class="ph-fill ph-warning-circle"></i>${esc(m.msj)}</p>` : ''}${r ? `<p class="debe-t debe-${r.tono}"><i class="ph-fill ${r.icono}"></i><span>${r.t}</span></p>${r.det.length ? `<ul class="debe-l">${partes(J).map(t => `<li><i class="rg-k rg-k-${de(t)}"></i>${esc(t)}</li>`).join('')}</ul>` : ''}` : ''}${mas ? `<p class="debe-t debe-mas"><i class="ph-fill ph-plus-circle"></i><span>${mas}</span></p>` : ''}`;
 }
