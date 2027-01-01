@@ -66,3 +66,13 @@ CHAT DEL EQUIPO (desde la 2.1)
   crea un PIN de 4 a 8 numeros y elige su foto; despues ya no lo pide en
   esa computadora. Si alguien olvida su PIN, el supervisor lo reinicia
   en el chat: Ajustes (tu foto, arriba a la derecha) > Reiniciar PIN.
+  Desde la 2.7 la tarjetita sale con el nombre en rojo si es del
+  supervisor y en morado si es de la team leader.
+
+DESCONEXIONES Y AJUSTES (desde la 2.8)
+  - Cerrar una pestaña de Touchpoint cuando hay otra abierta ya no cuenta
+    como desconexion. Tampoco si otra PC que tiene el mismo ID cierra la
+    suya. Si llega a marcarse, se corrige sola en cuanto se ve que el
+    asesor sigue dentro.
+  - Cuando desde el panel le ajustan un tiempo a alguien, en unos minutos
+    le sale un aviso en la barrita con lo que cambio y quien lo cambio.
