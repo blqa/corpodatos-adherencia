@@ -3,13 +3,13 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { mmss, morph } from "./panel-vivo.js?v=20261231t";
-import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261231t";
+import { mmss, morph } from "./panel-vivo.js?v=20270101aj";
+import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20270101aj";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
 import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261231t";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261231t";
-import { clasesDia } from "./regla.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101aj";
+import { clasesDia } from "./regla.js?v=20270101aj";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
@@ -134,8 +134,8 @@ export function crearCelAsesor(d) {
         const tramo = (min, txt, duda) => `<li class="cel-tramo ${duda ? 'cel-duda' : ''}" style="height:${Math.min(50, 12 + Math.sqrt(min) * 4).toFixed(0)}px"><span>${min >= 15 && txt ? `${durTxt(min)} ${txt}` : ''}</span></li>`;
         L.forEach(e => {
             if (antes) { const sinFin = antes.fin === null, desde = Math.max(antes.fin || antes.ini, antes.hasta || 0), g = (e.ini - desde) / 60000; if (g > .5) html += tramo(g, sinFin ? '' : 'trabajando', sinFin); }
-            const col = { bath: 'bath', food: 'food', quality: 'quality', desc: 'danger', expulsion: 'danger', sinturno: 'warn', entro: 'ok', salida: 'text-3' }[e.k];
-            const horas = e.k === 'entro' || e.k === 'salida' || e.k === 'sinturno' ? '' : (e.viva ? `desde las ${horaC(e.ini)}` : (e.fin ? `${horaC(e.ini)} a ${horaC(e.fin)}` : ''));
+            const col = { bath: 'bath', food: 'food', quality: 'quality', desc: 'danger', expulsion: 'danger', sinturno: 'warn', entro: 'ok', salida: 'text-3', ajuste: 'brand-text' }[e.k];
+            const horas = e.k === 'entro' || e.k === 'ajuste' || e.k === 'salida' || e.k === 'sinturno' ? '' : (e.viva ? `desde las ${horaC(e.ini)}` : (e.fin ? `${horaC(e.ini)} a ${horaC(e.fin)}` : ''));
             html += `<li class="cel-ev ${e.viva ? 'cel-viva' : ''}" style="--k:var(--${col})"><time class="tnum">${horaC(e.ini)}</time><span class="cel-nodo"><i class="ph-fill ${ICO[e.k]}"></i></span>
                 <div class="cel-ev-t"><p><b>${esc(e.k === 'bath' ? 'Baño' : e.tit)}</b>${e.dur && e.dur !== '—' ? `<span class="tnum">${e.dur}</span>` : ''}</p>${horas ? `<small class="tnum">${horas}</small>` : ''}${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div></li>`;
             antes = { ...e, hasta: Math.max(antes?.hasta || 0, e.fin || e.ini) };

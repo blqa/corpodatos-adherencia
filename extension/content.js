@@ -16,11 +16,13 @@ const SUPER = '17620', esSuper = () => miId === SUPER; // el supervisor: se cuen
 let ultimo, miId = null, mia = null, espera = null, red = true, act = null, turnosActivo = true, sinId = false; // sinId: en esta PC no hace falta (la de un supervisor, por ejemplo)
 let listo = false, anterior = false; // listo: ya se sabe con qué versión de background.js se habla · anterior: es una vieja y no se dejó cambiar
 let saliendo = false, forzado = false; // saliendo: ya le dio a cerrar sesión · forzado: lo está sacando la extensión
+let dentroDesde = 0; // desde cuándo se ve su sesión en esta pestaña, sin que se haya ido. Con eso se sabe si una "salida" fue falsa
 let observador = null, observado = null;
 
 // Botón "Cerrar sesión" (Touchpoint nuevo: <li ng-click="Logout()"> dentro del menú de Configuración)
 const LOGOUT = 'li[ng-click*="Logout"], .gadget.logout', botonSalir = () => document.querySelector(LOGOUT), estadoTP = () => document.querySelector('.gadget.status');
 const PREGUNTA_TP = 'button[ng-click*="buttons.ok"], .modal-footer .btn-primary, .modal .btn-primary'; // el "¿Seguro que quieres salir?" de Touchpoint
+const hayPregunta = () => [...document.querySelectorAll(PREGUNTA_TP)].some(e => e.getClientRects().length); // que se vea: una ventana escondida no cuenta
 
 // ---------- Sacarlo por tiempo ----------
 // Confirma el "¿Seguro que quieres salir?" de Touchpoint, si aparece
@@ -38,16 +40,17 @@ function sacar() {
     if (!menu) { console.error('Tracker: no encuentro "Cerrar sesión" ni el menú de Configuración.'); return; }
     menu.click(); setTimeout(() => { b = botonSalir(); if (b) { b.click(); confirmarSalida(); } else console.error('Tracker: no encuentro "Cerrar sesión" ni abriendo el menú.'); }, 500);
 }
-chrome.runtime.onMessage.addListener((q) => {
+chrome.runtime.onMessage.addListener((q, de, responder) => {
     if (q.action === 'FORZAR_LOGOUT') { console.warn('Tracker: se acabó el tiempo, cerrando sesión…'); sacar(); }
-    if (q.action === 'AVISO') B.aviso({ ...q, dura: q.clave === 'limite' ? 0 : 25 });
+    if (q.action === 'AVISO') B.aviso({ ...q, dura: q.dura ?? (q.clave === 'limite' ? 0 : 25) });
+    if (q.action === 'HAY_SESION') responder(vivo() && miId === q.agenteId && !saliendo && !!estadoTP()); // cerraron otra pestaña: ¿aquí sigue su sesión?
 });
 
 // ---------- Leer el estado de Touchpoint ----------
 function cambio(nuevo) {
     if (!listo || saliendo || nuevo === ultimo || !miId) return;
     const habia = ultimo !== undefined; ultimo = nuevo;
-    enviar({ action: 'CAMBIAR', agenteId: miId, estado: nuevo, ts: Date.now() }).then(r => { if (r !== true && !anterior && ultimo === nuevo) ultimo = undefined; }); // no llegó: se reintenta en 3 s
+    enviar({ action: 'CAMBIAR', agenteId: miId, estado: nuevo, ts: Date.now(), desde: dentroDesde }).then(r => { if (r !== true && !anterior && ultimo === nuevo) ultimo = undefined; }); // no llegó: se reintenta en 3 s
     ['dosmin', 'limite', 'comer', 'lugar'].forEach(B.quitarAviso); if (habia) revisarDespues(nuevo);
     setTimeout(pulso, 500);
 }
@@ -63,7 +66,7 @@ function leerEstado(e) {
 }
 /** Se vuelve a enganchar si Touchpoint redibuja el elemento, y cada 3 s relee por si el observador no disparó */
 function enganchar() {
-    const e = estadoTP(); if (!e) return;
+    const e = estadoTP(); if (!e) return; if (!dentroDesde) dentroDesde = Date.now();
     if (e !== observado) { observador?.disconnect(); observado = e; observador = new MutationObserver(() => leerEstado(e)); observador.observe(e, { attributes: true, attributeFilter: ['tooltip', 'class'] }); }
     leerEstado(e);
 }
@@ -80,9 +83,9 @@ function seSalio() {
  *  sacar y ya está Disponible, se sigue registrando. */
 function vigilarSalida() {
     const hay = !!estadoTP();
-    if (!hay) { sinTP++; if (seArrepintio && Date.now() - seArrepintio < 120000 && !saliendo) { seArrepintio = 0; seSalio(); } return; }
+    if (!hay) { if (++sinTP >= 3) dentroDesde = 0; if (seArrepintio && Date.now() - seArrepintio < 120000 && !saliendo) { seArrepintio = 0; seSalio(); } return; }
     if (saliendo && sinTP >= 3) { saliendo = forzado = false; ultimo = undefined; observado = null; }     // volvió a entrar
-    else if (saliendo && Date.now() - tSalida > 10000 && !document.querySelector(PREGUNTA_TP) && (!forzado || /available/i.test(estadoTP().className))) { if (!forzado) seArrepintio = Date.now(); saliendo = forzado = false; ultimo = undefined; enganchar(); }
+    else if (saliendo && Date.now() - tSalida > 10000 && !hayPregunta() && (!forzado || /available/i.test(estadoTP().className))) { if (!forzado) seArrepintio = Date.now(); saliendo = forzado = false; ultimo = undefined; enganchar(); }
     sinTP = 0;
 }
 addEventListener('pagehide', () => { if (vivo() && miId && ultimo !== undefined) try { L.set({ cerro: Date.now() }); } catch (e) {} });
@@ -92,7 +95,7 @@ const YO = Math.random().toString(36).slice(2); // esta pestaña
 async function pulso() {
     if (!vivo() || !listo) return; const e = estadoTP(), hay = !!e;
     const diag = { touchpoint: hay && !(saliendo && !forzado), botonSalida: !!(botonSalir() || document.querySelector('.ui-next-gadget.settings')), estadoTP: (e?.getAttribute('tooltip') || '').trim().split(' - ')[0].trim(),
-        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', llamada: hay && !!llamada, host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
+        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', llamada: hay && !!llamada, llamadaDesde: (hay && llamada) || 0, desde: hay ? dentroDesde : 0, host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
     if (miId) enviar({ action: 'PULSO', agenteId: miId, diag });
     const { diag: g } = await L.get('diag'); // con dos pestañas abiertas, la que no tiene sesión no pisa a la que sí
     if (hay || !g?.touchpoint || g.pestana === YO || Date.now() - g.ts > 90000) L.set({ diag });

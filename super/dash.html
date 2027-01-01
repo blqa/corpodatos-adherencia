@@ -15,22 +15,22 @@
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
     <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231u"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js">
     <link rel="modulepreload" href="../assets/cuentas.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/editor.js?v=20270101f">
+    <link rel="modulepreload" href="../assets/editor.js?v=20270101aj">
     <link rel="modulepreload" href="../assets/dia-sesion.js?v=20270101f">
-    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20270101aj">
     <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/jornada.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/monitor.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/partitura.js?v=20261231u">
-    <link rel="modulepreload" href="../assets/ficha.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/cel-super.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/jornada.js?v=20270101aj">
+    <link rel="modulepreload" href="../assets/monitor.js?v=20270101aj">
+    <link rel="modulepreload" href="../assets/partitura.js?v=20270101aj">
+    <link rel="modulepreload" href="../assets/ficha.js?v=20270101aj">
+    <link rel="modulepreload" href="../assets/cel-super.js?v=20270101aj">
     <script src="../assets/ext-estado.js?v=20261231t"></script>
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
@@ -225,15 +225,16 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20261231t";
-        import { instalarEditor } from "../assets/editor.js?v=20270101f";
+        import { instalarEditor } from "../assets/editor.js?v=20270101aj";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20261231t";
+        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=20270101aj";
+        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20270101aj";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { jornadaDe } from "../assets/jornada.js?v=20261231t";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261231t";
-        import { crearPartitura } from "../assets/partitura.js?v=20261231u";
-        import { crearFicha } from "../assets/ficha.js?v=20261231t";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20261231t";
+        import { jornadaDe } from "../assets/jornada.js?v=20270101aj";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20270101aj";
+        import { crearPartitura } from "../assets/partitura.js?v=20270101aj";
+        import { crearFicha } from "../assets/ficha.js?v=20270101aj";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20270101aj";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
@@ -344,9 +345,13 @@
                 App.iniciado = true;
                 const ed = instalarEditor({ db: window.db, toast: Utils.toast, operadores: () => App.state.operadores, quien: () => App.quien });
                 App.Editor = {
-                    registro: (id) => { const r = App.state.registrosPorId[id] || App.state.listaHoy?.find(x => x.id === id); if (r) ed.editarRegistro(r); },
+                    registro: (id) => {
+                        const r = App.state.registrosPorId[id] || App.state.listaHoy?.find(x => x.id === id); if (!r) return; const hoy = isoDe(r.fecha.toDate()) === App.state.hoy;
+                        ed.editarRegistro(r, { regs: hoy ? App.state.regsHoy?.[r.asesor_id] || [] : App.state.registrosHistorial.filter(x => x.asesor_id === r.asesor_id), ses: App.state.sesiones[r.asesor_id], dentro: App.Editor.dentro(r.asesor_id) });
+                    },
+                    dentro: (id) => !!App.UI.conexion(App.state.operadores[id] || { id }, App.state.sesiones[id]).enTP,
                     nuevo: () => ed.nuevoRegistro(),
-                    sesion: (id) => ed.editarSesion(App.state.operadores[id], App.state.sesiones[id])
+                    sesion: (id) => ed.editarSesion(App.state.operadores[id], App.state.sesiones[id], App.state.regsHoy?.[id] || [], App.Editor.dentro(id))
                 };
                 App.Firebase.init();
             }
@@ -410,9 +415,11 @@
             resetearDia: async () => {
                 App.Modals.cerrarTodos();
                 try {
+                    const teniaAlgo = Object.keys(App.state.operadores).filter(id => { const s = App.state.sesiones[id], t = s?.tiemposAcumulados || {}; return s && (t.bath || t.food || t.quality || (s.estadoActivo && s.estadoActivo !== 'null')); });
                     await Promise.all(Object.keys(App.state.operadores).map(id =>
                         setDoc(doc(App.db, "sesiones_activas", id), { estadoActivo: null, tiempoInicioEstado: null, fecha: isoDia(), tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, editado_por_supervisor: Date.now(), ...firmaDe(App.quien) }, { merge: true })));
                     Utils.toast("Tiempos reiniciados a cero.");
+                    teniaAlgo.forEach(id => anotarAjuste(App.db, App.quien, { asesor: { id, nombre: App.state.operadores[id]?.nombre || '' }, que: 'Tus tiempos de hoy', verbo: 'reiniciados', texto: 'Tu baño, comida y calidad quedaron en 00:00.' }).catch(e => console.error('ajuste', e)));
                 } catch (err) { Utils.toast("Error al reiniciar.", "error"); }
             }
         };
@@ -656,7 +663,7 @@
 
         App.Firebase = {
             escuchar: (dia, fn) => onSnapshot(query(collection(window.db, "registros_tiempos"), where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')), orderBy("fecha", "desc")), (snap) => {
-                const L = []; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.fecha && r.asesor_id !== MI_ID) L.push(r); }); fn(L); // tu propio tiempo va aparte (Mi tiempo)
+                const L = []; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.fecha && r.asesor_id !== MI_ID && !esAjuste(r)) L.push(r); }); fn(L); // tu propio tiempo va aparte (Mi tiempo)
             }, (error) => console.error("Error escuchando los registros", error)),
             // Lo de hoy se escucha siempre: de ahí salen las rayitas, las desconexiones y las 8 horas
             escucharHoy: () => App.Firebase.escuchar(App.state.hoy, (L) => {

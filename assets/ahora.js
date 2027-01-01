@@ -3,16 +3,16 @@
 // Lo usan la página en computadora (pc-asesor.js) y en teléfono (cel-asesor.js), para que las dos digan lo mismo.
 // `d` son los datos que arma index.html.
 // =====================================================================
-import { hhmm, mmss } from "./panel-vivo.js?v=20261231t";
-import { durTxt } from "./mi-dia.js?v=20261231t";
+import { hhmm, mmss } from "./panel-vivo.js?v=20270101aj";
+import { durTxt } from "./mi-dia.js?v=20270101aj";
 import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20261231t";
+import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20270101aj";
 import { deMin } from "./horarios.js?v=20261231t";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
 export const NOM = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
-export const ICO = { entro: 'ph-sign-in', bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset', desc: 'ph-plugs', expulsion: 'ph-warning', salida: 'ph-flag-checkered', sinturno: 'ph-prohibit' };
+export const ICO = { entro: 'ph-sign-in', bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset', desc: 'ph-plugs', expulsion: 'ph-warning', salida: 'ph-flag-checkered', sinturno: 'ph-prohibit', ajuste: 'ph-clock-clockwise' };
 /** 7:00 en vez de 07:00 */
 export const horaC = (ms) => hhmm(ms).replace(/^0/, '');
 export const mas = (n, de = new Date()) => { const f = new Date(de); f.setHours(12, 0, 0, 0); f.setDate(f.getDate() + n); return f; };

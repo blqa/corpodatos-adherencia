@@ -2,7 +2,7 @@
 // Página del asesor: "Mi día", "¿Hay lugar?" y "Mi semana"
 // Solo cálculos y HTML. No escribe nada en la base.
 // =====================================================================
-import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261231t";
+import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20270101aj";
 import { horarioDe } from "./horarios.js?v=20261231t";
 import { quienAjusto } from "./cuentas.js?v=20261231t";
 const ajustada = (r) => { const c = quienAjusto(r); return !c ? '' : c.id === r.asesor_id ? 'Ajustada por ti' : `Ajustada por tu ${c.puesto.toLowerCase()}`; };
@@ -12,8 +12,9 @@ export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 export const durTxt = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
 
 // ---------- Mi día: lista de todo lo que pasó ----------
-export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ahora = Date.now() }) {
-    const L = [];
+export function eventosDe({ regs, desc, ses, hoy, meta, tarde, ajustes = [], ahora = Date.now() }) {
+    // Lo que te ajustaron desde el panel, a la hora en que lo hicieron
+    const L = ajustes.map(a => ({ ms: a.fin, t: 'ajuste', k: 'ajuste', ini: a.fin, fin: a.fin, tit: a.titulo, hora: hhmm(a.fin), chip: `<span class="chip chip-neutral"><i class="ph-bold ph-clock-clockwise"></i> ${esc(a.titulo)}</span>`, nota: a.texto }));
     const primera = hoy && ses?.primeraConexion ? ses.primeraConexion : (regs.find(r => r.tipo_evento === 'LOGIN')?.fin || null);
     if (primera) L.push({ ms: primera, t: 'otro', k: 'entro', ini: primera, fin: primera, tit: 'Entraste', hora: hhmm(primera), chip: `<span class="chip chip-ok"><i class="ph-bold ph-sign-in"></i> Entraste</span>`,
         nota: tarde ? (tarde.min > tarde.tol ? `${durTxt(tarde.min)} tarde` : 'A tiempo') : '' });

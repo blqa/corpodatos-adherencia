@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
     <script src="../assets/ext-estado.js?v=20261231t"></script>
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <script src="../assets/fx.js?v=20261231t" defer></script>
@@ -162,7 +162,8 @@
         import { getFirestore, collection, onSnapshot, doc, query, where, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20261231t";
-        import { cuentas, desconexiones, enPausa, catDe, hhmm } from "../assets/panel-vivo.js?v=20261231t";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101aj";
+        import { cuentas, desconexiones, enPausa, catDe, hhmm } from "../assets/panel-vivo.js?v=20270101aj";
 
         // =====================================================================
         // MI TIEMPO: el tiempo de quien entró al panel, con su propio ID.
@@ -206,7 +207,7 @@
             const falla = (e) => { console.error(e); $('ahora').textContent = 'No se pudo leer tu tiempo. Recarga la página.'; };
             // Solo tus registros (por tu ID): pocos por día, así que se leen todos y se separan aquí
             onSnapshot(query(collection(db, 'registros_tiempos'), where('asesor_id', '==', MI_ID)), (s) => {
-                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin && !(soloTP && ['HUELLA', 'ENTRADA_MANUAL'].includes(r.tipo_evento))) regs.push(r); });
+                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin && !esAjuste(r) && !(soloTP && ['HUELLA', 'ENTRADA_MANUAL'].includes(r.tipo_evento))) regs.push(r); });
                 regs.sort((a, b) => a.fin - b.fin); listo.regs = true; pintar();
             }, falla);
             onSnapshot(doc(db, 'sesiones_activas', MI_ID), (d) => { ses = d.exists() ? d.data() : null; listo.ses = true; pintar(); }, falla);

@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
-    <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
@@ -94,11 +94,12 @@
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel } from "../assets/cuentas.js?v=20261231t";
         import { sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101aj";
 
-        import { diaPasado } from "../assets/monitor.js?v=20261231t";
-        import { crearPartitura } from "../assets/partitura.js?v=20261231u";
+        import { diaPasado } from "../assets/monitor.js?v=20270101aj";
+        import { crearPartitura } from "../assets/partitura.js?v=20270101aj";
         import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { durHtml } from "../assets/ahora.js?v=20261231t";
+        import { durHtml } from "../assets/ahora.js?v=20270101aj";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -165,7 +166,7 @@
                 orderBy("fecha", "asc"));
             const snap = await getDocs(q); if (pedido !== pedidos) return;
             const crudos = [];
-            snap.forEach(docu => { const r = docu.data(); if (r.asesor_id === '17620') return; crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
+            snap.forEach(docu => { const r = docu.data(); if (r.asesor_id === '17620' || esAjuste(r) || /_ANULAD[OA]$/.test(r.tipo_evento || '')) return; crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
 
             // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior, de la extensión 1.7 y anteriores
             datosDia = crudos.filter((d, i) => {
@@ -218,6 +219,7 @@
             const nombre = (d) => nombreDe(d);
             // orden cronológico por fin (cuando se escribió el registro)
             const regs = [...datosDia].sort((a, b) => (a.fin || a.fecha.toDate().getTime()) - (b.fin || b.fecha.toDate().getTime()));
+            const falsas = new Set(regs.filter(d => d.sin_salir).map(d => d.asesor_id + d.sin_salir));
             regs.forEach(d => {
                 const fin = d.fin || d.fecha.toDate().getTime();
                 const cat = ESTADO_NORM[d.estado];
@@ -229,6 +231,7 @@
                     m.push({ ...base, ms: d.inicio, tipo: 'sale', cat });
                 };
                 if (d.tipo_evento === 'LOGIN') { m.push({ ...base, ms: fin, tipo: 'login' }); return; }
+                if (d.sin_salir || falsas.has(d.asesor_id + fin) || /_ANULAD[OA]$/.test(d.tipo_evento || '')) return; // salidas que no cuentan: las quitó el panel o la extensión vio que eran falsas
                 if (d.tipo_evento === 'REGRESO') { m.push({ ...base, ms: fin, tipo: 'volvio', dur: d.duracion_segundos }); return; }
                 if (d.tipo_evento === 'PAUSA_NO_PERMITIDA') { m.push({ ...base, ms: fin, tipo: 'sinturno', cat: ESTADO_NORM[d.estado] }); return; }
                 if (d.pausa_sigue) { // lo sacaron (o se salió) de Touchpoint estando en pausa

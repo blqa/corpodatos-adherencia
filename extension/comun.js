@@ -229,11 +229,11 @@ const catDe = (r) => NORM[r.estado] || null;
 const finDe = (r) => r.fin || r.fecha.toDate().getTime();
 const sinEcos = (r) => /-\d{13}-/.test(r.id || ''); // los que manda la extensión 1.8 (se llaman ID-hora-…): ya no repite la salida al cerrar la pestaña
 function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida = null, ahora = Date.now() } = {}) {
-    const L = [], orden = [...regs].sort((a, b) => finDe(a) - finDe(b));
+    const L = [], falsas = new Set(regs.map(r => r.sin_salir).filter(Boolean)), orden = regs.filter(r => !r.sin_salir).sort((a, b) => finDe(a) - finDe(b));
     orden.forEach((r, i) => {
-        const ini = finDe(r), cat = catDe(r);
+        const ini = finDe(r), cat = catDe(r); if (falsas.has(ini) && (r.pausa_sigue || r.tipo_evento === 'LOGOUT_MANUAL')) return;
         if (r.pausa_sigue) {
-            const d = { ini, cat, tipo: r.tipo_evento === 'EXPULSION_SISTEMA' ? 'expulsion' : 'enPausa', fin: null };
+            const d = { id: r.id, origen: r.origen || null, ini, cat, tipo: r.tipo_evento === 'EXPULSION_SISTEMA' ? 'expulsion' : 'enPausa', fin: null };
             const regreso = orden.slice(i + 1).find(x => !x.pausa_sigue && x.tras_desconexion && catDe(x) === cat);
             if (regreso) d.fin = finDe(regreso);
             else if (hoy && enPausa(ses) && ses.desconectadoEn && !dentro) d.sigue = true;
@@ -241,9 +241,12 @@ function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida =
         }
         if (cat || (r.tipo_evento !== 'LOGOUT_MANUAL' && r.tipo_evento !== 'EXPULSION_SISTEMA')) return;
         if ((!r.duracion_segundos || r.duracion_segundos < 3) && !sinEcos(r)) return; // eco: cerró la pestaña después de cerrar sesión
-        const d = { ini, cat: null, tipo: 'logout', fin: null };
+        const d = { id: r.id, origen: r.origen || null, ini, cat: null, tipo: 'logout', fin: null };
         const sig = orden.slice(i + 1).find(x => x.tipo_evento === 'REGRESO' || (finDe(x) > ini + 3000 && (x.duracion_segundos || 0) >= 3));
-        if (sig?.tipo_evento === 'REGRESO') d.fin = finDe(sig); // desde la extensión 1.8 queda registrado a qué hora volvió
+        if (sig?.tipo_evento === 'REGRESO') { // desde la extensión 1.8 queda registrado a qué hora volvió
+            d.fin = finDe(sig); d.regreso = sig.id;
+            d.dudosa = !r.antes && !sig.antes && (orden.some(x => catDe(x) && x.tipo_evento !== 'PAUSA_NO_PERMITIDA' && x.inicio === d.fin) || (enPausa(ses) && ses.tiempoInicioEstado === d.fin));
+        }
         else if (sig) { if (!catDe(sig) && sig.inicio > ini) d.fin = sig.inicio; } // si lo siguiente fue una pausa, no se sabe a qué hora volvió
         else if (!hoy) d.salida = true;
         else if (ses && !enPausa(ses) && ses.tiempoInicioEstado > ini) { d.fin = ses.tiempoInicioEstado; Regresos.poner(r.asesor_id, ini, d.fin); }

@@ -7,11 +7,11 @@
 //  - htmlFila() y diaDe(): el renglón de cada asesor en la partitura (partitura.js)
 // x = { ag, ses, c, cx, ext, punt, estaFuera, nombre, ini, h, J, com, desc, regs }
 // =====================================================================
-import { catDe, desconexiones } from "./panel-vivo.js?v=20261231t";
+import { catDe, desconexiones } from "./panel-vivo.js?v=20270101aj";
 import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261231t";
-import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261231t";
-import { durTxt } from "./mi-dia.js?v=20261231t";
-import { extraTxt } from "./jornada.js?v=20261231t";
+import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20270101aj";
+import { durTxt } from "./mi-dia.js?v=20270101aj";
+import { extraTxt } from "./jornada.js?v=20270101aj";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };
@@ -74,7 +74,7 @@ export function htmlCola(alertas, todas, caben = 4) {
 // ---------- El renglón de cada asesor ----------
 /** Sus pausas y desconexiones, cada una en su lugar: [{ a, b, k, id, viva }] */
 export function tramosDe(regs, desc, { ses = null, activo = null, ahora = Date.now() } = {}) {
-    const L = desc.filter(d => !d.cat && !d.salida && (d.fin || d.sigue)).map(d => ({ a: d.ini, b: d.fin || ahora, k: 'fuera', viva: !!d.sigue }));
+    const L = desc.filter(d => !d.cat && !d.salida && (d.fin || d.sigue)).map(d => ({ a: d.ini, b: d.fin || ahora, k: 'fuera', viva: !!d.sigue, id: d.id }));
     regs.forEach(r => { const k = catDe(r); if (!k || r.pausa_sigue || !r.duracion_segundos) return; const b = r.fin || r.fecha.toDate().getTime(); L.push({ a: r.inicio || b - r.duracion_segundos * 1000, b, k, id: r.id }); });
     if (NOM[activo] && ses?.tiempoInicioEstado) L.push({ a: ses.tiempoInicioEstado, b: ahora, k: activo, viva: true });
     return L.sort((p, q) => p.a - q.a);
