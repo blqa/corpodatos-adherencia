@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es" class="ag pn" translate="no">
+<head><meta name="robots" content="noindex"><script>(()=>{const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
+const [h,m,s]=g('t','14:20:10').split(':').map(Number),R=Date,T=+new R(2027,0,2,h,m,s||0),dif=T-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+dif)}static now(){return R.now()+dif}}window.Date=F;
+const pad=n=>String(n).padStart(2,'0');
+(()=>{const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// Gente inventada con milésimas, para ver que todo cuadre al segundo
+
+const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const hor = (a, b) => Object.fromEntries(dias.map(d => [d, { activo: true, entrada: a, salida: b }]));
+const a = (h, m, s = 0, ms = 0) => +new Date(2027, 0, 2, h, m, s, ms);
+/** ahora: ms. Devuelve la base. entera: las horas van en segundos completos, como las manda la extensión nueva */
+function gente(ahora, entera = false) {
+    const q = (t) => entera ? Math.floor(t / 1000) * 1000 : t;
+    const X = { operadores: {}, sesiones_activas: {}, registros_tiempos: {}, extension_estado: {}, hoja: {}, casos: {}, puestos: {}, config: { global: { limites: { bano: 15, comida: 45 }, toleranciaEntrada: 5, turnos: { bano: 2, comida: 1, calidad: 0, margenComida: 5, activo: true } }, comidas: {} } };
+    const P = (id, n, x) => {
+        X.operadores[id] = { nombre: n.toUpperCase(), nombreCorto: n, horarios: hor(...(x.h || ['07:00', '15:00'])), limites: x.lim || {}, preferencias: { tour: 99 } };
+        if (!x.entro) return; let k = 0; const R = (y) => { X.registros_tiempos[`${id}-${y.fin}-aaaaa-${k++}`] = { asesor_id: id, asesor_nombre: n, inicio: y.fin, duracion_segundos: 0, fecha: y.fin, ...y }; };
+        R({ tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', fin: q(x.entro) }); const t = { bath: 0, food: 0, quality: 0 };
+        (x.p || []).forEach(([c, i, f]) => { i = q(i); f = q(f); const d = Math.floor((f - i) / 1000); t[c] += d; R({ tipo_evento: 'FIN_BREAK', estado: c, inicio: i, fin: f, duracion_segundos: d }); });
+        (x.fuera || []).forEach(([i, f]) => { i = q(i); f = q(f); R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: i - 600000, fin: i, duracion_segundos: 600, origen: 'boton' }); R({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', inicio: f, fin: f, duracion_segundos: Math.floor((f - i) / 1000) }); });
+        if (x.salio) R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: q(x.salio) - 600000, fin: q(x.salio), duracion_segundos: 600, origen: 'boton' });
+        X.sesiones_activas[id] = { fecha: iso(ahora), primeraConexion: q(x.entro), tiemposAcumulados: t, estadoActivo: x.en?.[0] || null, tiempoInicioEstado: x.en ? q(x.en[1]) : x.salio ? null : q(x.entro), ...(x.salio ? { ultimaDesconexion: q(x.salio) } : {}), ultimo: `${id}-${q(x.entro)}-aaaaa` };
+        X.extension_estado[id] = { ultimoPulso: x.salio ? q(x.salio) : ahora - 20000, touchpoint: !x.salio, botonSalida: true, version: '2.8', enLlamada: false, estadoTP: x.salio ? 'Cerró sesión' : 'Disponible' };
+    };
+    // Ana: llegó 3:17 tarde, se pasó 1:42 de baño y 1:05 de comida y estuvo 4:33 fuera: debe 10:37 y queda a mano a las 15:10:37
+    P('90001', 'Ana Debe', { entro: a(7, 3, 17, 412), p: [['bath', a(9, 0, 0, 900), a(9, 16, 42, 950)], ['food', a(11, 0, 10, 100), a(11, 46, 15, 800)]], fuera: [[a(12, 10, 5, 300), a(12, 14, 38, 700)]] });
+    // Beto: llegó 45 s tarde (se perdona) y no debe nada
+    P('90002', 'Beto Perdón', { entro: a(7, 0, 45, 700), p: [['bath', a(9, 30), a(9, 34, 5)]] });
+    // Caro: en el baño desde 14:05:06, ya llevaba 3:20; le tocan 11:40 más: vuelve 14:16:46
+    P('90003', 'Caro Baño', { entro: a(6, 30, 5, 250), p: [['bath', a(8, 0, 0), a(8, 3, 20, 400)]], en: ['bath', a(14, 5, 6, 800)] });
+    // Dani: se pasó de comida: empezó 13:20:00, límite 45, a las 14:20:10 lleva 1:00:10
+    P('90004', 'Dani Comida', { entro: a(7, 0, 0), en: ['food', a(13, 20, 0, 0)] });
+    // Eli: ya se fue a las 13:30:25
+    P('90005', 'Eli Salió', { entro: a(7, 0, 10), p: [['food', a(10, 0), a(10, 30, 30)]], salio: a(13, 30, 25, 600) });
+    // Fer: no ha entrado (entraba a las 14:00)
+    P('90006', 'Fer Falta', { h: ['14:00', '22:00'] });
+    return X;
+}
+;window.__D=gente(T,true);})();
+const S=location.pathname.includes('/super/');window.__U=S?{email:'17620@omt.godsplan.site'}:null;const id=g('id','90003');if(!S)localStorage.setItem('asesorDashboard',JSON.stringify({id,nombre:'x'}));
+window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <title>Auditoría · Adherencia</title>
+
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261231x"></script>
+    <script src="../assets/tema-fx.js?v=20261231g" defer></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
+    
+    <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
+    <script src="../assets/fx.js?v=20261231t" defer></script>
+</head>
+<body class="auth-pending">
+
+    <!-- Avisos -->
+    <div id="toast" class="toast hidden" role="status"><i class="ph-fill ph-check-circle"></i><p></p></div>
+
+    <div class="app-shell">
+        <!-- MENÚ -->
+        <aside class="sidebar">
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
+                <a href="logs.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span><span class="nav-marca"></span></a>
+                <a href="mi-tiempo.html" class="nav-item"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span></a>
+                <a href="#chat" onclick="window.OMTChat?.abrir(); return false;" class="nav-item" data-chat-num><i class="ph-bold ph-chats-circle"></i><span class="nav-t">Chat</span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
+            </nav>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="topbar">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1>Auditoría</h1><p>Todo lo que registró la extensión</p></div>
+                <div class="pn-cab-d gap-2">
+                    <button onclick="exportarCSV()" class="btn btn-secondary" title="Exportar CSV"><i class="ph-bold ph-file-csv"></i><span class="hidden sm:inline">Exportar CSV</span></button>
+                    <button onclick="agregarLog()" class="btn btn-primary" title="Agregar pausa"><i class="ph-bold ph-plus"></i><span class="hidden sm:inline">Agregar pausa</span></button>
+                </div>
+            </header>
+
+            <div class="page">
+                <div class="page-inner">
+                    <!-- Filtros -->
+                    <form onsubmit="buscarLogs(event)" class="au-filtros">
+                        <label><span class="label">Desde</span><input type="date" id="fecha-inicio" required class="input"></label>
+                        <label><span class="label">Hasta</span><input type="date" id="fecha-fin" required class="input"></label>
+                        <label class="au-busca"><span class="label">Buscar</span><span class="field"><i class="ph-bold ph-magnifying-glass"></i><input type="search" id="filtro-agente" placeholder="Nombre, ID, evento, baño, hora…" class="input"></span></label>
+                        <button type="submit" id="btn-buscar" class="btn btn-primary">Consultar</button>
+                    </form>
+
+                    <!-- Cuántos de cada uno -->
+                    <dl class="pn-nums" id="resumen-tipos">
+                        <div><dd id="cnt-login">0</dd><dt>conexiones</dt></div>
+                        <div><dd id="cnt-break">0</dd><dt>pausas</dt></div>
+                        <div><dd id="cnt-logout">0</dd><dt>salidas manuales</dt></div>
+                        <div><dd id="cnt-kick">0</dd><dt>desconectados por tiempo</dt></div>
+                    </dl>
+
+                    <p class="pn-nota" id="resumen-resultados" role="status"></p>
+                    <div class="au-tabla">
+                        <table class="table">
+                            <thead><tr><th>Fecha</th><th>Asesor</th><th>Qué pasó</th><th>Detalle</th><th>Inicio</th><th>Fin</th><th class="!text-right">Duración</th><th></th></tr></thead>
+                            <tbody id="tabla-auditoria"><tr><td colspan="8" class="empty">Elige un rango de fechas y presiona Consultar.</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+        <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="logs.html" class="active" aria-current="page"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
+        <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "/prueba-seg/fb.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, query, where, orderBy, onSnapshot } from "/prueba-seg/fb.js";
+        import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
+        import { entrarPanel, cuentaDeId, quienAjusto, quienFue } from "../assets/cuentas.js?v=20270101tm";
+        import { instalarEditor } from "../assets/editor.js?v=20270101seg";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101seg";
+        import { crono, durS, hms } from "../assets/panel-vivo.js?v=20270101seg";
+
+        const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
+        const db = getFirestore(app);
+
+        // Solo el supervisor y el team leader (sesión de Firebase, assets/cuentas.js) pueden ver esta página
+        let QUIEN = null;
+        const auth = getAuth(app);
+        let __iniciado = false;
+        onAuthStateChanged(auth, async (u) => {
+            QUIEN = await entrarPanel(u); if (!QUIEN) return;
+            document.body.classList.remove('auth-pending');
+            if (!__iniciado) {
+                __iniciado = true;
+                const ed = instalarEditor({ db, toast: avisar, quien: () => QUIEN,
+                    operadores: () => OPERADORES, alGuardar: () => buscarLogs() });
+                window.editarLog = async (i) => {
+                    const r = datosActuales[i], dia = getFechaISO(r.fecha.toDate()), regs = datosRango.filter(x => !x.borrado && !esAjuste(x) && x.asesor_id === r.asesor_id && getFechaISO(x.fecha.toDate()) === dia); let ses = null;
+                    if (dia === getFechaISO(new Date())) { try { const s = await getDoc(doc(db, 'sesiones_activas', r.asesor_id)); ses = s.exists() ? s.data() : null; } catch (e) { console.warn('sesión', e); } }
+                    ed.editarRegistro(r, { regs, ses });
+                };
+                window.agregarLog = () => ed.nuevoRegistro();
+                __arrancar();
+            }
+        });
+        window.cerrarSesionSuper = async () => { await signOut(auth); location.replace('../index.html'); };
+
+        let apagar = 0;
+        function avisar(m, t) { const e = document.getElementById('toast'); e.className = `toast ${t === 'error' ? 'toast-error' : ''} fade-in`; e.firstElementChild.className = `ph-fill ${t === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}`; e.lastElementChild.textContent = m; clearTimeout(apagar); apagar = setTimeout(() => e.classList.add('hidden'), 4000); }
+
+        const getFechaISO = (date) => new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+        document.getElementById('fecha-inicio').value = getFechaISO(new Date());
+        document.getElementById('fecha-fin').value = getFechaISO(new Date());
+
+        let datosActuales = [];
+        let datosRango = []; // resultado del rango de fechas, antes de aplicar la búsqueda de texto
+        const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        let OPERADORES = {};
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const que = (k, t) => `<span class="pn-que"><i class="rg-k rg-k-${k}"></i>${t}</span>`;
+        const badges = {
+            'LOGIN':              que('x', 'Primera conexión'),
+            'LOGOUT_MANUAL':      que('v', 'Salida manual'),
+            'EXPULSION_SISTEMA':  que('mal', 'Touchpoint lo sacó por tiempo'),
+            'FIN_BREAK':          que('w', 'Regresó de pausa'),
+            'REGRESO':            que('x', 'Volvió a Touchpoint'),
+            'FIN_TRABAJO':        que('w', 'Cambio de estado'),
+            'PAUSA_NO_PERMITIDA': que('aviso', 'Pausa sin turno'),
+            'SALIDA_ANULADA':     que('v', 'Salida quitada'),
+            'REGRESO_ANULADO':    que('v', 'Regreso quitado'),
+            'AJUSTE':             que('aviso', 'Ajuste')
+        };
+        const ESTADOS = { bath: que('bath', 'Baño'), food: que('food', 'Comida'), quality: que('quality', 'Calidad') };
+        ESTADOS['Baño'] = ESTADOS.bath; ESTADOS['Comida'] = ESTADOS.food; ESTADOS['Calidad'] = ESTADOS.quality;
+
+        const formatearTiempo = (seg) => isNaN(seg) || !seg ? '—' : crono(seg);
+        const formatearHora = (ms) => ms ? hms(ms) : '—';
+
+        // Texto completo de la fila para la búsqueda: fecha, asesor, evento, detalle, horas y duración, todo junto
+        function textoBuscable(d, fechaObj, nombre, esLogin) {
+            const sinHtml = (h) => String(h || '').replace(/<[^>]*>/g, ' ');
+            // lo que se ve en la etiqueta del evento (ej. "Primera conexión", "Fin de pausa") + el código interno
+            const evTxt = sinHtml(badges[d.tipo_evento] || 'Registro web') + ' ' + (d.tipo_evento || '').replace(/_/g, ' ');
+            const detTxt = esLogin ? '' : (ESTADOS[d.estado] ? sinHtml(ESTADOS[d.estado]) : (d.estado === 'null' || !d.estado ? 'trabajando' : d.estado));
+            return normTxt([
+                fechaObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }), nombre, OPERADORES[d.asesor_id]?.nombreCorto || '', d.asesor_id, evTxt, detTxt,
+                esLogin ? '' : formatearHora(d.inicio), formatearHora(d.fin || fechaObj.getTime()), esLogin ? '' : formatearTiempo(d.duracion_segundos),
+                d.titulo || '', d.texto || '', d.pausa_sigue ? 'lo sacaron fuera de touchpoint tiempo sigue contando' : '', d.tras_desconexion ? 'volvio a entrar fuera de touchpoint' : '', d.borrado ? `borrado por ${d.borrado.nombre}` : quienAjusto(d) ? `modificado por ${quienAjusto(d).nombre}` : ''
+            ].join(' | '));
+        }
+
+        // Pinta la tabla + contadores a partir de datosRango, aplicando la búsqueda de texto libre
+        function aplicarBusqueda() {
+            const tbody = document.getElementById('tabla-auditoria');
+            const termino = normTxt(document.getElementById('filtro-agente').value.trim());
+
+            datosActuales = termino ? datosRango.filter(d => {
+                const fechaObj = d.fecha.toDate();
+                const nombre = d.asesor_nombre || 'Sin nombre';
+                return textoBuscable(d, fechaObj, nombre, d.tipo_evento === 'LOGIN').includes(termino);
+            }) : datosRango;
+
+            const vivos = datosActuales.filter(d => !d.borrado), cuenta = (t) => vivos.filter(d => d.tipo_evento === t).length;
+            document.getElementById('cnt-login').innerText = cuenta('LOGIN');
+            document.getElementById('cnt-break').innerText = vivos.filter(d => d.tipo_evento === 'FIN_BREAK' || (!d.tipo_evento && ESTADOS[d.estado])).length;
+            document.getElementById('cnt-logout').innerText = cuenta('LOGOUT_MANUAL');
+            document.getElementById('cnt-kick').innerText = cuenta('EXPULSION_SISTEMA');
+
+            if (datosActuales.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="empty">${termino ? 'Nada coincide con tu búsqueda.' : 'No hay registros para estos filtros.'}</td></tr>`;
+                document.getElementById('resumen-resultados').innerText = '0 resultados';
+                return;
+            }
+
+            const falsas = new Set(datosRango.filter(d => d.sin_salir).map(d => d.asesor_id + d.sin_salir)), ORIGEN = { boton: 'Le picó a Cerrar sesión', pestana: 'Cerró la pestaña de Touchpoint', chrome: 'Se cerró Chrome o se apagó la computadora' };
+            tbody.innerHTML = datosActuales.map((d, i) => {
+                const fechaObj = d.fecha.toDate();
+                const esLogin = d.tipo_evento === 'LOGIN';
+                const sinSalir = !!d.sin_salir, badge = sinSalir ? que('x', 'No se había salido') : badges[d.tipo_evento] || que('v', 'Registro web');
+                let detalle = esLogin ? '<span class="muted">—</span>' : (ESTADOS[d.estado] || `<span class="muted">${esc(d.estado === 'null' || !d.estado ? 'Trabajando' : d.estado)}</span>`);
+                const volvio = d.tipo_evento === 'REGRESO', desde = volvio ? d.fin - d.duracion_segundos * 1000 : d.inicio; // al volver: de qué hora a qué hora estuvo fuera
+                if (volvio) detalle = '<span class="muted">Estuvo fuera</span>';
+                if (sinSalir) detalle = `<span class="muted">Su Touchpoint seguía abierto: la salida de las ${formatearHora(d.sin_salir)} no cuenta</span>`;
+                if (esAjuste(d)) detalle = `<span>${esc(d.titulo)}</span><small class="block muted">${esc(d.texto)}</small>`;
+                if (/_ANULAD[OA]$/.test(d.tipo_evento || '')) detalle = '<span class="muted">Ya no cuenta en sus tiempos</span>';
+                if (!d.borrado && falsas.has(d.asesor_id + d.fin) && !sinSalir) detalle += '<small class="block muted">No cuenta: su Touchpoint seguía abierto</small>';
+                else if (ORIGEN[d.origen] && !volvio && !/_ANULAD[OA]$/.test(d.tipo_evento || '')) detalle += `<small class="block muted">${ORIGEN[d.origen]}</small>`;
+                if (d.pausa_sigue) detalle += `<small class="c-danger block">Quedó fuera de Touchpoint a mitad de la pausa; su tiempo sigue contando hasta que vuelva a entrar</small>`;
+                if (d.tras_desconexion) detalle += `<small class="c-danger block">Volvió a entrar ${durS(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</small>`;
+                const nombre = d.asesor_nombre || 'Sin nombre', ajusto = quienAjusto(d), quien = (c) => `${c.nombre}, ${c.puesto.toLowerCase()}`;
+                if (d.borrado) detalle += `<small class="c-danger block">Borrado por ${quien(d.borrado)} el ${esc(d.borradoTxt)}. Ya no cuenta en los tiempos</small>`;
+                else if (ajusto && !esAjuste(d)) detalle += `<small class="block muted">Modificado por ${quien(ajusto)}</small>`;
+                return `
+                <tr${d.borrado ? ' class="au-borrado"' : d.pausa_sigue ? ' class="au-sigue"' : ''}>
+                    <td class="whitespace-nowrap">${fechaObj.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</td>
+                    <td title="${esc(nombre)}"><b>${esc(OPERADORES[d.asesor_id]?.nombreCorto || nombre)}</b> <small>${esc(d.asesor_id)}</small></td>
+                    <td>${badge}</td>
+                    <td>${detalle}</td>
+                    <td>${esLogin || esAjuste(d) || sinSalir ? '—' : formatearHora(desde)}</td>
+                    <td>${formatearHora(d.fin || fechaObj.getTime())}</td>
+                    <td class="!text-right"><b>${esLogin || esAjuste(d) || sinSalir ? '—' : formatearTiempo(d.duracion_segundos)}</b></td>
+                    <td>${d.borrado || esAjuste(d) || sinSalir || d.tipo_evento === 'REGRESO_ANULADO' ? '' : `<button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="editarLog(${i})"><i class="ph-bold ph-pencil-simple"></i></button>`}</td>
+                </tr>`;
+            }).join('');
+            document.getElementById('resumen-resultados').innerText = termino
+                ? `${datosActuales.length} de ${datosRango.length} registros coinciden con "${document.getElementById('filtro-agente').value.trim()}"`
+                : `${datosActuales.length} registros en el rango seleccionado`;
+        }
+        document.getElementById('filtro-agente').addEventListener('input', () => { if (datosRango.length || document.getElementById('filtro-agente').value === '') aplicarBusqueda(); });
+
+        // Lo que borró el team leader: queda una copia firmada (registros_borrados) para que se vea quién fue. Sin sus reglas publicadas no hay nada que enseñar.
+        async function borradosEntre(a, b) {
+            try {
+                const s = await getDocs(query(collection(db, 'registros_borrados'), where('fecha', '>=', new Date(a + 'T00:00:00')), where('fecha', '<=', new Date(b + 'T23:59:59')))), L = [];
+                s.forEach(x => { const r = x.data(), c = r.borrado_por_id && quienFue(r.borrado_por_id, r.borrado_por_nombre, r.borrado_por_puesto); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '' }); });
+                return L;
+            } catch (e) { console.warn('registros_borrados', e); return []; }
+        }
+
+        window.buscarLogs = async function(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('btn-buscar');
+            const tbody = document.getElementById('tabla-auditoria');
+            const fInicioStr = document.getElementById('fecha-inicio').value;
+            const fFinStr = document.getElementById('fecha-fin').value;
+
+            btn.innerHTML = `<span class="spinner"></span>`;
+            btn.disabled = true;
+            tbody.innerHTML = `<tr><td colspan="8" class="empty"><span class="spinner spinner-lg"></span></td></tr>`;
+
+            try {
+                const q = query(collection(db, "registros_tiempos"),
+                    where("fecha", ">=", new Date(fInicioStr + "T00:00:00")),
+                    where("fecha", "<=", new Date(fFinStr + "T23:59:59")),
+                    orderBy("fecha", "desc"));
+                const snap = await getDocs(q);
+
+                const datosCrudos = [];
+                snap.forEach(docu => { if (docu.data().asesor_id !== '17620') datosCrudos.push({ id: docu.id, ...docu.data() }); }); // tu propio tiempo va en Mi tiempo
+
+                // Filtro anti-ecos: una salida de 0-2 s pegada al evento anterior (<15 s) es el rebote automático de la extensión (hasta la 1.7)
+                datosRango = datosCrudos.filter((d, i) => {
+                    if (!/-\d{13}-/.test(d.id) && (d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
+                        const anterior = datosCrudos[i + 1];
+                        if (anterior && anterior.asesor_id === d.asesor_id && Math.abs(d.fin - anterior.fin) < 15000) return false;
+                    }
+                    return true;
+                });
+
+                datosRango = datosRango.concat(await borradosEntre(fInicioStr, fFinStr)).sort((a, b) => b.fecha.toMillis() - a.fecha.toMillis());
+                aplicarBusqueda();
+
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = `<tr><td colspan="8" class="empty c-danger">Error al consultar la base de datos.</td></tr>`;
+            } finally {
+                btn.textContent = 'Consultar';
+                btn.disabled = false;
+            }
+        };
+
+        window.exportarCSV = function() {
+            if (datosActuales.length === 0) return avisar('Primero consulta algún rango con resultados.', 'error');
+            const filas = [["Fecha", "Hora", "ID", "Nombre", "Evento", "Estado", "Inicio", "Fin", "Duración", "Duración (s)", "Modificado por", "Borrado por"]];
+            datosActuales.forEach(d => {
+                const f = d.fecha.toDate();
+                filas.push([f.toLocaleDateString('es-MX'), f.toLocaleTimeString('es-MX'), d.asesor_id, d.asesor_nombre || '',
+                    d.tipo_evento || 'REGISTRO', esAjuste(d) ? `${d.titulo}. ${d.texto}` : d.estado || '', d.inicio ? new Date(d.inicio).toLocaleTimeString('es-MX') : '',
+                    d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', crono(d.duracion_segundos), d.duracion_segundos || 0, quienAjusto(d)?.nombre || '', d.borrado?.nombre || '']);
+            });
+            const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }); // BOM para que Excel respete acentos
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `auditoria_${document.getElementById('fecha-inicio').value}_a_${document.getElementById('fecha-fin').value}.csv`;
+            document.body.appendChild(link); link.click(); link.remove();
+        };
+
+        // Consulta automática del día al abrir (cuando ya hay sesión)
+        function __arrancar() {
+            onSnapshot(collection(db, 'operadores'), (snap) => { OPERADORES = {}; snap.forEach(d => OPERADORES[d.id] = { id: d.id, ...d.data() }); if (datosRango.length) aplicarBusqueda(); });
+            buscarLogs();
+        }
+    </script>
+<script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
+</body>
+</html>

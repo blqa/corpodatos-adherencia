@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es" class="ag pn" translate="no">
+<head><meta name="robots" content="noindex"><script>(()=>{const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
+const [h,m,s]=g('t','14:20:10').split(':').map(Number),R=Date,T=+new R(2027,0,2,h,m,s||0),dif=T-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+dif)}static now(){return R.now()+dif}}window.Date=F;
+const pad=n=>String(n).padStart(2,'0');
+(()=>{const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// Gente inventada con milésimas, para ver que todo cuadre al segundo
+
+const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const hor = (a, b) => Object.fromEntries(dias.map(d => [d, { activo: true, entrada: a, salida: b }]));
+const a = (h, m, s = 0, ms = 0) => +new Date(2027, 0, 2, h, m, s, ms);
+/** ahora: ms. Devuelve la base. entera: las horas van en segundos completos, como las manda la extensión nueva */
+function gente(ahora, entera = false) {
+    const q = (t) => entera ? Math.floor(t / 1000) * 1000 : t;
+    const X = { operadores: {}, sesiones_activas: {}, registros_tiempos: {}, extension_estado: {}, hoja: {}, casos: {}, puestos: {}, config: { global: { limites: { bano: 15, comida: 45 }, toleranciaEntrada: 5, turnos: { bano: 2, comida: 1, calidad: 0, margenComida: 5, activo: true } }, comidas: {} } };
+    const P = (id, n, x) => {
+        X.operadores[id] = { nombre: n.toUpperCase(), nombreCorto: n, horarios: hor(...(x.h || ['07:00', '15:00'])), limites: x.lim || {}, preferencias: { tour: 99 } };
+        if (!x.entro) return; let k = 0; const R = (y) => { X.registros_tiempos[`${id}-${y.fin}-aaaaa-${k++}`] = { asesor_id: id, asesor_nombre: n, inicio: y.fin, duracion_segundos: 0, fecha: y.fin, ...y }; };
+        R({ tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', fin: q(x.entro) }); const t = { bath: 0, food: 0, quality: 0 };
+        (x.p || []).forEach(([c, i, f]) => { i = q(i); f = q(f); const d = Math.floor((f - i) / 1000); t[c] += d; R({ tipo_evento: 'FIN_BREAK', estado: c, inicio: i, fin: f, duracion_segundos: d }); });
+        (x.fuera || []).forEach(([i, f]) => { i = q(i); f = q(f); R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: i - 600000, fin: i, duracion_segundos: 600, origen: 'boton' }); R({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', inicio: f, fin: f, duracion_segundos: Math.floor((f - i) / 1000) }); });
+        if (x.salio) R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: q(x.salio) - 600000, fin: q(x.salio), duracion_segundos: 600, origen: 'boton' });
+        X.sesiones_activas[id] = { fecha: iso(ahora), primeraConexion: q(x.entro), tiemposAcumulados: t, estadoActivo: x.en?.[0] || null, tiempoInicioEstado: x.en ? q(x.en[1]) : x.salio ? null : q(x.entro), ...(x.salio ? { ultimaDesconexion: q(x.salio) } : {}), ultimo: `${id}-${q(x.entro)}-aaaaa` };
+        X.extension_estado[id] = { ultimoPulso: x.salio ? q(x.salio) : ahora - 20000, touchpoint: !x.salio, botonSalida: true, version: '2.8', enLlamada: false, estadoTP: x.salio ? 'Cerró sesión' : 'Disponible' };
+    };
+    // Ana: llegó 3:17 tarde, se pasó 1:42 de baño y 1:05 de comida y estuvo 4:33 fuera: debe 10:37 y queda a mano a las 15:10:37
+    P('90001', 'Ana Debe', { entro: a(7, 3, 17, 412), p: [['bath', a(9, 0, 0, 900), a(9, 16, 42, 950)], ['food', a(11, 0, 10, 100), a(11, 46, 15, 800)]], fuera: [[a(12, 10, 5, 300), a(12, 14, 38, 700)]] });
+    // Beto: llegó 45 s tarde (se perdona) y no debe nada
+    P('90002', 'Beto Perdón', { entro: a(7, 0, 45, 700), p: [['bath', a(9, 30), a(9, 34, 5)]] });
+    // Caro: en el baño desde 14:05:06, ya llevaba 3:20; le tocan 11:40 más: vuelve 14:16:46
+    P('90003', 'Caro Baño', { entro: a(6, 30, 5, 250), p: [['bath', a(8, 0, 0), a(8, 3, 20, 400)]], en: ['bath', a(14, 5, 6, 800)] });
+    // Dani: se pasó de comida: empezó 13:20:00, límite 45, a las 14:20:10 lleva 1:00:10
+    P('90004', 'Dani Comida', { entro: a(7, 0, 0), en: ['food', a(13, 20, 0, 0)] });
+    // Eli: ya se fue a las 13:30:25
+    P('90005', 'Eli Salió', { entro: a(7, 0, 10), p: [['food', a(10, 0), a(10, 30, 30)]], salio: a(13, 30, 25, 600) });
+    // Fer: no ha entrado (entraba a las 14:00)
+    P('90006', 'Fer Falta', { h: ['14:00', '22:00'] });
+    return X;
+}
+;window.__D=gente(T,true);})();
+const S=location.pathname.includes('/super/');window.__U=S?{email:'17620@omt.godsplan.site'}:null;const id=g('id','90003');if(!S)localStorage.setItem('asesorDashboard',JSON.stringify({id,nombre:'x'}));
+window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <title>Mi tiempo · Adherencia</title>
+
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261231x"></script>
+    <script src="../assets/tema-fx.js?v=20261231g" defer></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
+    <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
+    <script src="../assets/ext-estado.js?v=20261231t"></script>
+    
+    <script src="../assets/fx.js?v=20261231t" defer></script>
+    <style>
+        .mt-ahora { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 16px; font-weight: 500; }
+        .mt-ahora i { font-size: 20px; }
+        .mt-mas { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 18px; font-size: 15px; color: var(--text-2); }
+        .mt-mas b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .mt-dia { list-style: none; margin: 10px 0 0; padding: 0; }
+        .mt-hoy .pn-nums { column-gap: clamp(28px, 3.6vw, 64px); } .mt-hoy .pn-nums dd { font-size: clamp(32px, 3.1vw, 52px); } /* horas, minutos y segundos: así caben los cuatro en un renglón */
+        .mt-dia li { display: grid; grid-template-columns: 146px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; }
+        .mt-dia li span:first-child { font-variant-numeric: tabular-nums; color: var(--text-2); }
+        .mt-dia li span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+        .mt-sec { margin-top: 34px; }
+        .mt-hoy small { color: var(--text-2); }
+        .mt-ocho { margin-top: 18px; max-width: 560px; } .mt-ocho .barra { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .mt-ocho .barra i { display: block; height: 100%; border-radius: 99px; background: var(--brand, #1e3a8a); transition: width .4s; }
+        .mt-ocho p { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 15px; color: var(--text-2); } .mt-ocho p b { color: var(--text); font-variant-numeric: tabular-nums; }
+        .mt-edit { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--brand-text, #1e3a8a); } .mt-edit:hover { text-decoration: underline; }
+        .mt-lapiz { padding: 4px 6px; border-radius: 8px; color: var(--text-2); } .mt-lapiz:hover { background: var(--surface-2); color: var(--text); }
+        .mt-sem-nav { display: flex; align-items: center; gap: 8px; } .mt-sem-tot { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 4px 0 6px; font-size: 15px; color: var(--text-2); } .mt-sem-tot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .c-ok { color: var(--ok, #059669); } .c-mal { color: var(--danger, #e11d48); }
+        [data-mi-pagina][hidden] { display: none !important; }
+        .mt-tp .mt-hu, .mt-tp .mt-edit, .mt-tp .mt-lapiz { display: none !important; }
+        #mt-modal { border: 0; padding: 0; background: transparent; } #mt-modal::backdrop { background: rgba(15, 23, 41, .45); }
+        #mt-modal .modal { width: min(420px, calc(100vw - 32px)); padding: 24px; } #mt-modal .modal h3 { margin-bottom: 4px; } #mt-modal .modal > p { margin-bottom: 14px; font-size: 14.5px; }
+        @media (max-width: 767px) { .mt-dia li { grid-template-columns: 96px minmax(0, 1fr) auto; } .page-inner { padding-bottom: 110px; } }
+    </style>
+</head>
+<body class="auth-pending">
+
+    <div id="toast" class="toast hidden" role="status"><i class="ph-fill ph-check-circle"></i><p></p></div>
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="resumen.html" class="nav-item"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span></a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span><span class="nav-marca"></span></a>
+                <a href="#chat" onclick="window.OMTChat?.abrir(); return false;" class="nav-item" data-chat-num><i class="ph-bold ph-chats-circle"></i><span class="nav-t">Chat</span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
+            </nav>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="topbar">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1>Mi tiempo</h1><p id="mt-de">Lo que contó la extensión con tu ID 17620, junto a tus checadas de huella</p></div>
+                <div class="pn-cab-d gap-2">
+                    <a href="/index.html" class="btn btn-secondary md:!hidden" data-mi-pagina hidden title="Mi página de asesor"><i class="ph-bold ph-user-circle"></i>Mi página</a>
+                    <button onclick="exportarCSV()" class="btn btn-secondary" title="Exportar CSV"><i class="ph-bold ph-file-csv"></i><span class="hidden sm:inline">Exportar CSV</span></button>
+                </div>
+            </header>
+
+            <div class="page">
+                <div class="page-inner">
+                    <section class="pn-sec mt-hoy">
+                        <header><h2 id="hoy-t">Hoy</h2></header>
+                        <p class="mt-ahora" id="ahora"><span class="spinner"></span></p>
+                        <dl class="pn-nums">
+                            <div><dd id="n-entrada">—</dd><dt><span id="t-entrada">entrada</span><button type="button" class="mt-edit" id="btn-entrada" hidden onclick="editarEntrada()"><i class="ph-bold ph-pencil-simple"></i>Cambiar entrada</button></dt></div>
+                            <div><dd id="n-ocho">—</dd><dt id="t-ocho">cumples tus 8 horas</dt></div>
+                            <div><dd id="n-salida">—</dd><dt id="t-salida">salida</dt></div>
+                            <div><dd id="n-total">—</dd><dt>de la entrada a la salida</dt></div>
+                        </dl>
+                        <div class="mt-ocho"><div class="barra"><i id="ocho-barra" style="width:0%"></i></div><p><span id="ocho-izq"></span><span id="ocho-der"></span></p></div>
+                        <p class="mt-mas" id="mas"></p>
+                        <ul class="mt-dia" id="dia"></ul>
+                    </section>
+
+                    <section class="pn-sec mt-sec">
+                        <header><h2 id="sem-t">Tu semana</h2>
+                            <div class="mt-sem-nav">
+                                <button type="button" class="pc-ib" onclick="moverSemana(-1)" aria-label="Semana anterior"><i class="ph-bold ph-caret-left"></i></button>
+                                <button type="button" class="pn-bt" onclick="moverSemana(0)">Esta semana</button>
+                                <button type="button" class="pc-ib" onclick="moverSemana(1)" aria-label="Semana siguiente"><i class="ph-bold ph-caret-right"></i></button>
+                            </div>
+                        </header>
+                        <p class="mt-sem-tot" id="sem-tot"></p>
+                        <div class="au-tabla">
+                            <table class="table">
+                                <thead><tr><th>Día</th><th class="mt-hu">Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>Contra 8 h</th><th></th></tr></thead>
+                                <tbody id="semana"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="pn-sec mt-sec">
+                        <header><h2>Por día</h2>
+                            <form class="pn-acc" onsubmit="event.preventDefault(); pintarTabla();">
+                                <input type="date" id="desde" class="input" aria-label="Desde">
+                                <input type="date" id="hasta" class="input" aria-label="Hasta">
+                                <button type="submit" class="btn btn-secondary">Ver</button>
+                            </form>
+                        </header>
+                        <div class="au-tabla">
+                            <table class="table">
+                                <thead><tr><th>Día</th><th class="mt-hu">Huella</th><th>Entrada</th><th>Cumples 8 h</th><th>Salida</th><th>Total</th><th>En Touchpoint</th><th>Fuera de Touchpoint</th><th>Comida</th><th>Baño</th></tr></thead>
+                                <tbody id="tabla"><tr><td colspan="10" class="empty"><span class="spinner"></span></td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="pn-nota" id="nota">Tu tiempo oficial es el de la huella. Cuando abres tu asistencia en la Lanzadera de la intranet (con tu nombre elegido), la extensión trae tus checadas y aquí salen con el dedito. Tu entrada es la que pusiste tú; si no pusiste ninguna, la de tu huella, y si no hay, cuando entraste a Touchpoint. La salida es cuando cerraste sesión, o la de tu huella si la extensión no la vio. Tus 8 horas se cuentan de la entrada a la salida, con comida incluida.</p>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Cambiar la hora de entrada de un día -->
+    <dialog id="mt-modal">
+        <form class="modal" method="dialog" onsubmit="event.preventDefault(); guardarEntrada();">
+            <h3>Cambiar tu entrada</h3>
+            <p id="mt-sub"></p>
+            <label class="label" for="mt-hora">Entraste a las</label>
+            <input id="mt-hora" type="time" step="1" class="input" required>
+            <p class="pn-nota" id="mt-nota" style="margin:10px 0 0"></p>
+            <div class="flex flex-wrap gap-2 mt-5">
+                <button type="submit" class="btn btn-primary" id="mt-guardar">Guardar</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('mt-modal').close()">Cancelar</button>
+                <button type="button" class="btn btn-secondary" id="mt-volver" onclick="guardarEntrada(true)" hidden>Usar la de la extensión</button>
+            </div>
+        </form>
+    </dialog>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+        <a href="resumen.html"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html" class="active" aria-current="page"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
+        <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "/prueba-seg/fb.js";
+        import { getFirestore, collection, onSnapshot, doc, query, where, updateDoc, addDoc, deleteDoc } from "/prueba-seg/fb.js";
+        import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
+        import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tm";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101seg";
+        import { catDe, crono, cuentas, desconexiones, durS, enPausa, enPunto, hms, lleva } from "../assets/panel-vivo.js?v=20270101seg";
+
+        // =====================================================================
+        // MI TIEMPO: el tiempo de quien entró al panel, con su propio ID.
+        // Supervisor (17620): su tiempo de la extensión, su huella y la entrada que ponga a mano.
+        // Team leader: solo lo que registró Touchpoint (soloTP), sin huella ni entrada a mano.
+        // Lo del supervisor la extensión lo guarda igual que el de un asesor, pero sin límites ni desconexión automática,
+        // y el resto del panel lo deja fuera para que no se mezcle con el de los asesores.
+        //  - Entrada: primera vez que entró a Touchpoint ese día.
+        //  - Salida: la última vez que cerró sesión (o cerró Touchpoint) y ya no volvió.
+        //  - Fuera de Touchpoint: los ratos entre cerrar sesión y volver a entrar.
+        // =====================================================================
+        const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
+        const db = getFirestore(app), auth = getAuth(app);
+        const OCHO = 8 * 3600; let MI_ID = SUPERVISOR_ID, soloTP = false;
+        const SIN_LIMITES = { limites: { bano: 0, comida: 0 } };
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const pad = (n) => String(n).padStart(2, '0');
+        const isoDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const nada = (s) => s === null || s === undefined, dur = (s) => nada(s) ? '—' : durS(s), reloj = (s) => nada(s) ? '—' : crono(s); // con letra en las frases y con dos puntos en las tablas
+        const durNum = (s) => { if (s === null || s === undefined) return '—'; s = Math.max(0, Math.round(s)); return `${Math.floor(s / 3600)}<small>h</small>${pad(Math.floor(s % 3600 / 60))}<small>min</small>${pad(s % 60)}<small>s</small>`; };
+        const finDe = (r) => r.fin || r.fecha?.toDate?.().getTime() || 0;
+        const DE = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
+
+        let regs = [], ses = null, ext = null, listo = { regs: false, ses: false };
+
+        onAuthStateChanged(auth, async (u) => {
+            const c = await entrarPanel(u); if (!c) return; MI_ID = c.id; soloTP = c.id !== SUPERVISOR_ID; document.body.classList.toggle('mt-tp', soloTP);
+            if (soloTP) {
+                $('mt-de').textContent = `Lo que registró Touchpoint con tu ID ${MI_ID}`;
+                $('nota').textContent = 'Tu entrada es la primera vez que entraste a Touchpoint ese día y tu salida, cuando cerraste sesión y ya no volviste. Tus 8 horas se cuentan de la entrada a la salida, con comida incluida. Aquí no se suma lo que debas por pasarte de baño o comida: eso sale en Mi página.';
+            }
+            document.body.classList.remove('auth-pending');
+            if (arrancar.ya) return; arrancar.ya = true; arrancar();
+        });
+        window.cerrarSesionSuper = async () => { await signOut(auth); location.replace('../index.html'); };
+
+        function arrancar() {
+            const hoy = new Date(), antes = new Date(); antes.setDate(antes.getDate() - 30);
+            $('hasta').value = isoDe(hoy); $('desde').value = isoDe(antes);
+            const falla = (e) => { console.error(e); $('ahora').textContent = 'No se pudo leer tu tiempo. Recarga la página.'; };
+            // Solo tus registros (por tu ID): pocos por día, así que se leen todos y se separan aquí
+            onSnapshot(query(collection(db, 'registros_tiempos'), where('asesor_id', '==', MI_ID)), (s) => {
+                regs = []; s.forEach(d => { const r = { id: d.id, ...d.data() }; r.fin = finDe(r); if (r.fin && !esAjuste(r) && !(soloTP && ['HUELLA', 'ENTRADA_MANUAL'].includes(r.tipo_evento))) regs.push(r); });
+                regs.sort((a, b) => a.fin - b.fin); listo.regs = true; pintar();
+            }, falla);
+            onSnapshot(doc(db, 'sesiones_activas', MI_ID), (d) => { ses = d.exists() ? d.data() : null; listo.ses = true; pintar(); }, falla);
+            onSnapshot(doc(db, 'extension_estado', MI_ID), (d) => { ext = d.exists() ? d.data() : null; ExtEstado.registrar(MI_ID, ext); pintar(); }, (e) => console.warn('extension_estado', e));
+            setInterval(() => { if (!document.hidden) { pintarHoy(); pintarSemana(); pintarFilaHoy(); } }, 1000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) pintar(); });
+        }
+
+        let repartidos = {}, diasDe = null; // se reparten por día una sola vez, mientras no lleguen registros nuevos
+        const porDia = () => { if (diasDe === regs) return repartidos; const o = {}; regs.forEach(r => { const k = isoDe(new Date(r.tipo_evento === 'HUELLA' ? r.inicio : r.fin)); (o[k] = o[k] || []).push(r); }); diasDe = regs; return repartidos = o; };
+        const sesDeHoy = () => ses && ses.primeraConexion && isoDe(new Date(ses.primeraConexion)) === isoDe(new Date()) ? ses : null;
+
+        /** El día armado: entrada, salida, total, ratos fuera de Touchpoint y pausas */
+        function armarDia(L, { hoy = false, s = null, ahora = Date.now() } = {}) {
+            if (!L.length && !s) return null;
+            const e = hoy ? ExtEstado.ver(MI_ID, s) : null, dentro = !!(e && e.touchpoint && ahora - e.ultimoPulso < ExtEstado.LIMITE);
+            // La entrada que tú pusiste (registro ENTRADA_MANUAL) manda sobre la que vio la extensión
+            const manual = L.filter(r => r.tipo_evento === 'ENTRADA_MANUAL').pop() || null; L = L.filter(r => r.tipo_evento !== 'ENTRADA_MANUAL');
+            // Tu checada de huella (registro HUELLA, lo trae la extensión al abrir tu asistencia en la intranet). Si la salida cambió, se usa la más nueva
+            const hu = L.filter(r => r.tipo_evento === 'HUELLA').sort((a, b) => a.fin - b.fin).pop() || null; L = L.filter(r => r.tipo_evento !== 'HUELLA');
+            const huella = hu ? { ent: hu.inicio, sal: hu.fin > hu.inicio ? hu.fin : null } : null;
+            if (!L.length && !s && !manual && !huella) return null;
+            const login = L.find(r => r.tipo_evento === 'LOGIN'), vista = s?.primeraConexion || login?.fin || L[0]?.inicio || L[0]?.fin || null;
+            const entrada = manual ? manual.fin : huella ? huella.ent : vista; // la que pusiste manda; si no, la de tu huella; si no, la que vio la extensión
+            const desc = desconexiones(L, { ses: s, hoy, dentro, ahora });
+            const sigue = hoy && (dentro || enPausa(s));
+            // La salida: el último cierre de sesión del que ya no volvió
+            let ultima = null; for (let i = desc.length - 1; i >= 0; i--) { const d = desc[i]; if (!d.cat && (d.salida || d.sigue) && !d.fin) { ultima = d; break; } if (d.fin) break; }
+            let salida = null, aprox = false, deHuella = false;
+            if (sigue) salida = null;
+            else if (ultima) salida = ultima.ini;
+            else if (huella?.sal) { salida = huella.sal; deHuella = true; } // la extensión no vio tu salida, pero tu huella sí
+            else if (!hoy && L.length) { salida = L[L.length - 1].fin; aprox = true; } // no quedó registrado que cerrara sesión (apagó la PC, por ejemplo)
+            const fin = salida || (!hoy && !L.length ? entrada : ahora); // un día pasado con solo la entrada puesta: no hay con qué contar
+            const ratos = desc.filter(d => d !== ultima && d.ini >= entrada && d.ini < fin);
+            const fuera = ratos.reduce((a, d) => a + (d.seg || (d.sigue ? lleva(d.ini, ahora) : 0)), 0);
+            const total = Math.max(0, (enPunto(fin) - enPunto(entrada)) / 1000); // al segundo: cuadra con la entrada y la salida que se ven
+            // Pausas: hoy, lo que lleva la sesión (con la que está corriendo); otro día, lo que dicen sus registros
+            let usado = { bath: 0, food: 0, quality: 0 };
+            const pausas = L.filter(r => catDe(r) && (soloTP ? !r.pausa_sigue && r.tipo_evento !== 'PAUSA_NO_PERMITIDA' && r.duracion_segundos : r.tipo_evento === 'FIN_BREAK')).map(r => ({ cat: catDe(r), ini: r.inicio, fin: r.fin, seg: r.duracion_segundos || 0 }));
+            if (s) usado = cuentas({ id: MI_ID }, s, SIN_LIMITES, ahora).usado;
+            else pausas.forEach(p => usado[p.cat] += p.seg);
+            if (s && enPausa(s) && DE[s.estadoActivo]) pausas.push({ cat: s.estadoActivo, ini: s.tiempoInicioEstado, fin: null, seg: lleva(s.tiempoInicioEstado, ahora) });
+            const ocho = enPunto(entrada) + OCHO * 1000; // de la entrada a la salida, con comida incluida
+            return { entrada, vista, manual, huella, deHuella, ocho, cumplio: total >= OCHO, salida, aprox, sigue, dentro, total, fuera, enTP: L.length || s ? Math.max(0, total - fuera) : null, usado, ratos, pausas, ultima };
+        }
+
+        const DEDO = '<i class="ph-bold ph-fingerprint" title="De tu huella"></i>';
+        const huellaTxt = (D) => D.huella ? `${hms(D.huella.ent)} a ${D.huella.sal ? hms(D.huella.sal) : '…'}` : '<small>—</small>';
+        const marca = (D) => D.manual ? ' <small title="La pusiste tú">✎</small>' : D.huella ? ' ' + DEDO : '';
+
+        function pintar() { if (!listo.regs || !listo.ses) return; pintarHoy(); pintarSemana(); pintarTabla(); }
+
+        // ---------- Tu semana (de lunes a domingo) ----------
+        /** Un renglón de la semana. Se pinta cada segundo, así que solo cambia lo que cambió y el lápiz no se toca: si no, se perdería el clic */
+        function ponFila(tr, celdas, lapiz) {
+            if (tr.__c === celdas && tr.__l === lapiz) return;
+            if (tr.__l !== lapiz) tr.innerHTML = `${celdas}<td class="!text-right">${lapiz}</td>`;
+            else { const t = document.createElement('tr'); t.innerHTML = celdas; const ult = tr.lastElementChild; while (tr.firstElementChild !== ult) tr.firstElementChild.remove(); ult.before(...t.children); }
+            tr.__c = celdas; tr.__l = lapiz;
+        }
+        let semana = 0; // 0: esta semana, -1: la anterior…
+        window.moverSemana = (d) => { semana = d ? semana + d : 0; if (semana > 0) semana = 0; pintarSemana(); };
+        const lunesDe = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + n * 7); return d; };
+        function pintarSemana() {
+            if (!listo.regs || !listo.ses) return;
+            const P = porDia(), hoy = isoDe(new Date()), s = sesDeHoy(), ahora = Date.now(), l = lunesDe(semana);
+            const dias = [...Array(7)].map((_, i) => { const d = new Date(l); d.setDate(l.getDate() + i); return d; });
+            $('sem-t').textContent = semana === 0 ? 'Tu semana' : `Semana del ${dias[0].toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} al ${dias[6].toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`;
+            let tot = 0, n = 0, ok = 0, saldo = 0;
+            const cuerpo = $('semana'); while (cuerpo.children.length < 7) cuerpo.append(document.createElement('tr'));
+            dias.forEach((f, i) => {
+                const k = isoDe(f), nom = f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric' }), futuro = k > hoy;
+                const D = futuro ? null : armarDia(P[k] || [], { hoy: k === hoy, s: k === hoy ? s : null, ahora });
+                const lapiz = futuro ? '' : `<button type="button" class="mt-lapiz" onclick="editarEntrada('${k}')" title="Cambiar la entrada de este día" aria-label="Cambiar la entrada del ${esc(nom)}"><i class="ph-bold ph-pencil-simple"></i></button>`;
+                if (!D) return ponFila(cuerpo.children[i], `<td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td colspan="${soloTP ? 5 : 6}"><small>${futuro ? '' : 'Sin registro'}</small></td>`, lapiz);
+                const enCurso = k === hoy && !D.salida, dif = D.total - OCHO;
+                tot += D.total; n++; if (D.cumplio) ok++; if (!enCurso) saldo += dif;
+                const contra = enCurso && !D.cumplio ? `<small>faltan ${dur(-dif)}</small>` : Math.abs(dif) < 60 ? '<b class="c-ok">8 h</b>' : dif > 0 ? `<b class="c-ok">+${reloj(dif)}</b>` : `<b class="c-mal">−${reloj(-dif)}</b>`;
+                ponFila(cuerpo.children[i], `<td><b>${esc(nom)}</b>${k === hoy ? ' <small>(hoy)</small>' : ''}</td><td class="mt-hu">${huellaTxt(D)}</td><td>${hms(D.entrada)}${marca(D)}</td><td>${hms(D.ocho)}</td><td>${D.salida ? hms(D.salida) + (D.aprox ? ' ≈' : '') + (D.deHuella ? ' ' + DEDO : '') : (k === hoy ? 'sigues' : '—')}</td><td>${reloj(D.total)}</td><td>${contra}</td>`, lapiz);
+            });
+            $('sem-tot').innerHTML = n ? [`Total: <b>${dur(tot)}</b> en ${n} ${n === 1 ? 'día' : 'días'}`, `Con 8 horas cumplidas: <b>${ok} de ${n}</b>`,
+                `Contra 8 h por día: <b class="${saldo >= -60 ? 'c-ok' : 'c-mal'}">${Math.abs(saldo) < 60 ? 'parejo' : (saldo > 0 ? '+' : '−') + dur(Math.abs(saldo))}</b>${semana === 0 && s && !armarDia(P[hoy] || [], { hoy: true, s, ahora })?.salida ? ' <small>(sin contar hoy)</small>' : ''}`].map(x => `<span>${x}</span>`).join('') : '<span>No hay días con tu tiempo en esta semana.</span>';
+        }
+
+        // ---------- Cambiar la hora de entrada de un día ----------
+        // Se guarda como un registro aparte (ENTRADA_MANUAL): lo que vio la extensión no se toca y siempre se puede regresar a ello.
+        let editando = null;
+        window.editarEntrada = (k = isoDe(new Date())) => {
+            if (soloTP) return;
+            const L = porDia()[k] || [], D = armarDia(L, { hoy: k === isoDe(new Date()), s: k === isoDe(new Date()) ? sesDeHoy() : null });
+            editando = { k, manual: D?.manual || null, huella: D?.huella || null, entrada: D?.entrada || null };
+            $('mt-sub').textContent = new Date(k + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Pon la hora de tu checada de huella.';
+            $('mt-hora').value = D ? hms(D.entrada) : '07:00:00';
+            $('mt-nota').textContent = (D?.huella ? `Tu huella marca tu entrada a las ${hms(D.huella.ent)}. ` : '') + (D?.vista ? `La extensión te vio entrar a Touchpoint a las ${hms(D.vista)}.` : 'Ese día la extensión no te vio entrar.');
+            $('mt-volver').textContent = D?.huella ? 'Usar la de tu huella' : 'Usar la de la extensión'; $('mt-volver').hidden = !D?.manual; $('mt-modal').showModal(); setTimeout(() => $('mt-hora').focus(), 50);
+        };
+        window.guardarEntrada = async (volver = false) => {
+            if (!editando) return; const { k, manual, huella, entrada } = editando, b = $('mt-guardar'); b.disabled = true;
+            try {
+                if (volver) { if (manual) await deleteDoc(doc(db, 'registros_tiempos', manual.id)); avisar(huella ? 'Listo: vuelve a contar la entrada de tu huella.' : 'Listo: vuelve a contar la entrada que vio la extensión.'); }
+                else {
+                    const [h, m, sg = 0] = ($('mt-hora').value || '').split(':').map(Number); if (isNaN(h) || isNaN(m)) return;
+                    let ms = new Date(k + 'T00:00:00').setHours(h, m, sg, 0); if (entrada && enPunto(entrada) === ms) ms = entrada;
+                    if (manual) await updateDoc(doc(db, 'registros_tiempos', manual.id), { inicio: ms, fin: ms, fecha: new Date(ms), editado_por_supervisor: true, editado_en: Date.now() });
+                    else await addDoc(collection(db, 'registros_tiempos'), { asesor_id: MI_ID, asesor_nombre: 'Supervisor', estado: 'Entrada manual', duracion_segundos: 0, tipo_evento: 'ENTRADA_MANUAL', inicio: ms, fin: ms, fecha: new Date(ms), agregado_por_supervisor: true });
+                    avisar(`Listo: tu entrada del ${new Date(k + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} es a las ${hms(ms)}.`);
+                }
+                $('mt-modal').close(); editando = null;
+            } catch (e) { console.error(e); avisar('No se pudo guardar. Revisa que hayas entrado con tu cuenta de supervisor.', 'error'); }
+            finally { b.disabled = false; }
+        };
+        let apagar = 0;
+        function avisar(m, t) { const e = $('toast'); e.className = `toast ${t === 'error' ? 'toast-error' : ''} fade-in`; e.firstElementChild.className = `ph-fill ${t === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}`; e.lastElementChild.textContent = m; clearTimeout(apagar); apagar = setTimeout(() => e.classList.add('hidden'), 4000); }
+
+        function pintarHoy() {
+            if (!listo.regs || !listo.ses) return;
+            const ahora = Date.now(), k = isoDe(new Date()), s = sesDeHoy(), D = armarDia(porDia()[k] || [], { hoy: true, s, ahora });
+            $('hoy-t').textContent = 'Hoy, ' + new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+            if (!D) {
+                $('ahora').innerHTML = '<i class="ph-bold ph-info"></i><span>Hoy la extensión todavía no cuenta tu tiempo. En tu PC, pícale al icono de la extensión, escribe <b>' + MI_ID + '</b> y entra a Touchpoint.</span>';
+                ['n-entrada', 'n-ocho', 'n-salida', 'n-total'].forEach(i => $(i).textContent = '—'); $('mas').innerHTML = ''; $('dia').__h = $('dia').innerHTML = '';
+                $('btn-entrada').hidden = false; $('t-entrada').textContent = 'entrada'; $('ocho-barra').style.width = '0%'; $('ocho-izq').textContent = ''; $('ocho-der').textContent = ''; return;
+            }
+            const enP = enPausa(s) && DE[s.estadoActivo];
+            $('ahora').innerHTML = enP ? `<i class="ph-fill ph-pause-circle"></i><span>En ${DE[s.estadoActivo].toLowerCase()} desde las ${hms(s.tiempoInicioEstado)}</span>`
+                : !D.vista && D.huella ? `<i class="ph-bold ph-fingerprint"></i><span>Checaste tu huella a las ${hms(D.huella.ent)}. La extensión todavía no te ve en Touchpoint hoy.</span>`
+                : D.sigue ? `<i class="ph-fill ph-check-circle c-ok"></i><span>Estás en Touchpoint${ext?.estadoTP ? ` · ${esc(ext.estadoTP)}` : ''}</span>`
+                : `<i class="ph-fill ph-sign-out"></i><span>Fuera de Touchpoint desde las ${hms(D.ultima?.ini || D.salida || ahora)}</span>`;
+            $('n-entrada').textContent = hms(D.entrada); $('btn-entrada').hidden = false;
+            const vio = D.vista ? ` (la extensión vio ${hms(D.vista)})` : '';
+            $('t-entrada').textContent = D.manual ? `entrada que pusiste${vio}` : D.huella ? `entrada de tu huella${vio}` : 'entrada';
+            $('n-ocho').textContent = hms(D.ocho); $('t-ocho').textContent = D.cumplio ? 'cumpliste tus 8 horas' : 'cumples tus 8 horas';
+            $('ocho-barra').style.width = Math.min(100, D.total / OCHO * 100).toFixed(1) + '%';
+            $('ocho-izq').innerHTML = `Llevas <b>${dur(D.total)}</b> de 8 h`;
+            $('ocho-der').innerHTML = D.cumplio ? (D.total - OCHO >= 60 ? `<b class="c-ok">${dur(D.total - OCHO)} de más</b>` : '<b class="c-ok">Cumplidas</b>') : D.salida ? `Te faltaron <b>${dur(OCHO - D.total)}</b>` : `Faltan <b>${dur(OCHO - D.total)}</b>`;
+            $('n-salida').textContent = D.salida ? hms(D.salida) : '—'; $('t-salida').textContent = D.deHuella ? 'salida de tu huella' : D.salida ? 'salida (si ya no vuelves)' : 'salida: sigues dentro';
+            $('n-total').innerHTML = durNum(D.total);
+            $('mas').innerHTML = [
+                ...(D.huella ? [D.huella.sal ? `Huella: <b>${hms(D.huella.ent)} a ${hms(D.huella.sal)}</b> (${dur((D.huella.sal - D.huella.ent) / 1000)})` : `Huella: entrada <b>${hms(D.huella.ent)}</b>, sin salida todavía`] : []),
+                `Dentro de Touchpoint: <b>${dur(D.enTP)}</b>`,
+                `Fuera de Touchpoint: <b>${dur(D.fuera)}</b>${D.ratos.length ? ` (${D.ratos.length} ${D.ratos.length === 1 ? 'vez' : 'veces'})` : ''}`,
+                `Comida: <b>${dur(D.usado.food)}</b>`, `Baño: <b>${dur(D.usado.bath)}</b>`, ...(D.usado.quality ? [`Calidad: <b>${dur(D.usado.quality)}</b>`] : [])
+            ].map(x => `<span>${x}</span>`).join('');
+            const hd = filasDia(D, ahora); if ($('dia').__h !== hd) { $('dia').__h = hd; $('dia').innerHTML = hd; }
+        }
+
+        /** El día en orden: entrada, pausas, ratos fuera y salida */
+        function filasDia(D, ahora) {
+            const L = [{ t: D.entrada, h: hms(D.entrada), q: `<i class="ph-bold ${!D.manual && D.huella ? 'ph-fingerprint' : 'ph-sign-in'}"></i> ${D.manual ? 'Tu entrada (la pusiste tú)' : D.huella ? 'Checaste tu huella de entrada' : 'Entraste a Touchpoint'}`, v: '' }];
+            if (D.manual && D.huella) L.push({ t: D.huella.ent, h: hms(D.huella.ent), q: `${DEDO} Checaste tu huella de entrada`, v: '' });
+            if (D.huella?.sal && !D.deHuella) L.push({ t: D.huella.sal, h: hms(D.huella.sal), q: `${DEDO} Checaste tu huella de salida`, v: '' });
+            if ((D.manual || D.huella) && D.vista) L.push({ t: D.vista, h: hms(D.vista), q: '<i class="ph-bold ph-plugs-connected"></i> La extensión te vio entrar a Touchpoint', v: '' });
+            D.pausas.forEach(p => L.push({ t: p.ini, h: `${hms(p.ini)} a ${p.fin ? hms(p.fin) : 'ahora'}`, q: `<i class="ph-bold ph-pause"></i> ${DE[p.cat]}`, v: reloj(p.seg) }));
+            D.ratos.forEach(d => L.push({ t: d.ini, h: `${hms(d.ini)} a ${d.fin ? hms(d.fin) : 'ahora'}`, q: `<i class="ph-bold ph-sign-out"></i> Fuera de Touchpoint${d.cat ? ` (en ${DE[d.cat].toLowerCase()})` : ''}`, v: reloj(d.seg ?? lleva(d.ini, ahora)) }));
+            if (D.salida) L.push({ t: D.salida, h: hms(D.salida), q: D.deHuella ? `${DEDO} Checaste tu huella de salida` : `<i class="ph-bold ph-door-open"></i> ${D.aprox ? 'Última señal (no se registró que cerraras sesión)' : 'Cerraste sesión'}`, v: '' });
+            return L.sort((a, b) => a.t - b.t).map(x => `<li><span>${x.h}</span><span>${x.q}</span><span>${x.v}</span></li>`).join('');
+        }
+
+        let filasCSV = [];
+        window.pintarTabla = function () {
+            if (!listo.regs || !listo.ses) return;
+            const de = $('desde').value, a = $('hasta').value, P = porDia(), hoy = isoDe(new Date()), s = sesDeHoy(), ahora = Date.now();
+            if (s && !P[hoy]) P[hoy] = [];
+            const dias = Object.keys(P).filter(k => (!de || k >= de) && (!a || k <= a)).sort().reverse();
+            filasCSV = [];
+            $('tabla').innerHTML = dias.length ? dias.map(k => {
+                const D = armarDia(P[k], { hoy: k === hoy, s: k === hoy ? s : null, ahora }), x = D && filaDia(k, D); if (!x) return '';
+                filasCSV.push(x.csv); return x.html;
+            }).join('') : '<tr><td colspan="' + (soloTP ? 9 : 10) + '" class="empty">No hay días con tu tiempo en esas fechas. Empieza a contar el día en que pongas tu ID ' + MI_ID + ' en la extensión.</td></tr>';
+        };
+        /** El renglón de hoy corre cada segundo, como lo de arriba */
+        function pintarFilaHoy() {
+            const k = isoDe(new Date()), tr = $('tabla').querySelector(`[data-k="${k}"]`); if (!tr) return;
+            const D = armarDia(porDia()[k] || [], { hoy: true, s: sesDeHoy() }), h = D && filaDia(k, D).html; if (h && tr.__h !== h) { const t = document.createElement('tbody'); t.innerHTML = h; tr.replaceWith(t.firstElementChild); $('tabla').querySelector(`[data-k="${k}"]`).__h = h; }
+        }
+        function filaDia(k, D) {
+            const hoy = isoDe(new Date());
+            const f = new Date(k + 'T12:00:00'), nom = f.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+            const sal = D.salida ? hms(D.salida) + (D.aprox ? ' ≈' : '') + (D.deHuella ? ' ' + DEDO : '') : (k === hoy ? 'sigues' : '—');
+            const csv = [k, hms(D.entrada), D.manual ? 'sí' : 'no', hms(D.ocho), D.salida ? hms(D.salida) : '', crono(D.total), D.enTP === null ? '' : crono(D.enTP), crono(D.fuera), crono(D.usado.food), crono(D.usado.bath), D.huella ? hms(D.huella.ent) : '', D.huella?.sal ? hms(D.huella.sal) : ''];
+            return { csv, html: `<tr data-k="${k}"><td><b>${esc(nom)}</b></td><td class="mt-hu">${huellaTxt(D)}</td><td>${hms(D.entrada)}${marca(D)}</td><td>${hms(D.ocho)}</td><td title="${D.aprox ? 'No quedó registrado que cerraras sesión: es la última señal de la extensión' : ''}">${sal}</td><td>${reloj(D.total)}</td><td>${reloj(D.enTP)}</td><td>${reloj(D.fuera)}</td><td>${reloj(D.usado.food)}</td><td>${reloj(D.usado.bath)}</td></tr>` };
+        }
+
+        window.exportarCSV = function () {
+            pintarTabla(); if (!filasCSV.length) return; // con lo de hoy al segundo
+            const filas = [['Día', 'Entrada', 'Entrada puesta a mano', 'Cumple 8 h', 'Salida', 'Total', 'En Touchpoint', 'Fuera de Touchpoint', 'Comida', 'Baño', 'Huella entrada', 'Huella salida'], ...filasCSV].map(f => soloTP ? f.filter((_, i) => ![2, 10, 11].includes(i)) : f);
+            const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+            link.download = `mi_tiempo_${$('desde').value}_a_${$('hasta').value}.csv`; document.body.appendChild(link); link.click(); link.remove();
+        };
+    </script>
+<script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es" class="ag pn" translate="no">
+<head><meta name="robots" content="noindex"><script>(()=>{const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
+const [h,m,s]=g('t','14:20:10').split(':').map(Number),R=Date,T=+new R(2027,0,2,h,m,s||0),dif=T-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+dif)}static now(){return R.now()+dif}}window.Date=F;
+const pad=n=>String(n).padStart(2,'0');
+(()=>{const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// Gente inventada con milésimas, para ver que todo cuadre al segundo
+
+const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const hor = (a, b) => Object.fromEntries(dias.map(d => [d, { activo: true, entrada: a, salida: b }]));
+const a = (h, m, s = 0, ms = 0) => +new Date(2027, 0, 2, h, m, s, ms);
+/** ahora: ms. Devuelve la base. entera: las horas van en segundos completos, como las manda la extensión nueva */
+function gente(ahora, entera = false) {
+    const q = (t) => entera ? Math.floor(t / 1000) * 1000 : t;
+    const X = { operadores: {}, sesiones_activas: {}, registros_tiempos: {}, extension_estado: {}, hoja: {}, casos: {}, puestos: {}, config: { global: { limites: { bano: 15, comida: 45 }, toleranciaEntrada: 5, turnos: { bano: 2, comida: 1, calidad: 0, margenComida: 5, activo: true } }, comidas: {} } };
+    const P = (id, n, x) => {
+        X.operadores[id] = { nombre: n.toUpperCase(), nombreCorto: n, horarios: hor(...(x.h || ['07:00', '15:00'])), limites: x.lim || {}, preferencias: { tour: 99 } };
+        if (!x.entro) return; let k = 0; const R = (y) => { X.registros_tiempos[`${id}-${y.fin}-aaaaa-${k++}`] = { asesor_id: id, asesor_nombre: n, inicio: y.fin, duracion_segundos: 0, fecha: y.fin, ...y }; };
+        R({ tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', fin: q(x.entro) }); const t = { bath: 0, food: 0, quality: 0 };
+        (x.p || []).forEach(([c, i, f]) => { i = q(i); f = q(f); const d = Math.floor((f - i) / 1000); t[c] += d; R({ tipo_evento: 'FIN_BREAK', estado: c, inicio: i, fin: f, duracion_segundos: d }); });
+        (x.fuera || []).forEach(([i, f]) => { i = q(i); f = q(f); R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: i - 600000, fin: i, duracion_segundos: 600, origen: 'boton' }); R({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', inicio: f, fin: f, duracion_segundos: Math.floor((f - i) / 1000) }); });
+        if (x.salio) R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: q(x.salio) - 600000, fin: q(x.salio), duracion_segundos: 600, origen: 'boton' });
+        X.sesiones_activas[id] = { fecha: iso(ahora), primeraConexion: q(x.entro), tiemposAcumulados: t, estadoActivo: x.en?.[0] || null, tiempoInicioEstado: x.en ? q(x.en[1]) : x.salio ? null : q(x.entro), ...(x.salio ? { ultimaDesconexion: q(x.salio) } : {}), ultimo: `${id}-${q(x.entro)}-aaaaa` };
+        X.extension_estado[id] = { ultimoPulso: x.salio ? q(x.salio) : ahora - 20000, touchpoint: !x.salio, botonSalida: true, version: '2.8', enLlamada: false, estadoTP: x.salio ? 'Cerró sesión' : 'Disponible' };
+    };
+    // Ana: llegó 3:17 tarde, se pasó 1:42 de baño y 1:05 de comida y estuvo 4:33 fuera: debe 10:37 y queda a mano a las 15:10:37
+    P('90001', 'Ana Debe', { entro: a(7, 3, 17, 412), p: [['bath', a(9, 0, 0, 900), a(9, 16, 42, 950)], ['food', a(11, 0, 10, 100), a(11, 46, 15, 800)]], fuera: [[a(12, 10, 5, 300), a(12, 14, 38, 700)]] });
+    // Beto: llegó 45 s tarde (se perdona) y no debe nada
+    P('90002', 'Beto Perdón', { entro: a(7, 0, 45, 700), p: [['bath', a(9, 30), a(9, 34, 5)]] });
+    // Caro: en el baño desde 14:05:06, ya llevaba 3:20; le tocan 11:40 más: vuelve 14:16:46
+    P('90003', 'Caro Baño', { entro: a(6, 30, 5, 250), p: [['bath', a(8, 0, 0), a(8, 3, 20, 400)]], en: ['bath', a(14, 5, 6, 800)] });
+    // Dani: se pasó de comida: empezó 13:20:00, límite 45, a las 14:20:10 lleva 1:00:10
+    P('90004', 'Dani Comida', { entro: a(7, 0, 0), en: ['food', a(13, 20, 0, 0)] });
+    // Eli: ya se fue a las 13:30:25
+    P('90005', 'Eli Salió', { entro: a(7, 0, 10), p: [['food', a(10, 0), a(10, 30, 30)]], salio: a(13, 30, 25, 600) });
+    // Fer: no ha entrado (entraba a las 14:00)
+    P('90006', 'Fer Falta', { h: ['14:00', '22:00'] });
+    return X;
+}
+;window.__D=gente(T,true);})();
+const S=location.pathname.includes('/super/');window.__U=S?{email:'17620@omt.godsplan.site'}:null;const id=g('id','90003');if(!S)localStorage.setItem('asesorDashboard',JSON.stringify({id,nombre:'x'}));
+window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <title>Resumen diario · Adherencia</title>
+
+    <link rel="preload" href="../assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="expect" href="#mobile-nav" blocking="render"><!-- al cambiar de página, el menú se queda quieto y solo se mueve la marca -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/theme.js?v=20261231x"></script>
+    <script src="../assets/tema-fx.js?v=20261231g" defer></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
+    
+    <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
+    <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
+    <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
+    <script src="../assets/fx.js?v=20261231t" defer></script>
+</head>
+<body class="auth-pending">
+    <div class="app-shell">
+        <!-- MENÚ -->
+        <aside class="sidebar">
+            <div class="sidebar-brand"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p><b>Adherencia</b><small>Luis Ortiz</small></p></div>
+            <nav class="pn-nav" aria-label="Panel">
+                <a href="dash.html" class="nav-item"><i class="ph-bold ph-broadcast"></i><span class="nav-t">Monitor</span></a>
+                <a href="resumen.html" class="nav-item active" aria-current="page"><i class="ph-bold ph-calendar-check"></i><span class="nav-t">Resumen diario</span><span class="nav-marca"></span></a>
+                <a href="agentes.html" class="nav-item"><i class="ph-bold ph-users"></i><span class="nav-t">Personal</span></a>
+                <a href="logs.html" class="nav-item"><i class="ph-bold ph-scroll"></i><span class="nav-t">Auditoría</span></a>
+                <a href="mi-tiempo.html" class="nav-item"><i class="ph-bold ph-fingerprint"></i><span class="nav-t">Mi tiempo</span></a>
+                <a href="#chat" onclick="window.OMTChat?.abrir(); return false;" class="nav-item" data-chat-num><i class="ph-bold ph-chats-circle"></i><span class="nav-t">Chat</span></a>
+                <a href="../documento.html?panel=1" class="nav-item"><i class="ph-bold ph-book-open-text"></i><span class="nav-t">Documento OMT</span></a>
+                <a href="../operaciones/" class="nav-item"><i class="ph-bold ph-chart-bar"></i><span class="nav-t">Operaciones</span></a>
+            </nav>
+            <div class="pn-nav-pie">
+                <button type="button" onclick="toggleTheme()" class="nav-item"><i data-theme-icon class="ph-bold ph-moon"></i><span class="nav-t" data-theme-txt>Tema oscuro</span></button>
+                <button type="button" onclick="cerrarSesionSuper()" class="nav-item"><i class="ph-bold ph-sign-out"></i><span class="nav-t">Cerrar sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="topbar">
+                <button type="button" class="pc-ib btn-menu" onclick="alternarMenu()"><i class="ph-bold ph-sidebar-simple"></i></button>
+                <div class="pn-tit"><h1 id="titulo-pagina">Resumen</h1><p id="subtitulo-pagina">Cargando…</p></div>
+                <div class="pn-cab-d pn-ir">
+                    <button id="btn-ant" class="pc-ib" title="Día anterior" aria-label="Día anterior"><i class="ph-bold ph-caret-left"></i></button>
+                    <input type="date" id="fecha" class="input" aria-label="Día">
+                    <button id="btn-sig" class="pc-ib" title="Día siguiente" aria-label="Día siguiente"><i class="ph-bold ph-caret-right"></i></button>
+                    <button id="btn-hoy" class="pn-bt">Hoy</button>
+                </div>
+            </header>
+
+            <div class="page" id="contenido">
+                <div class="pn-campo pn-gris">
+                    <dl class="pn-nums" id="totales-dia">
+                        <div><dd id="td-conectados">0</dd><dt>se conectaron</dt></div>
+                        <div><dd id="td-nolisto">0</dd><dt>de no listo entre todos</dt></div>
+                        <div><dd id="td-expulsiones">0</dd><dt>expulsiones por tiempo</dt></div>
+                        <div><dd id="td-sinturno">0</dd><dt>pausas sin turno</dt></div>
+                    </dl>
+                </div>
+                <!-- El día de todos en rayitas, con lo que usó cada quien. Al tocar a alguien, la cronología se queda solo con lo suyo. -->
+                <div id="tabla-totales" class="pa-dia"></div>
+                <p class="pn-nota pn-lado" id="sin-datos"></p>
+
+                <div class="pn-abajo">
+                    <section class="pn-sec">
+                        <header><h2>Cronología</h2><div class="pn-acc"><select id="filtro-agente" class="input" aria-label="Asesor"><option value="">Todos los asesores</option></select></div></header>
+                        <div class="cr" id="timeline"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Menú de abajo en teléfono -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Panel">
+        <a href="dash.html"><i class="ph-bold ph-broadcast"></i>Monitor</a>
+        <a href="resumen.html" class="active" aria-current="page"><i class="ph-bold ph-calendar-check"></i>Resumen</a>
+        <a href="agentes.html"><i class="ph-bold ph-users"></i>Personal</a>
+        <a href="logs.html"><i class="ph-bold ph-scroll"></i>Auditoría</a>
+        <a href="mi-tiempo.html"><i class="ph-bold ph-fingerprint"></i>Mi tiempo</a>
+        <a href="../documento.html?panel=1"><i class="ph-bold ph-book-open-text"></i>Documento</a>
+        <a href="../operaciones/"><i class="ph-bold ph-chart-bar"></i>Operaciones</a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "/prueba-seg/fb.js";
+        import { getFirestore, collection, getDocs, query, where, orderBy, doc, getDoc } from "/prueba-seg/fb.js";
+        import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
+        import { entrarPanel } from "../assets/cuentas.js?v=20270101tm";
+        import { sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101seg";
+
+        import { diaPasado } from "../assets/monitor.js?v=20270101seg";
+        import { crearPartitura } from "../assets/partitura.js?v=20270101seg";
+        import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261231t";
+        import { segHtml } from "../assets/ahora.js?v=20270101seg";
+        import { crono, durS, hms, lleva } from "../assets/panel-vivo.js?v=20270101seg";
+
+        const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
+        const db = getFirestore(app);
+
+        // Solo el supervisor y el team leader (assets/cuentas.js)
+        const auth = getAuth(app);
+        let __iniciado = false;
+        onAuthStateChanged(auth, async (u) => {
+            if (!await entrarPanel(u)) return;
+            document.body.classList.remove('auth-pending');
+            if (!__iniciado) { __iniciado = true; __arrancar(); }
+        });
+        window.cerrarSesionSuper = async () => { await signOut(auth); location.replace('../index.html'); };
+
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const getFechaISO = (date) => new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+        const formatearHora = (ms) => ms ? hms(ms) : '—';
+
+        const CAT_LABEL = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
+        const ESTADO_NORM = { bath: 'bath', 'Baño': 'bath', food: 'food', 'Comida': 'food', quality: 'quality', 'Calidad': 'quality' };
+
+        let OPERADORES = {};
+        let datosDia = [];
+
+        let LIMITES = { bano: 15, comida: 30, calidad: null };
+        let sesionesHoy = [];
+        let pedidos = 0; // si cambias de día rápido, solo se pinta el último que pediste
+        async function cargarOperadores() {
+            const snap = await getDocs(collection(db, 'operadores'));
+            OPERADORES = {};
+            snap.forEach(d => OPERADORES[d.id] = { id: d.id, ...d.data() });
+            try { const c = await getDoc(doc(db, 'config', 'global')); if (c.exists() && c.data().limites) LIMITES = { ...LIMITES, ...c.data().limites }; } catch (e) {}
+            try { usarRol(JSON.parse((await getDoc(doc(db, 'hoja', 'rol'))).data()?.filas || '[]')); } catch (e) { console.warn('rol', e); }
+        }
+        const LIM_KEY = { bath: 'bano', food: 'comida', quality: 'calidad' };
+        // Límite del día (en segundos) de un asesor para una categoría; null si no tiene
+        function limiteSeg(id, cat) {
+            const op = OPERADORES[id] || {};
+            const min = (op.limites && op.limites[LIM_KEY[cat]]) || LIMITES[LIM_KEY[cat]];
+            return min ? min * 60 : null;
+        }
+
+        function nombreDe(d) {
+            if (d.asesor_nombre) return d.asesor_nombre;
+            const op = OPERADORES[d.asesor_id];
+            return (op && (op.nombreCorto || op.nombre)) || d.asesor_id || 'Sin nombre';
+        }
+
+        async function cargarDia(fechaStr) {
+            const pedido = ++pedidos;
+            $('timeline').innerHTML = '<p class="empty"><span class="spinner"></span></p>';
+            $('subtitulo-pagina').textContent = 'Cargando…';
+
+            const q = query(collection(db, "registros_tiempos"),
+                where("fecha", ">=", new Date(fechaStr + "T00:00:00")),
+                where("fecha", "<=", new Date(fechaStr + "T23:59:59")),
+                orderBy("fecha", "asc"));
+            const snap = await getDocs(q); if (pedido !== pedidos) return;
+            const crudos = [];
+            snap.forEach(docu => { const r = docu.data(); if (r.asesor_id === '17620' || esAjuste(r) || /_ANULAD[OA]$/.test(r.tipo_evento || '')) return; crudos.push({ id: docu.id, ...r, duracion_segundos: Math.max(0, +r.duracion_segundos || 0) }); });
+
+            // Filtro anti-ecos (mismo criterio que Auditoría): salidas de 0-2 s pegadas al evento anterior, de la extensión 1.7 y anteriores
+            datosDia = crudos.filter((d, i) => {
+                if (!/-\d{13}-/.test(d.id) && (d.tipo_evento === 'LOGOUT_MANUAL' || d.tipo_evento === 'FIN_TRABAJO') && (!d.duracion_segundos || d.duracion_segundos < 3)) {
+                    const anterior = crudos[i - 1];
+                    if (anterior && anterior.asesor_id === d.asesor_id && Math.abs(d.fin - anterior.fin) < 15000) return false;
+                }
+                return true;
+            });
+
+            sesionesHoy = [];
+            if (fechaStr === getFechaISO(new Date())) {
+                try { const ss = await getDocs(collection(db, 'sesiones_activas')); ss.forEach(d => { if (d.id !== '17620') sesionesHoy.push({ id: d.id, ...d.data() }); }); } catch (e) {}
+            }
+
+            pintarTitulo(fechaStr);
+            pintarFiltroAgentes();
+            pintarTotales();
+            pintarTimeline();
+        }
+
+        function pintarTitulo(fechaStr) {
+            const hoyStr = getFechaISO(new Date());
+            const ayerStr = getFechaISO(new Date(Date.now() - 86400000));
+            const f = new Date(fechaStr + 'T00:00:00');
+            const texto = f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+            $('titulo-pagina').textContent = fechaStr === hoyStr ? 'Resumen de hoy' : (fechaStr === ayerStr ? 'Resumen de ayer' : 'Resumen diario');
+            $('subtitulo-pagina').textContent = texto.charAt(0).toUpperCase() + texto.slice(1) + (datosDia.length ? `, ${datosDia.length} eventos` : '');
+            $('btn-sig').disabled = fechaStr >= hoyStr;
+        }
+
+        function pintarFiltroAgentes() {
+            const sel = $('filtro-agente');
+            const previo = sel.value;
+            const vistos = new Map();
+            datosDia.forEach(d => { if (d.asesor_id) vistos.set(d.asesor_id, nombreDe(d)); });
+            sel.innerHTML = '<option value="">Todos los asesores</option>' +
+                [...vistos.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+            if ([...vistos.keys()].includes(previo)) sel.value = previo;
+        }
+
+        // Convierte los registros en momentos: cada pausa se vuelve "Salió a…" y "Regresó de…"
+        function construirMomentos() {
+            const m = [];
+            const salidas = []; // {id, cat, ms} para no repetir "Se puso en No listo" de la misma pausa
+            const yaSalio = (id, cat, ms) => salidas.some(x => x.id === id && x.cat === cat && Math.abs(x.ms - ms) < 90000);
+            const acumulado = {}; // asesor|cat -> segundos usados hasta ese regreso
+            const nombre = (d) => nombreDe(d);
+            // orden cronológico por fin (cuando se escribió el registro)
+            const regs = [...datosDia].sort((a, b) => (a.fin || a.fecha.toDate().getTime()) - (b.fin || b.fecha.toDate().getTime()));
+            const falsas = new Set(regs.filter(d => d.sin_salir).map(d => d.asesor_id + d.sin_salir));
+            regs.forEach(d => {
+                const fin = d.fin || d.fecha.toDate().getTime();
+                const cat = ESTADO_NORM[d.estado];
+                const base = { id: d.asesor_id, nombre: nombre(d) };
+                const marcarSalida = () => {
+                    if (!cat || !d.inicio) return;
+                    if (yaSalio(d.asesor_id, cat, d.inicio)) return;
+                    salidas.push({ id: d.asesor_id, cat, ms: d.inicio });
+                    m.push({ ...base, ms: d.inicio, tipo: 'sale', cat });
+                };
+                if (d.tipo_evento === 'LOGIN') { m.push({ ...base, ms: fin, tipo: 'login' }); return; }
+                if (d.sin_salir || falsas.has(d.asesor_id + fin) || /_ANULAD[OA]$/.test(d.tipo_evento || '')) return; // salidas que no cuentan: las quitó el panel o la extensión vio que eran falsas
+                if (d.tipo_evento === 'REGRESO') { m.push({ ...base, ms: fin, tipo: 'volvio', dur: d.duracion_segundos }); return; }
+                if (d.tipo_evento === 'PAUSA_NO_PERMITIDA') { m.push({ ...base, ms: fin, tipo: 'sinturno', cat: ESTADO_NORM[d.estado] }); return; }
+                if (d.pausa_sigue) { // lo sacaron (o se salió) de Touchpoint estando en pausa
+                    marcarSalida();
+                    m.push({ ...base, ms: fin, tipo: d.tipo_evento === 'EXPULSION_SISTEMA' ? 'expulsion' : 'salioTP', cat, dur: d.duracion_segundos, inicio: d.inicio,
+                        acum: (acumulado[d.asesor_id + '|' + cat] || 0) + (d.duracion_segundos || 0), lim: cat ? limiteSeg(d.asesor_id, cat) : null });
+                    return;
+                }
+                if (cat) { // pausa completa
+                    marcarSalida();
+                    const k = d.asesor_id + '|' + cat;
+                    acumulado[k] = (acumulado[k] || 0) + (d.duracion_segundos || 0);
+                    m.push({ ...base, ms: fin, tipo: 'regresa', cat, dur: d.duracion_segundos, inicio: d.inicio, acum: acumulado[k], lim: limiteSeg(d.asesor_id, cat),
+                        fuera: d.tras_desconexion ? (d.seg_fuera_touchpoint || 0) : null, motivo: d.tras_desconexion });
+                    return;
+                }
+                if (d.tipo_evento === 'LOGOUT_MANUAL') { m.push({ ...base, ms: fin, tipo: 'logout' }); return; }
+                if (d.tipo_evento === 'EXPULSION_SISTEMA') { m.push({ ...base, ms: fin, tipo: 'expulsion' }); return; }
+            });
+            // Hoy: quien sigue en pausa ahorita
+            sesionesHoy.forEach(sx => {
+                const cat = ESTADO_NORM[sx.estadoActivo];
+                if (!cat || !sx.tiempoInicioEstado || !sesionDeHoy(sx)) return;
+                const op = OPERADORES[sx.id] || {};
+                const base = { id: sx.id, nombre: op.nombre || op.nombreCorto || sx.id };
+                if (!yaSalio(sx.id, cat, sx.tiempoInicioEstado)) { salidas.push({ id: sx.id, cat, ms: sx.tiempoInicioEstado }); m.push({ ...base, ms: sx.tiempoInicioEstado, tipo: 'sale', cat }); }
+                m.push({ ...base, ms: Date.now(), tipo: 'sigue', cat, inicio: sx.tiempoInicioEstado, dur: lleva(sx.tiempoInicioEstado), fueraTP: !!sx.desconectadoEn });
+            });
+            return m.sort((a, b) => a.ms - b.ms);
+        }
+
+        // Cada momento en un renglón: hora, rayita de color, quién, qué pasó y el detalle
+        function renderMomento(x) {
+            const L = x.cat ? CAT_LABEL[x.cat].toLowerCase() : ''; let k = x.cat || 'v', que = '', det = '', nota = '';
+            switch (x.tipo) {
+                case 'login': k = 'x'; que = 'Se conectó'; break;
+                case 'sale': que = x.cat === 'bath' ? 'Salió al baño' : (x.cat === 'food' ? 'Salió a comer' : 'Se puso en calidad'); break;
+                case 'regresa': {
+                    que = `Regresó de ${L}`; det = `Estuvo <b>${durS(x.dur)}</b>`;
+                    if (x.lim) {
+                        const pasado = x.acum - x.lim; det += `, lleva ${durS(x.acum)} de ${Math.round(x.lim / 60)} min hoy`;
+                        if (pasado >= 60) det += `. <b class="c-danger">Se pasó ${durS(pasado)}</b>`;
+                    }
+                    if (x.fuera !== null) nota = `${x.motivo === 'expulsion' ? 'Touchpoint lo sacó por pasarse de su tiempo' : 'Se salió de Touchpoint durante la pausa'} y volvió a entrar ${durS(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${durS(x.dur)}.`;
+                    break;
+                }
+                case 'expulsion': k = 'mal'; que = 'Touchpoint lo sacó por pasarse de tiempo';
+                    if (x.cat) {
+                        const previo = x.acum - x.dur, lim = x.lim ? `, su límite es ${Math.round(x.lim / 60)} min` : '';
+                        det = previo > 0 ? `Llevaba ${durS(x.dur)} en esta pausa y ${durS(previo)} de antes: <b>${durS(x.acum)}</b> de ${L}${lim}` : `Llevaba <b>${durS(x.dur)}</b> de ${L}${lim}`;
+                        nota = `Su tiempo de ${L} sigue contando hasta que vuelva a entrar a Touchpoint.`;
+                    }
+                    break;
+                case 'salioTP': k = 'mal'; que = 'Cerró Touchpoint estando en pausa'; det = `Llevaba ${durS(x.dur)} en esta pausa, ${durS(x.acum)} de ${L} en el día`; nota = 'Su tiempo sigue contando hasta que vuelva a entrar.'; break;
+                case 'logout': que = 'Cerró sesión en Touchpoint'; break;
+                case 'volvio': k = 'x'; que = 'Volvió a entrar a Touchpoint'; det = `Estuvo <b>${durS(x.dur)}</b> fuera`; break;
+                case 'sinturno': k = 'aviso'; que = `Se puso en ${x.cat ? L : 'pausa'} sin que le tocara turno`; break;
+                case 'sigue': que = `Sigue en ${L}`; det = `Lleva <b>${durS(x.dur)}</b>${x.fueraTP ? ', está fuera de Touchpoint' : ''}`; break;
+            }
+            return `<div class="ev"><time>${x.tipo === 'sigue' ? 'ahora' : formatearHora(x.ms)}</time><i class="rg-k rg-k-${k}"></i><b>${esc(corto(x))}</b><span>${que}</span><p>${det}${nota ? `<small class="c-danger">${nota}</small>` : ''}</p></div>`;
+        }
+        const corto = (x) => OPERADORES[x.id]?.nombreCorto || x.nombre;
+
+        let momentos = [];
+        function pintarTimeline() {
+            const timeline = $('timeline');
+            const filtro = $('filtro-agente').value;
+            const filas = momentos.filter(x => !filtro || x.id === filtro);
+            if (!filas.length) {
+                timeline.innerHTML = `<p class="empty">${momentos.length ? 'Ese asesor no tuvo eventos ese día.' : 'No hubo actividad registrada ese día.'}</p>`;
+                return;
+            }
+            timeline.innerHTML = filas.map(renderMomento).join('');
+        }
+
+        // El día de todos en rayitas y lo que usó cada quien
+        const Partitura = crearPartitura($('tabla-totales'), { titulos: ['Baño', 'Comida', 'Calidad', 'Total'].map(t => `<div class="pa-c">${t}</div>`).join(''), alTocar: (id) => { const s = $('filtro-agente'); s.value = s.value === id ? '' : id; pintarTimeline(); marcar(); } });
+        const marcar = () => Partitura.filas.querySelectorAll('.pa-fila').forEach(e => e.classList.toggle('pa-sel', e.dataset.id === $('filtro-agente').value));
+        function pintarTotales() {
+            momentos = construirMomentos();
+            const porAsesor = {}, orden = [], fechaStr = $('fecha').value, fecha = new Date(fechaStr + 'T12:00:00'), hoy = fechaStr === getFechaISO(new Date()), ahora = Date.now();
+            const fila = (id, nombre) => {
+                if (!porAsesor[id]) { porAsesor[id] = { nombre: (OPERADORES[id] && OPERADORES[id].nombreCorto) || nombre, bath: 0, food: 0, quality: 0, expulsiones: 0, sinTurno: 0, sueltas: [] }; orden.push(id); }
+                return porAsesor[id];
+            };
+            let tExp = 0, tSin = 0, tNoListo = 0;
+            momentos.forEach(x => {
+                const a = fila(x.id, x.nombre);
+                let suma = (x.tipo === 'regresa' || x.tipo === 'sigue');
+                // Pausa que terminó con salida de Touchpoint y nunca regresó (ej. fin de turno): también cuenta
+                if ((x.tipo === 'expulsion' || x.tipo === 'salioTP') && x.cat && !momentos.some(y => (y.tipo === 'regresa' || y.tipo === 'sigue') && y.id === x.id && y.cat === x.cat && Math.abs((y.inicio || y.ms - (y.dur || 0) * 1000) - (x.inicio || 0)) < 90000)) { suma = true; a.sueltas.push({ a: x.inicio || x.ms - (x.dur || 0) * 1000, b: x.ms, k: x.cat }); }
+                if (x.tipo === 'sigue') a.sueltas.push({ a: x.inicio, b: ahora, k: x.cat, viva: true });
+                if (suma && x.cat) { a[x.cat] += x.dur || 0; tNoListo += x.dur || 0; }
+                if (x.tipo === 'expulsion') { a.expulsiones++; tExp++; }
+                if (x.tipo === 'sinturno') { a.sinTurno++; tSin++; }
+            });
+            $('td-conectados').textContent = orden.length; $('td-sinturno').textContent = tSin; $('td-expulsiones').textContent = tExp;
+            $('td-expulsiones').classList.toggle('c-danger', tExp > 0); $('td-nolisto').innerHTML = segHtml(tNoListo);
+
+            const total = (a) => a.bath + a.food + a.quality;
+            orden.sort((x, y) => total(porAsesor[y]) - total(porAsesor[x]));
+            const celda = (id, cat, seg) => {
+                const lim = limiteSeg(id, cat), pasado = lim && seg - lim >= 60 ? seg - lim : 0;
+                return `<div class="pa-c ${pasado ? 'pa-mal' : ''}">${seg ? crono(seg) : '<span class="pa-nada">0</span>'}${pasado ? `<small>+${crono(pasado)}</small>` : ''}</div>`;
+            };
+            const filas = orden.map(id => {
+                const a = porAsesor[id], d = diaPasado({ nombre: a.nombre, regs: datosDia.filter(r => r.asesor_id === id), ag: OPERADORES[id], fecha }), ses = hoy && sesionesHoy.find(x => x.id === id && sesionDeHoy(x));
+                d.tramos = [...d.tramos, ...a.sueltas].sort((x, y) => x.a - y.a); if (d.desde === null && a.sueltas.length) d.desde = a.sueltas[0].a;
+                if (ses && !datosDia.some(r => r.asesor_id === id && r.tipo_evento === 'LOGOUT_MANUAL' && r.fin === d.hasta)) d.hasta = ahora; // hoy: sigue conectado
+                const marcas = [a.expulsiones ? (a.expulsiones > 1 ? `${a.expulsiones} expulsiones` : '1 expulsión') : '', a.sinTurno ? `${a.sinTurno} sin turno` : ''].filter(Boolean).join(', ');
+                return { id: 'tt-' + id, dia: d, html: `<div class="pa-f pa-fila resumen-fila" data-id="${esc(id)}"><div class="pa-izq"><button type="button" class="pa-nom">${esc(a.nombre)}</button><small class="${marcas ? 'c-danger' : ''}">${marcas || (d.desde ? `${formatearHora(d.desde).replace(/^0/, '')} a ${formatearHora(d.hasta).replace(/^0/, '')}` : '')}</small></div><div class="pa-r" data-suyo></div>${celda(id, 'bath', a.bath)}${celda(id, 'food', a.food)}${celda(id, 'quality', a.quality)}<div class="pa-c"><b>${crono(total(a))}</b></div></div>` };
+            });
+            const hs = filas.flatMap(f => [f.dia.turno?.[0], f.dia.turno?.[1], f.dia.desde && f.dia.desde + 600000, f.dia.hasta && f.dia.hasta - 600000, ...f.dia.tramos.flatMap(T => [T.a, T.b])].filter(Boolean)), m = 1800000;
+            const A = hs.length ? Math.floor(Math.min(...hs) / m) * m : new Date(fecha).setHours(7, 0, 0, 0), B = hs.length ? Math.max(A + 8 * 3600000, Math.ceil(Math.max(...hs) / m) * m) : new Date(fecha).setHours(22, 0, 0, 0);
+            Partitura.pintar({ a: A, b: B, ahora: hoy && ahora >= A && ahora <= B ? ahora : null, filas, vacio: 'No hubo actividad registrada ese día.' }); marcar();
+            // Quien tenía turno ese día y no dejó ni un registro (solo si el ROL trae la fecha)
+            const faltan = fechasRol().includes(fechaStr) && orden.length ? Object.values(OPERADORES).filter(o => { const t = turnoDe(o, fecha); return t && !t.libre && !porAsesor[o.id] && !(hoy && ahora < new Date(fecha).setHours(0, t.ini + 15, 0, 0)); }).map(o => o.nombreCorto || o.nombre) : [];
+            $('sin-datos').textContent = faltan.length ? `Con turno y sin ningún registro: ${faltan.join(', ')}` : '';
+        }
+
+        function irA(fechaStr) {
+            $('fecha').value = fechaStr;
+            cargarDia(fechaStr);
+        }
+        $('fecha').addEventListener('change', () => irA($('fecha').value));
+        $('btn-ant').addEventListener('click', () => { const d = new Date($('fecha').value + 'T12:00:00'); d.setDate(d.getDate() - 1); irA(getFechaISO(d)); });
+        $('btn-sig').addEventListener('click', () => { const d = new Date($('fecha').value + 'T12:00:00'); d.setDate(d.getDate() + 1); if (getFechaISO(d) <= getFechaISO(new Date())) irA(getFechaISO(d)); });
+        $('btn-hoy').addEventListener('click', () => irA(getFechaISO(new Date())));
+        $('filtro-agente').addEventListener('change', () => { pintarTimeline(); marcar(); });
+
+        // Si la pestaña se quedó abierta de un día para otro, "ayer" y "hoy" se recorren solos
+        let diaCarga = getFechaISO(new Date());
+        function revisarCambioDeDia() {
+            const hoy = getFechaISO(new Date());
+            if (hoy === diaCarga) return;
+            const ayerViejo = getFechaISO(new Date(new Date(diaCarga + 'T12:00:00').getTime() - 86400000));
+            const sel = $('fecha').value;
+            diaCarga = hoy;
+            $('fecha').max = hoy;
+            if (sel === ayerViejo) irA(getFechaISO(new Date(Date.now() - 86400000)));
+            else if (sel < hoy) pintarTitulo(sel);
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarCambioDeDia(); });
+        window.addEventListener('focus', revisarCambioDeDia);
+        setInterval(revisarCambioDeDia, 60000);
+
+        async function __arrancar() {
+            await cargarOperadores();
+            // Abre directo en el resumen de AYER, que es para lo que se pidió esta página
+            const ayer = getFechaISO(new Date(Date.now() - 86400000));
+            $('fecha').max = getFechaISO(new Date());
+            irA(ayer);
+        }
+    </script>
+<script type="module" async src="../assets/rb/omt.js?v=20261231u"></script><!-- animaciones de React Bits -->
+</body>
+</html>

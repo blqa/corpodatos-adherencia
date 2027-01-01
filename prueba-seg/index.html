@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es" class="ag" translate="no">
+<head><meta name="robots" content="noindex"><script>(()=>{const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
+const [h,m,s]=g('t','14:20:10').split(':').map(Number),R=Date,T=+new R(2027,0,2,h,m,s||0),dif=T-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+dif)}static now(){return R.now()+dif}}window.Date=F;
+const pad=n=>String(n).padStart(2,'0');
+(()=>{const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// Gente inventada con milésimas, para ver que todo cuadre al segundo
+
+const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const hor = (a, b) => Object.fromEntries(dias.map(d => [d, { activo: true, entrada: a, salida: b }]));
+const a = (h, m, s = 0, ms = 0) => +new Date(2027, 0, 2, h, m, s, ms);
+/** ahora: ms. Devuelve la base. entera: las horas van en segundos completos, como las manda la extensión nueva */
+function gente(ahora, entera = false) {
+    const q = (t) => entera ? Math.floor(t / 1000) * 1000 : t;
+    const X = { operadores: {}, sesiones_activas: {}, registros_tiempos: {}, extension_estado: {}, hoja: {}, casos: {}, puestos: {}, config: { global: { limites: { bano: 15, comida: 45 }, toleranciaEntrada: 5, turnos: { bano: 2, comida: 1, calidad: 0, margenComida: 5, activo: true } }, comidas: {} } };
+    const P = (id, n, x) => {
+        X.operadores[id] = { nombre: n.toUpperCase(), nombreCorto: n, horarios: hor(...(x.h || ['07:00', '15:00'])), limites: x.lim || {}, preferencias: { tour: 99 } };
+        if (!x.entro) return; let k = 0; const R = (y) => { X.registros_tiempos[`${id}-${y.fin}-aaaaa-${k++}`] = { asesor_id: id, asesor_nombre: n, inicio: y.fin, duracion_segundos: 0, fecha: y.fin, ...y }; };
+        R({ tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', fin: q(x.entro) }); const t = { bath: 0, food: 0, quality: 0 };
+        (x.p || []).forEach(([c, i, f]) => { i = q(i); f = q(f); const d = Math.floor((f - i) / 1000); t[c] += d; R({ tipo_evento: 'FIN_BREAK', estado: c, inicio: i, fin: f, duracion_segundos: d }); });
+        (x.fuera || []).forEach(([i, f]) => { i = q(i); f = q(f); R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: i - 600000, fin: i, duracion_segundos: 600, origen: 'boton' }); R({ tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', inicio: f, fin: f, duracion_segundos: Math.floor((f - i) / 1000) }); });
+        if (x.salio) R({ tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: q(x.salio) - 600000, fin: q(x.salio), duracion_segundos: 600, origen: 'boton' });
+        X.sesiones_activas[id] = { fecha: iso(ahora), primeraConexion: q(x.entro), tiemposAcumulados: t, estadoActivo: x.en?.[0] || null, tiempoInicioEstado: x.en ? q(x.en[1]) : x.salio ? null : q(x.entro), ...(x.salio ? { ultimaDesconexion: q(x.salio) } : {}), ultimo: `${id}-${q(x.entro)}-aaaaa` };
+        X.extension_estado[id] = { ultimoPulso: x.salio ? q(x.salio) : ahora - 20000, touchpoint: !x.salio, botonSalida: true, version: '2.8', enLlamada: false, estadoTP: x.salio ? 'Cerró sesión' : 'Disponible' };
+    };
+    // Ana: llegó 3:17 tarde, se pasó 1:42 de baño y 1:05 de comida y estuvo 4:33 fuera: debe 10:37 y queda a mano a las 15:10:37
+    P('90001', 'Ana Debe', { entro: a(7, 3, 17, 412), p: [['bath', a(9, 0, 0, 900), a(9, 16, 42, 950)], ['food', a(11, 0, 10, 100), a(11, 46, 15, 800)]], fuera: [[a(12, 10, 5, 300), a(12, 14, 38, 700)]] });
+    // Beto: llegó 45 s tarde (se perdona) y no debe nada
+    P('90002', 'Beto Perdón', { entro: a(7, 0, 45, 700), p: [['bath', a(9, 30), a(9, 34, 5)]] });
+    // Caro: en el baño desde 14:05:06, ya llevaba 3:20; le tocan 11:40 más: vuelve 14:16:46
+    P('90003', 'Caro Baño', { entro: a(6, 30, 5, 250), p: [['bath', a(8, 0, 0), a(8, 3, 20, 400)]], en: ['bath', a(14, 5, 6, 800)] });
+    // Dani: se pasó de comida: empezó 13:20:00, límite 45, a las 14:20:10 lleva 1:00:10
+    P('90004', 'Dani Comida', { entro: a(7, 0, 0), en: ['food', a(13, 20, 0, 0)] });
+    // Eli: ya se fue a las 13:30:25
+    P('90005', 'Eli Salió', { entro: a(7, 0, 10), p: [['food', a(10, 0), a(10, 30, 30)]], salio: a(13, 30, 25, 600) });
+    // Fer: no ha entrado (entraba a las 14:00)
+    P('90006', 'Fer Falta', { h: ['14:00', '22:00'] });
+    return X;
+}
+;window.__D=gente(T,true);})();
+const S=location.pathname.includes('/super/');window.__U=S?{email:'17620@omt.godsplan.site'}:null;const id=g('id','90003');if(!S)localStorage.setItem('asesorDashboard',JSON.stringify({id,nombre:'x'}));
+window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="google" content="notranslate">
+    <title>Mi adherencia</title>
+
+    <link rel="preload" href="assets/letras/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/theme.js?v=20261231u"></script>
+    <script src="assets/tema-fx.js?v=20261231g" defer></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="assets/ui.css?v=20261231t">
+    <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
+    <link rel="stylesheet" href="assets/fx.css?v=20261231a">
+    <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
+    <link rel="stylesheet" href="assets/asesor.css?v=20270101seg">
+    <script>
+        // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
+        try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
+    </script>
+    <script src="assets/ext-estado.js?v=20261231t"></script>
+    <script src="assets/vendor/fx-libs.js?v=20261231t" defer></script>
+    <script src="assets/fx.js?v=20261231t" defer></script>
+    <script src="assets/tour.js?v=20261231a" defer></script>
+    
+    <style>.en-panel { font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .en-panel.hidden { display: none; }</style>
+</head>
+<body class="min-h-screen">
+
+    <!-- ==================== ENTRADA ==================== -->
+    <div id="login-view" class="en">
+        <p class="en-marca"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Mi adherencia</p>
+        <form id="panel-login" class="en-form" onsubmit="iniciarDashboard(event)">
+            <label for="input-id" class="en-preg">¿Cuál es tu ID?</label>
+            <input type="text" id="input-id" class="en-id" required autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="numeric" maxlength="12" placeholder="00000">
+            <div id="super-pass-box" class="hidden en-pass">
+                <label for="input-pass" id="pass-txt">Contraseña de supervisor</label>
+                <input type="password" id="input-pass" autocomplete="current-password">
+            </div>
+            <div class="en-fila"><button type="submit" id="btn-login" class="en-ir">Entrar</button><button type="button" id="con-letras" class="en-letras">¿Tu ID lleva letras?</button><button type="button" id="btn-panel" class="en-panel hidden">Ir a mi panel</button></div>
+            <p id="login-error" class="hidden en-error" role="alert"></p>
+        </form>
+        <div class="en-regla" id="en-regla" aria-hidden="true"></div>
+    </div>
+
+    <!-- ==================== TU PÁGINA ====================
+         La dibujan assets/pc-asesor.js (computadora) y assets/cel-asesor.js (teléfono) -->
+    <div id="dashboard-view" class="hidden min-h-screen"></div>
+
+    <div id="aviso" class="toast hidden" role="status"><i class="ph-fill ph-bell-ringing"></i><span></span></div>
+
+    <!-- Ajustes -->
+    <div id="pers-overlay" class="backdrop hidden opacity-0" onclick="cerrarPersonalizar()">
+        <div id="pers-panel" class="drawer translate-x-full" onclick="event.stopPropagation()" role="dialog" aria-label="Ajustes">
+            <div class="card-header !py-4">
+                <h2 class="aj-t">Ajustes</h2>
+                <button onclick="cerrarPersonalizar()" class="btn btn-ghost btn-icon btn-sm" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-5">
+                <div class="pref-row">
+                    <p class="label">Tema</p>
+                    <div class="segmented w-full" data-pref="tema"><button data-v="auto">Automático</button><button data-v="claro">Claro</button><button data-v="oscuro">Oscuro</button></div>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Tu color</p>
+                    <div class="flex gap-3" id="swatches"></div>
+                    <p class="hint">Para tu renglón, los botones y lo que eliges.</p>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Color de lo que estás haciendo</p>
+                    <div class="segmented w-full" data-pref="intensidad"><button data-v="sutil">Suave</button><button data-v="marcada">Fuerte</button></div>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Qué reloj va primero</p>
+                    <div class="segmented w-full" data-pref="primero"><button data-v="bath">Baño</button><button data-v="food">Comida</button></div>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Espaciado</p>
+                    <div class="segmented w-full" data-pref="densidad"><button data-v="comoda">Cómodo</button><button data-v="compacta">Compacto</button></div>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Tamaño de letra</p>
+                    <div class="segmented w-full" data-pref="texto"><button data-v="normal">Normal</button><button data-v="grande">Grande</button></div>
+                </div>
+                <div class="pref-row">
+                    <p class="label">Mostrar</p>
+                    <div class="aj-ver">
+                        <label><input type="checkbox" class="checkbox" data-mostrar="turnos">Si hay lugar para salir</label>
+                        <label><input type="checkbox" class="checkbox" data-mostrar="quality">Tu tiempo en calidad</label>
+                        <label><input type="checkbox" class="checkbox" data-mostrar="historial">Tu día</label>
+                        <label><input type="checkbox" class="checkbox" data-mostrar="semana">Tu semana</label>
+                        <label><input type="checkbox" class="checkbox" data-mostrar="equipo">Horarios del equipo</label>
+                    </div>
+                </div>
+                <div class="pref-row flex items-center justify-between gap-3">
+                    <div><p class="label">Tu foto del chat</p><p class="hint !mt-0">La que ve el equipo junto a tus mensajes.</p></div>
+                    <button onclick="cerrarPersonalizar(); setTimeout(() => window.OMTChat?.abrir('ajustes'), 260)" class="btn btn-secondary btn-sm shrink-0">Cambiar</button>
+                </div>
+                <div class="pref-row flex items-center justify-between gap-3">
+                    <p class="hint !mt-0" id="pers-guardado">Se guarda en tu perfil: la ves igual en cualquier computadora.</p>
+                    <button onclick="restablecerPrefs()" class="btn btn-secondary btn-sm shrink-0">Restablecer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "/prueba-seg/fb.js";
+        import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "/prueba-seg/fb.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "/prueba-seg/fb.js";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=20270101seg";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101seg";
+        import { jornadaDe } from "./assets/jornada.js?v=20270101seg";
+        import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101seg";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101seg";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=20270101seg";
+        import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tm";
+        import { clavePara, esAjuste } from "./assets/ajustes.js?v=20270101seg";
+        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=20270101seg";
+        import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
+            authDomain: "tratocom-d38e7.firebaseapp.com",
+            projectId: "tratocom-d38e7",
+            storageBucket: "tratocom-d38e7.firebasestorage.app",
+            messagingSenderId: "205037546432",
+            appId: "1:205037546432:web:b5bce8294aba3fa8cfb625"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // ===== Quien entra con contraseña (assets/cuentas.js): el supervisor a su panel; quien es de solo tiempos, a esa vista =====
+        // Un team leader pone el mismo ID para su página o para su panel: con "Ir a mi panel" se le pide el PIN de su chat
+        const passBox = document.getElementById('super-pass-box'), btnPanel = document.getElementById('btn-panel');
+        let panelDe = '', pinNuevo = null, cuentaPuestaYa = null;
+        const cuentaPuesta = () => { const c = cuentaDeUsuario(document.getElementById('input-id').value); return c?.pin && panelDe !== c.id ? null : c; };
+        function verCuenta() {
+            if (pinNuevo) return; const c = cuentaPuestaYa = cuentaPuesta(), pin = document.getElementById('input-pass');
+            passBox.classList.toggle('hidden', !c);
+            passBox.classList.toggle('flex', !!c);
+            btnPanel.classList.toggle('hidden', !!c || !cuentaDeUsuario(document.getElementById('input-id').value)?.pin);
+            document.getElementById('pass-txt').textContent = c?.pin ? 'El PIN de tu chat' : c?.puesto ? `Contraseña de ${c.puesto.toLowerCase()}` : 'Contraseña';
+            pin.inputMode = c?.pin ? 'numeric' : 'text';
+            document.getElementById('btn-login').innerHTML = c ? 'Entrar al panel' : 'Entrar';
+        }
+        document.getElementById('input-id').addEventListener('input', () => { verCuenta(); document.getElementById('login-error').classList.add('hidden'); });
+        btnPanel.addEventListener('click', () => { panelDe = document.getElementById('input-id').value.trim().toUpperCase(); verCuenta(); document.getElementById('input-pass').focus(); });
+        oirPuestos(() => { const antes = !!cuentaPuestaYa; verCuenta(); if (panelDe && !antes && cuentaPuestaYa) document.getElementById('input-pass').focus(); if (abierta) pintar(); }); // si lo nombran o lo quitan mientras tiene su página abierta, se ve en ese momento
+        // En teléfono el ID abre el teclado de números; si el tuyo lleva letras, se cambia aquí
+        document.getElementById('con-letras').addEventListener('click', (e) => { const i = document.getElementById('input-id'); i.inputMode = 'text'; e.target.remove(); i.blur(); i.focus(); });
+        // Si ya tiene sesión, directo a su página
+        onAuthStateChanged(auth, async (u) => {
+            const c = await saberCuenta(u); marcarSoloTiempos(!!c?.soloTiempos);
+            if (c && pusoPin(c) && (c.soloTiempos || !localStorage.getItem('asesorDashboard'))) location.replace(c.pagina);
+        });
+
+        async function entrarSupervisor(cuenta) {
+            const btn = document.getElementById('btn-login');
+            const errorMsg = document.getElementById('login-error');
+            const pass = document.getElementById('input-pass').value;
+            if (!pass) { document.getElementById('input-pass').focus(); return; }
+            btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
+            try {
+                await signInWithEmailAndPassword(auth, cuenta.correo, claveDe(cuenta, pass));
+                if (cuenta.pin && pass.length < 6) { pinNuevo = { cuenta }; pedirPinNuevo(); return; } // para el panel, un PIN de 4 números es muy corto
+                marcarPin(cuenta); marcarSoloTiempos(!!cuenta.soloTiempos); try { sessionStorage.removeItem('panelQuien'); } catch (e) {}
+                location.replace(cuenta.pagina);
+            } catch (e) {
+                const mal = cuenta.pin ? 'PIN incorrecto. Si te lo reiniciaron, tu supervisor tiene que confirmarte otra vez.' : 'Contraseña incorrecta.';
+                const msgs = {
+                    'auth/invalid-credential': mal,
+                    'auth/wrong-password': mal,
+                    'auth/user-not-found': 'Ese usuario todavía no existe en Firebase.',
+                    'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
+                    'auth/operation-not-allowed': 'Activa "Correo electrónico/contraseña" en Firebase Authentication.',
+                    'auth/network-request-failed': 'Sin conexión a internet.'
+                };
+                errorMsg.innerHTML = '<i class="ph-bold ph-warning-circle"></i> ' + (msgs[e.code] || 'No se pudo entrar (' + (e.code || 'error') + ').');
+                errorMsg.classList.remove('hidden');
+                btn.innerHTML = 'Entrar al panel'; btn.disabled = false;
+            }
+        }
+
+        /** El PIN del panel lleva de 6 a 8 números. Si el de su chat es más corto, lo cambia aquí; le sirve también para el chat */
+        function pedirPinNuevo(aviso = '') {
+            const i = document.getElementById('input-pass'), e = document.getElementById('login-error'), b = document.getElementById('btn-login');
+            i.value = ''; i.inputMode = 'numeric'; i.maxLength = 8; i.autocomplete = 'new-password'; document.getElementById('input-id').readOnly = true;
+            document.getElementById('pass-txt').textContent = pinNuevo.uno ? 'Escríbelo otra vez' : 'Inventa un PIN de 6 a 8 números';
+            e.textContent = aviso || (pinNuevo.uno ? '' : 'Para el panel tu PIN tiene que ser más largo. El nuevo te sirve también para el chat.'); e.classList.toggle('hidden', !e.textContent);
+            b.textContent = pinNuevo.uno ? 'Guardar y entrar' : 'Seguir'; b.disabled = false; i.focus();
+        }
+        async function guardarPinNuevo() {
+            const v = document.getElementById('input-pass').value;
+            if (!/^\d{6,8}$/.test(v)) return pedirPinNuevo('El PIN es de 6 a 8 números.');
+            if (!pinNuevo.uno) { pinNuevo.uno = v; return pedirPinNuevo(); }
+            if (v !== pinNuevo.uno) { pinNuevo.uno = ''; return pedirPinNuevo('Los dos PIN no son iguales. Empieza otra vez.'); }
+            const b = document.getElementById('btn-login'); b.innerHTML = '<span class="spinner"></span>'; b.disabled = true;
+            try { await updatePassword(auth.currentUser, claveDe(pinNuevo.cuenta, v)); marcarPin(pinNuevo.cuenta); try { sessionStorage.removeItem('panelQuien'); } catch (e) {} location.replace(pinNuevo.cuenta.pagina); }
+            catch (e) { console.error(e); pinNuevo.uno = ''; pedirPinNuevo('No se pudo cambiar el PIN. Revisa tu internet y vuelve a intentar.'); }
+        }
+
+        // =====================================================================
+        // DATOS DEL ASESOR
+        // =====================================================================
+        let asesorDatos = JSON.parse(localStorage.getItem('asesorDashboard')) || null;
+        let configGlobal = { limites: { bano: 15, comida: 30 } };
+        const sinSesion = () => ({ tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, estadoActivo: null, tiempoInicioEstado: null });
+        let sesionFirebase = sinSesion();
+
+        const getFechaISO = (dateObj = new Date()) => {
+            const tzOffset = dateObj.getTimezoneOffset() * 60000;
+            return new Date(dateObj.getTime() - tzOffset).toISOString().split('T')[0];
+        };
+        const diaInicial = getFechaISO();
+        setInterval(() => { if (getFechaISO() !== diaInicial) location.reload(); }, 60000);
+
+        const metaEstado = { bath: { icon: 'ph-toilet', chip: 'chip-bath', label: 'Baño' }, food: { icon: 'ph-fork-knife', chip: 'chip-food', label: 'Comida' }, quality: { icon: 'ph-headset', chip: 'chip-quality', label: 'Calidad' } };
+        const nombreVisible = (d) => d?.nombreCorto || d?.nombre || 'Asesor';
+
+        window.iniciarDashboard = async function (e) {
+            e.preventDefault();
+            const inputId = document.getElementById('input-id').value.trim().toUpperCase(), btn = document.getElementById('btn-login'), errorMsg = document.getElementById('login-error');
+            if (!inputId) return;
+            if (pinNuevo) return guardarPinNuevo();
+            if (cuentaPuesta()) return entrarSupervisor(cuentaPuesta());
+            btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
+            const falla = (t) => { errorMsg.textContent = t; errorMsg.classList.remove('hidden'); btn.textContent = 'Entrar'; btn.disabled = false; };
+            try {
+                onSnapshot(doc(db, "operadores", inputId), (docSnap) => {
+                    if (docSnap.exists()) {
+                        asesorDatos = { id: inputId, ...docSnap.data() };
+                        localStorage.setItem('asesorDashboard', JSON.stringify(asesorDatos));
+                        abrirPagina();
+                    } else { localStorage.removeItem('asesorDashboard'); falla('No encontramos ese ID. Revísalo con tu supervisor.'); }
+                }, () => falla('Sin conexión. Revisa tu internet y vuelve a intentar.'));
+            } catch (error) { falla('Sin conexión. Revisa tu internet y vuelve a intentar.'); }
+        };
+        // El team leader también es asesor: desde su página pasa a su panel. Si no ha puesto su PIN en esta computadora, se lo pide.
+        window.irAlPanel = function () {
+            const c = cuentaDe(auth.currentUser?.email); if (c?.panel && c.id === asesorDatos?.id && pusoPin(c)) { location.href = c.pagina; return; }
+            try { sessionStorage.setItem('pideUsuario', usuarioDe(asesorDatos.id)); } catch (e) {} localStorage.removeItem('asesorDashboard'); location.reload();
+        };
+        window.cerrarSesion = function () { localStorage.removeItem('asesorDashboard'); location.reload(); };
+
+        let abierta = false;
+        /** Quita la entrada y enseña tu página. Viniendo de poner el ID, la regla de abajo sube a su lugar. */
+        function abrirPagina() {
+            if (abierta) { aplicarPrefsRemotas(asesorDatos.preferencias); pintar(); return; }
+            abierta = true;
+            const ver = () => {
+                document.getElementById('login-view').style.display = 'none'; Entrada?.soltar();
+                const v = document.getElementById('dashboard-view'); v.classList.remove('hidden'); v.style.display = 'block';
+                if (asesorDatos.preferencias) aplicarPrefsRemotas(asesorDatos.preferencias);
+                tic(); Pc.iniciar(); Cel.iniciar();
+            };
+            const root = document.documentElement;
+            if (Entrada && window.FX?.vivo() && document.startViewTransition && !document.hidden) { root.classList.add('pc-entra'); const vt = document.startViewTransition(ver), fin = () => root.classList.remove('pc-entra'); vt.ready.catch(() => {}); vt.finished.then(fin, fin); } else ver();
+            abiertaEn = Date.now(); escuchar(); setInterval(tic, 1000);
+        }
+
+        // Tu sesión y el rol: mientras no llegan los dos no se enseña un estado que no es
+        const llego = { sesion: false, rol: false };
+        function escuchar() {
+            onSnapshot(doc(db, "config", "global"), (d) => {
+                if (!d.exists()) return;
+                if (d.data().limites) configGlobal.limites = d.data().limites;
+                configGlobal.turnos = d.data().turnos; configGlobal.toleranciaEntrada = d.data().toleranciaEntrada ?? 5; pintar();
+            });
+            onSnapshot(doc(db, "sesiones_activas", asesorDatos.id), (docSnap) => {
+                llego.sesion = true; const data = docSnap.exists() ? docSnap.data() : null;
+                sesionFirebase = data && sesionDeHoy(data) ? data : sinSesion();
+                if (!sesionFirebase.tiemposAcumulados) sesionFirebase.tiemposAcumulados = { bath: 0, food: 0, quality: 0 };
+                pintar();
+            });
+            escucharDia(diaInicial, (L) => { regsHoy = L; });
+            onSnapshot(doc(db, "extension_estado", asesorDatos.id), (d) => { ExtEstado.registrar(asesorDatos.id, d.exists() ? d.data() : null); window.OMTChat?.estadoTP?.(d.exists() ? d.data() : null); pintar(); },
+                (err) => console.error('extension_estado (¿falta en las reglas?)', err));
+            onSnapshot(doc(db, 'hoja', 'rol'), (d) => {
+                let filas = []; try { filas = JSON.parse(d.data()?.filas || '[]'); } catch (e) {}
+                llego.rol = true; usarRol(filas); pintar();
+            }, (e) => { llego.rol = true; console.warn('rol', e); });
+            onSnapshot(doc(db, 'config', 'comidas'), (d) => { comidas = d.data() || {}; pintar(); }, (e) => console.warn('comidas', e));
+            pedirLoVisible(); escucharAjustes();
+        }
+        /** Lo que solo se lee si lo tienes a la vista */
+        function pedirLoVisible() { escucharLugares(); cargarSemana(); if (prefs.mostrar.equipo) cargarEquipo(); }
+
+        // ---------- Lo que te ajustaron desde el panel: solo lo tuyo, de este mes y el pasado ----------
+        let ajustes = [], AvisoAjustes = null;
+        function escucharAjustes() {
+            AvisoAjustes = crearAvisoAjustes({ id: asesorDatos.id, alLlegar: (a) => Avisos.lanzar(a.titulo + '.') });
+            const antes = new Date(); antes.setDate(0); // el último día del mes pasado
+            onSnapshot(query(collection(db, 'registros_tiempos'), where('aviso_para', 'in', [clavePara(asesorDatos.id), clavePara(asesorDatos.id, +antes)])), (s) => {
+                ajustes = []; s.forEach(x => { const r = x.data(); if (esAjuste(r) && r.fin) ajustes.push({ id: x.id, ...r }); }); ajustes.sort((a, b) => b.fin - a.fin); AvisoAjustes.poner(ajustes); pintar();
+            }, (e) => console.warn('ajustes', e));
+        }
+
+        // ---------- Registros: hoy siempre; otro día, solo mientras lo ves. Nunca todo el historial: ahorra lecturas de Firebase ----------
+        let regsHoy = null, regsOtro = null, diaVisto = diaInicial, dejarOtro = null;
+        function escucharDia(dia, alLlegar) {
+            const q = query(collection(db, "registros_tiempos"), where("fecha", ">=", new Date(dia + 'T00:00:00')), where("fecha", "<=", new Date(dia + 'T23:59:59')));
+            return onSnapshot(q, (snapshot) => {
+                const L = []; snapshot.forEach(x => { const r = x.data(); if (r.asesor_id === asesorDatos.id && r.fecha && !esAjuste(r)) { const f = r.fecha.toDate(); if (getFechaISO(f) === dia) L.push({ id: x.id, ...r, fechaObj: f }); } });
+                alLlegar(L.sort((a, b) => b.fechaObj - a.fechaObj)); pintar();
+            });
+        }
+        function irAFecha(k) {
+            if (!k || k === diaVisto || k > diaInicial) return; diaVisto = k; dejarOtro?.(); dejarOtro = null; regsOtro = null;
+            if (k !== diaInicial) dejarOtro = escucharDia(k, (L) => { if (k === diaVisto) regsOtro = L; });
+        }
+
+        // =====================================================================
+        // CUENTAS
+        // =====================================================================
+        const conectadoAhora = () => { const e = ExtEstado.ver(asesorDatos.id); return !!(e && e.touchpoint && Date.now() - e.ultimoPulso < ExtEstado.LIMITE); };
+        const miCuenta = () => cuentas(asesorDatos, sesionFirebase, configGlobal);
+        const tardanza = (ms, fecha) => { const h = horarioDe(asesorDatos, fecha); return ms && h?.entrada ? { seg: Math.max(0, (enPunto(ms) - h.entrada) / 1000), min: Math.max(0, Math.round((ms - h.entrada) / 60000)), tol: configGlobal.toleranciaEntrada ?? 5 } : null; };
+
+        function datosDe(dia) {
+            const hoy = dia === diaInicial, ahora = Date.now(), regs = (hoy ? regsHoy : regsOtro) || [], fecha = new Date(dia + 'T12:00:00');
+            const h = horarioDe(asesorDatos, fecha), ses = hoy ? sesionFirebase : null;
+            return { dia, hoy, ahora, regs, fecha, h, ses, desc: desconexiones(regs, { ses, hoy, ahora, dentro: hoy && conectadoAhora(), salida: h?.salida }) };
+        }
+        function pausasDe({ regs, ses, ahora }) {
+            const tot = { bath: 0, food: 0, quality: 0 }, pausas = [];
+            regs.forEach(r => {
+                const key = catDe(r); if (!key || r.pausa_sigue || r.tipo_evento === 'PAUSA_NO_PERMITIDA' || !r.duracion_segundos) return;
+                tot[key] += r.duracion_segundos;
+                const fin = r.fin || r.fechaObj.getTime();
+                pausas.push({ key, label: metaEstado[key].label, ini: r.inicio || fin - r.duracion_segundos * 1000, fin, seg: r.duracion_segundos });
+            });
+            if (enPausa(ses) && metaEstado[ses.estadoActivo] && ses.tiempoInicioEstado) {
+                const seg = lleva(ses.tiempoInicioEstado, ahora); tot[ses.estadoActivo] += seg;
+                pausas.push({ key: ses.estadoActivo, label: metaEstado[ses.estadoActivo].label, ini: ses.tiempoInicioEstado, fin: ahora, seg, enCurso: true });
+            }
+            return { tot, pausas };
+        }
+        function eventosDelDia({ hoy, ahora, regs, fecha, ses, desc }) {
+            const entrada = (hoy && ses?.primeraConexion) || regs.find(r => r.tipo_evento === 'LOGIN')?.fin;
+            return eventosDe({ regs, desc, ses, hoy, ahora, meta: metaEstado, tarde: tardanza(entrada, fecha), ajustes: ajustes.filter(a => iso(new Date(a.fin)) === iso(fecha)) });
+        }
+
+        // Tus 8 horas de hoy: excedentes, hora de salida y tiempo extra (la cuenta está en assets/jornada.js)
+        let jornadaHoy = null;
+        function miJornada() {
+            const ses = sesionFirebase, ahora = Date.now(); if (!regsHoy || !llego.rol || !ses.primeraConexion) return null;
+            const h = horarioDe(asesorDatos, new Date()), dentro = conectadoAhora(), e = ExtEstado.ver(asesorDatos.id);
+            return jornadaDe({ entro: ses.primeraConexion, h, c: miCuenta(), ahora, sigue: dentro || enPausa(ses), ultimo: Math.max(ses.ultimaDesconexion || 0, e?.ultimoPulso || 0),
+                desc: desconexiones(regsHoy, { ses, hoy: true, ahora, dentro, salida: h?.salida }) });
+        }
+
+        // =====================================================================
+        // EQUIPO, LUGARES Y COMIDAS
+        // =====================================================================
+        let sesionesTodas = null, limitesTodos = {}, equipo = [], equipoPedido = null;
+        // Nombre, límites y horario de cada quien: cambian poco, se guardan 30 min para ahorrar lecturas
+        function cargarEquipo() {
+            return equipoPedido = equipoPedido || (async () => {
+                try {
+                    const g = JSON.parse(sessionStorage.getItem('equipo') || 'null');
+                    if (g && Date.now() - g.ts < 1800000) equipo = g.e;
+                    else {
+                        equipo = [];
+                        (await getDocs(collection(db, 'operadores'))).forEach(d => { const o = d.data(); equipo.push({ id: d.id, nombre: o.nombreCorto || nombreDeRol(d.id) || o.nombre || d.id, limites: o.limites || null, horarios: o.horarios || null }); });
+                        sessionStorage.setItem('equipo', JSON.stringify({ ts: Date.now(), e: equipo }));
+                    }
+                } catch (e) { console.warn('equipo', e); }
+                equipo.forEach(o => { if (o.limites) limitesTodos[o.id] = o.limites; });
+                pintar();
+            })();
+        }
+
+        let comidas = {}, avisadaComida = '';
+        // Tu comida de hoy: del catálogo o la que movió tu supervisor. null si no hay
+        const miComida = (f = new Date()) => {
+            const { gente } = datosDia([asesorDatos], f, { limites: configGlobal.limites, nombre: () => '' });
+            return comidasPuestas(gente, comidas, isoDe(f)).puestas[asesorDatos.id] ?? null;
+        };
+        // ¿Hay lugar para salir? Mismas reglas que la extensión; no dice nombres
+        const esperandoLugar = new Set();
+        async function escucharLugares() {
+            if (!prefs.mostrar.turnos || sesionesTodas) return;
+            sesionesTodas = {};
+            await cargarEquipo();
+            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => { if (d.id !== '17620') { const s = d.data(); sesionesTodas[d.id] = { ...s, fecha: diaSesion(s) }; } }); sesionesTodas.__ok = true; pintar(); }, (e) => console.warn('lugares', e));
+        }
+        function verLugares() {
+            const { __ok, ...ses } = sesionesTodas || {};
+            return __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: (f) => f === getFechaISO() }) : null;
+        }
+        function revisarLugares() {
+            if (!esperandoLugar.size) return; const R = verLugares(); if (!R) return;
+            [...esperandoLugar].forEach(k => { if (R[k] && !R[k].lleno) { esperandoLugar.delete(k); const t = k === 'food' ? 'Ya puedes salir a comer' : 'Ya hay lugar en el baño'; Avisos.lanzar(t + '.', true); avisar(t); } });
+        }
+        window.avisarLugar = (k) => { if (!esperandoLugar.delete(k)) { esperandoLugar.add(k); Avisos.permiso(); avisar('Te aviso en cuanto haya lugar. Deja esta página abierta.'); } };
+
+        // =====================================================================
+        // TU SEMANA: los días pasados se guardan en esta PC para no volver a leerlos de la base
+        // =====================================================================
+        let semana = {}, semanaPedida = false;
+        async function cargarSemana(siempre) { // en teléfono se usa aunque en la computadora esté oculta
+            if (semanaPedida || (!prefs.mostrar.semana && siempre !== true) || !asesorDatos) return;
+            semanaPedida = true;
+            const dias = diasSemana(), hoy = iso(new Date()), clave = 'semana:' + asesorDatos.id;
+            let g = {}; try { g = JSON.parse(localStorage.getItem(clave) || '{}'); } catch (e) {}
+            const faltan = [];
+            dias.forEach(f => { const k = iso(f); if (k >= hoy) return; if (g[k] && Date.now() - g[k].ts < 12 * 3600000) semana[k] = g[k].d; else faltan.push(k); });
+            pintar();
+            if (!faltan.length) return;
+            try {
+                const snap = await getDocs(query(collection(db, 'registros_tiempos'), where('fecha', '>=', new Date(faltan[0] + 'T00:00:00')), where('fecha', '<=', new Date(faltan[faltan.length - 1] + 'T23:59:59'))));
+                const por = {}; snap.forEach(d => { const r = { id: d.id, ...d.data() }; if (r.asesor_id === asesorDatos.id && r.fecha && !esAjuste(r)) (por[iso(r.fecha.toDate())] = por[iso(r.fecha.toDate())] || []).push(r); });
+                const nuevo = {};
+                dias.forEach(f => { const k = iso(f); if (k < hoy) { if (faltan.includes(k)) semana[k] = resumirDia(por[k] || []); nuevo[k] = { ts: faltan.includes(k) ? Date.now() : g[k].ts, d: semana[k] }; } });
+                try { localStorage.setItem(clave, JSON.stringify(nuevo)); } catch (e) {}
+            } catch (e) { console.warn('semana', e); faltan.forEach(k => semana[k] = null); }
+            pintar();
+        }
+        function datosSemana() {
+            return { ...semana, [iso(new Date())]: { ...miCuenta().usado, entrada: sesionFirebase.primeraConexion || null, desc: regsHoy ? datosDe(diaInicial).desc.filter(d => !d.salida).length : 0 } };
+        }
+
+        // =====================================================================
+        // AVISOS: 2 minutos antes de que se acabe tu tiempo y al acabarse
+        // =====================================================================
+        const Avisos = crearAvisos('avisosAsesor', 'Mi adherencia');
+        let avisado = {};
+        function revisarAvisos() {
+            const mc = miComida(), d = new Date(), hoyC = isoDe(d) + mc;
+            if (mc !== null && avisadaComida !== hoyC && d.getHours() * 60 + d.getMinutes() === mc && !enPausa(sesionFirebase)) { avisadaComida = hoyC; Avisos.lanzar('Ya te toca salir a comer.'); if (Avisos.on) avisar('Ya te toca salir a comer'); }
+            const c = miCuenta(), k = c.activo && c.resta !== null ? c.activo + sesionFirebase.tiempoInicioEstado : null;
+            if (!k) { avisado = {}; return; }
+            const de = c.activo === 'food' ? 'comida' : 'baño', nuevo = avisado.k !== k;
+            if (nuevo) avisado = { k, dos: c.resta <= 120, cero: c.resta <= 0 };
+            if (!avisado.dos && c.resta <= 120) { avisado.dos = true; Avisos.lanzar(`Te quedan 2 minutos de ${de}.`); if (Avisos.on) avisar(`Te quedan 2 minutos de ${de}`); }
+            if (!avisado.cero && c.resta <= 0) { avisado.cero = true; Avisos.lanzar(`Se acabó tu tiempo de ${de}.`); if (Avisos.on) avisar(`Se acabó tu tiempo de ${de}`, true); }
+        }
+        let tAviso;
+        function avisar(txt, error) {
+            const t = document.getElementById('aviso'); t.querySelector('span').textContent = txt;
+            t.className = `toast ${error ? 'toast-error' : ''}`; void t.offsetWidth; t.classList.add('fade-in');
+            clearTimeout(tAviso); tAviso = setTimeout(() => t.classList.add('hidden'), 4500);
+        }
+        window.cambiarAvisos = () => { const on = Avisos.cambiar(); avisar(on ? (matchMedia('(max-width: 767px)').matches ? 'Te suena mientras tengas esta página abierta y la pantalla encendida.' : 'Te aviso con sonido 2 minutos antes de que se acabe tu tiempo.') : 'Avisos apagados.'); };
+
+        // ¿La extensión sigue registrando? (extension_estado/{id}, lo escribe la extensión cada ~1 min)
+        function evaluarExtension(e) {
+            if (!e || !e.ultimoPulso) return { nivel: 'none', txt: 'Sin extensión', titulo: 'La extensión no se ha conectado con tu ID', det: 'No hemos recibido ninguna señal de la extensión con tu ID.' };
+            const min = Math.round((Date.now() - e.ultimoPulso) / 60000);
+            if (Date.now() - e.ultimoPulso > ExtEstado.LIMITE) return { nivel: 'bad', txt: 'Extensión desconectada', titulo: 'La extensión no está conectada', det: `Última señal hace ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h'}. Tus pausas no se están registrando automáticamente.` };
+            if (!e.touchpoint) return { nivel: 'bad', txt: 'Touchpoint sin sesión', titulo: 'No vemos tu sesión de Touchpoint', det: 'La extensión está activa, pero Touchpoint no tiene sesión iniciada.' };
+            if (!e.botonSalida) return { nivel: 'warn', txt: 'Revisar extensión', titulo: 'La extensión necesita revisión', det: 'No encuentra el botón de cerrar sesión de Touchpoint. Avísale a tu supervisor.' };
+            return { nivel: 'ok', txt: 'Extensión conectada', titulo: '', det: '' };
+        }
+
+        // =====================================================================
+        // CADA SEGUNDO
+        // =====================================================================
+        let pausaAntes, cumplioAntes, abiertaEn = 0;
+        function festejar() {
+            const k = enPausa(sesionFirebase) ? sesionFirebase.estadoActivo : '', c = miCuenta(), cumplio = !!jornadaHoy?.cumplio;
+            if (pausaAntes && !k && pausaAntes !== 'quality' && c.usado[pausaAntes] < c.lim[pausaAntes]) setTimeout(() => window.fxConfeti?.('¡A tiempo! 🔥'), 700);
+            if (cumplioAntes === false && cumplio && !k && Date.now() - abiertaEn > 15000) setTimeout(() => window.fxConfeti?.('¡8 horas cumplidas!'), 300);
+            if (llego.sesion) { pausaAntes = k; if (jornadaHoy) cumplioAntes = cumplio; }
+        }
+        /** En la pestaña del navegador: a qué hora vuelves, aunque estés en Touchpoint */
+        function rotular() {
+            const c = miCuenta(), t = c.activo && c.vuelve ? `${c.resta > 0 ? 'Vuelve' : 'Debías volver'} ${hms(c.vuelve)} | ${metaEstado[c.activo].label}` : 'Mi adherencia';
+            const tt = (window.OMTChat?.prefijo?.() || '') + t; // el "(2)" de mensajes sin leer del chat
+            if (document.title !== tt) document.title = tt;
+        }
+        function tic() {
+            if (!asesorDatos || !abierta) return;
+            jornadaHoy = miJornada(); revisarAvisos(); revisarLugares(); festejar(); rotular();
+            if (!document.hidden) { Pc.tic(); Cel.tic(); }
+        }
+        const pintar = tic;
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); });
+
+        // =====================================================================
+        // AJUSTES (se guardan en esta computadora y en operadores/{id}.preferencias)
+        // =====================================================================
+        // c, c6 y t: en claro · d y td: en oscuro · s y sd: la letra que va encima
+        const ACENTOS = {
+            tinta:   { c: '#000000', c6: '#2b2f2f', d: '#f1f4f4', t: '#000000', td: '#ffffff', s: '#fff', sd: '#000' },
+            indigo:  { c: '#4f46e5', c6: '#4338ca', d: '#6366f1', t: '#4338ca', td: '#a5b4fc', s: '#fff', sd: '#fff' },
+            azul:    { c: '#2563eb', c6: '#1d4ed8', d: '#3b82f6', t: '#1d4ed8', td: '#93c5fd', s: '#fff', sd: '#fff' },
+            verde:   { c: '#047857', c6: '#065f46', d: '#10b981', t: '#047857', td: '#6ee7b7', s: '#fff', sd: '#000' },
+            rosa:    { c: '#db2777', c6: '#be185d', d: '#ec4899', t: '#be185d', td: '#f9a8d4', s: '#fff', sd: '#fff' },
+            naranja: { c: '#c2410c', c6: '#9a3412', d: '#f97316', t: '#c2410c', td: '#fdba74', s: '#fff', sd: '#000' },
+            grafito: { c: '#475569', c6: '#334155', d: '#94a3b8', t: '#334155', td: '#cbd5e1', s: '#fff', sd: '#000' }
+        };
+        const PREFS_BASE = { tema: 'claro', acento: 'tinta', intensidad: 'sutil', densidad: 'comoda', texto: 'normal',
+                             mostrar: { quality: true, historial: true, turnos: true, semana: true, equipo: true }, orden: ['bath', 'food', 'quality'] };
+        const clonar = (o) => JSON.parse(JSON.stringify(o));
+        const normalizar = (p) => {
+            const r = { ...clonar(PREFS_BASE), ...(p || {}) };
+            r.mostrar = { ...PREFS_BASE.mostrar, ...((p || {}).mostrar || {}) };
+            if (!Array.isArray(r.orden) || r.orden.length !== 3) r.orden = [...PREFS_BASE.orden];
+            // El color de fábrica cambió de índigo a tinta: quien traía el de fábrica pasa una vez; si después elige índigo, se respeta
+            if (!r.acentoV) { if (r.acento === 'indigo') r.acento = 'tinta'; r.acentoV = 1; }
+            if (!ACENTOS[r.acento]) r.acento = 'tinta';
+            // Lo mismo con el tema: antes el de fábrica era "auto"
+            if (!r.temaV) { if (r.tema === 'auto') r.tema = 'claro'; r.temaV = 1; }
+            return r;
+        };
+        let prefs = normalizar((() => { try { return JSON.parse(localStorage.getItem('prefsAsesor')); } catch (e) { return null; } })());
+        let prefsEditadas = false;
+        const primero = () => prefs.orden.find(k => k !== 'quality');
+
+        function aplicarPrefs() {
+            const root = document.documentElement, body = document.body;
+            if (prefs.tema === 'auto') { localStorage.setItem('theme', 'auto'); root.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches); }
+            else { localStorage.setItem('theme', prefs.tema === 'oscuro' ? 'dark' : 'light'); root.classList.toggle('dark', prefs.tema === 'oscuro'); }
+            const a = ACENTOS[prefs.acento]; let st = document.getElementById('acento-style');
+            if (!st) { st = document.createElement('style'); st.id = 'acento-style'; document.head.appendChild(st); }
+            st.textContent = `html.ag{--brand:${a.c};--brand-600:${a.c6};--brand-text:${a.t};--sobre:${a.s};--brand-soft:color-mix(in srgb, ${a.c} 9%, #fff)}
+                html.ag.dark{--brand:${a.d};--brand-600:${a.d};--brand-text:${a.td};--sobre:${a.sd};--brand-soft:color-mix(in srgb, ${a.d} 20%, transparent)}`;
+            body.classList.toggle('tint-strong', prefs.intensidad === 'marcada');
+            body.classList.toggle('dens-compact', prefs.densidad === 'compacta');
+            body.classList.toggle('txt-lg', prefs.texto === 'grande');
+            document.querySelectorAll('[data-pref]').forEach(g => g.querySelectorAll('button').forEach(b => { const on = b.dataset.v === (g.dataset.pref === 'primero' ? primero() : prefs[g.dataset.pref]); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); }));
+            document.getElementById('swatches').innerHTML = Object.entries(ACENTOS).map(([k, x]) => `<button class="swatch ${prefs.acento === k ? 'active' : ''}" title="${k[0].toUpperCase() + k.slice(1)}" aria-label="${k}" aria-pressed="${prefs.acento === k}" style="--c:${x.c};--d:${x.d}" onclick="cambiarPref('acento','${k}')"></button>`).join('');
+            document.querySelectorAll('[data-mostrar]').forEach(c => c.checked = !!prefs.mostrar[c.dataset.mostrar]);
+            if (abierta) { pedirLoVisible(); pintar(); }
+        }
+        let guardarTimer = null;
+        function guardarPrefs() {
+            prefsEditadas = true; localStorage.setItem('prefsAsesor', JSON.stringify(prefs)); aplicarPrefs();
+            clearTimeout(guardarTimer);
+            guardarTimer = setTimeout(async () => {
+                if (!asesorDatos?.id) return; const t = document.getElementById('pers-guardado');
+                try { await updateDoc(doc(db, "operadores", asesorDatos.id), { preferencias: prefs }); t.textContent = 'Guardado en tu perfil.'; }
+                catch (e) { t.textContent = 'Guardado solo en esta computadora (sin conexión).'; }
+            }, 700);
+        }
+        function aplicarPrefsRemotas(p) {
+            if (prefsEditadas || !p) return; // no pisar lo que el asesor está cambiando ahora
+            const n = JSON.stringify(normalizar(p)); if (n === JSON.stringify(prefs)) return;
+            prefs = JSON.parse(n); localStorage.setItem('prefsAsesor', n); aplicarPrefs();
+        }
+        window.cambiarPref = (k, v) => { if (k === 'primero') prefs.orden = v === 'food' ? ['food', 'bath', 'quality'] : ['bath', 'food', 'quality']; else prefs[k] = v; guardarPrefs(); };
+        window.restablecerPrefs = () => { prefs = normalizar({ tour: prefs.tour }); guardarPrefs(); };
+        // Tour: se recuerda en el perfil para que no salga otra vez en otra PC (3 = ya conoce este diseño)
+        window.tourVisto = () => +prefs.tour || 0;
+        window.marcarTour = () => { if (prefs.tour !== 3) { prefs.tour = 3; guardarPrefs(); } };
+        window.toggleTheme = () => { prefs.tema = document.documentElement.classList.contains('dark') ? 'claro' : 'oscuro'; guardarPrefs(); };
+        document.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cambiarPref(g.dataset.pref, b.dataset.v); }));
+        document.querySelectorAll('[data-mostrar]').forEach(c => c.addEventListener('change', () => { prefs.mostrar[c.dataset.mostrar] = c.checked; guardarPrefs(); }));
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (prefs.tema === 'auto') aplicarPrefs(); });
+
+        const persO = document.getElementById('pers-overlay'), persP = document.getElementById('pers-panel'); let antesDeAjustes = null;
+        window.abrirPersonalizar = () => {
+            document.getElementById('pers-guardado').textContent = 'Se guarda en tu perfil: la ves igual en cualquier computadora.';
+            antesDeAjustes = document.activeElement; persO.classList.remove('hidden');
+            setTimeout(() => { persO.classList.remove('opacity-0'); persP.classList.remove('translate-x-full'); persP.querySelector('button').focus({ preventScroll: true }); }, 10);
+        };
+        window.cerrarPersonalizar = () => { persO.classList.add('opacity-0'); persP.classList.add('translate-x-full'); setTimeout(() => persO.classList.add('hidden'), 250); try { antesDeAjustes?.focus({ preventScroll: true }); } catch (e) {} };
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !persO.classList.contains('hidden')) cerrarPersonalizar(); });
+        aplicarPrefs();
+
+        // =====================================================================
+        // LAS DOS VISTAS: computadora y teléfono. Cada una se dibuja solo en su tamaño de pantalla.
+        // =====================================================================
+        const datos = {
+            yo: () => asesorDatos, ses: () => sesionFirebase, cfg: () => configGlobal, prefs: () => prefs, equipo: () => equipo, comidas: () => comidas,
+            cuenta: miCuenta, jornada: () => jornadaHoy, dia: () => datosDe(diaVisto), hoy: () => regsHoy ? datosDe(diaInicial) : null, pausas: pausasDe, eventos: eventosDelDia, listos: () => (diaVisto === diaInicial ? regsHoy : regsOtro) !== null,
+            conectado: conectadoAhora, datosSemana, cargarSemana: () => cargarSemana(true), lugares: verLugares, esperando: () => esperandoLugar, cargarEquipo, ext: () => evaluarExtension(ExtEstado.ver(asesorDatos.id)), nombre: nombreVisible, avisos: Avisos, puestos: PUESTOS,
+            cargado: () => llego.sesion && llego.rol, irA: irAFecha, irAHoy: () => irAFecha(diaInicial)
+        };
+        const Pc = crearPcAsesor(datos), Cel = crearCelAsesor(datos);
+
+        // Si ya había puesto su ID en esta computadora, entra directo
+        let Entrada = null;
+        function verEntrada(aviso = '', id = '') {
+            document.documentElement.classList.add('en-ver'); if (!Entrada) Entrada = reglaDeEntrada(document.getElementById('en-regla'));
+            const barra = document.querySelector('meta[name="theme-color"]'); if (barra) barra.content = getComputedStyle(document.querySelector('.en')).backgroundColor; // en teléfono, la franja de la hora toma el mismo color
+            const e = document.getElementById('login-error'), i = document.getElementById('input-id'); if (id) i.value = id;
+            e.textContent = aviso; e.classList.toggle('hidden', !aviso); if (matchMedia('(hover: hover)').matches) i.focus();
+        }
+        if (asesorDatos?.id) {
+            const id = asesorDatos.id;
+            getDoc(doc(db, "operadores", id)).then(docSnap => {
+                if (!docSnap.exists()) { localStorage.removeItem('asesorDashboard'); asesorDatos = null; verEntrada('Ese ID ya no está registrado. Revísalo con tu supervisor.'); return; }
+                asesorDatos = { id, ...docSnap.data() };
+                onSnapshot(doc(db, "operadores", id), (snap) => { if (snap.exists()) { asesorDatos = { id, ...snap.data() }; aplicarPrefsRemotas(asesorDatos.preferencias); pintar(); } });
+                abrirPagina();
+            }).catch((e) => { console.warn('operadores', e); verEntrada('Sin conexión. Revisa tu internet y vuelve a intentar.', id); });
+        } else {
+            let u = '', av = ''; try { u = sessionStorage.getItem('pideUsuario') || ''; av = sessionStorage.getItem('avisoEntrada') || ''; sessionStorage.removeItem('pideUsuario'); sessionStorage.removeItem('avisoEntrada'); } catch (e) {}
+            panelDe = u; verEntrada(av, u); if (u) { verCuenta(); document.getElementById('input-pass').focus(); }
+        }
+    </script>
+<script type="module" async src="assets/rb/omt.js?v=20261231r3"></script><!-- animaciones de React Bits -->
+</body>
+</html>
