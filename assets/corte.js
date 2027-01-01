@@ -9,7 +9,7 @@ import { doc, getDoc, getFirestore, onSnapshot } from "https://www.gstatic.com/f
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { SUPERVISOR_ID, CUENTAS, claveDe } from "./cuentas.js?v=20270101tm";
 import { adeudoDe, isoF, lunesDe, masDias, quincenaDe, rango } from "./corte-cuentas.js?v=20270101co";
-import { horarioDe } from "./horarios.js?v=20261231t";
+import { horarioDe, turnoDe } from "./horarios.js?v=20261231t";
 import { morph } from "./panel-vivo.js?v=20270101tm";
 import { esCel, esc, hoja } from "./cel.js?v=20261231t";
 
@@ -19,7 +19,7 @@ const hms = (s) => { s = Math.round(Math.abs(s)); return `${Math.floor(s / 3600)
 const fecha = (k, o) => new Date(k + 'T12:00:00').toLocaleDateString('es-MX', o).replace(/[.,]/g, '');
 const largo = (k) => fecha(k, { weekday: 'long', day: 'numeric' }), corto = (k) => fecha(k, { weekday: 'short' }).slice(0, 3), conMes = (k) => fecha(k, { day: 'numeric', month: 'long' });
 const Mayus = (t) => t[0].toUpperCase() + t.slice(1), y = (L) => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1];
-const CODIGO = { A: 'Asistencia', R: 'Retardo', F: 'Falta', D: 'Descanso', V: 'Vacaciones', J: 'Falta justificada', I: 'Incapacidad' };
+const CODIGO = { A: 'Asistencia', R: 'Retardo', F: 'Falta', D: 'Descanso', V: 'Vacaciones', J: 'Permiso', I: 'Incapacidad' };
 
 // =====================================================================
 // LAS CUENTAS
@@ -145,7 +145,15 @@ export function crearCorte({ d, pintar }) {
         return `<form class="mc-pide" data-mc-pin><p>Tus retardos, tus faltas y lo que debes. Tus compañeros no lo pueden ver.</p><label><span>El PIN de tu chat</span><input type="password" inputmode="numeric" maxlength="8" autocomplete="off" name="mc-pin" ${entrando ? 'disabled' : ''}></label><button type="submit" class="mc-b" ${entrando ? 'disabled' : ''}>${entrando ? '<span class="spinner"></span>' : 'Ver mi corte'}</button>${falla ? `<p class="mc-falla" role="alert">${esc(falla)}</p>` : ''}</form>`;
     };
     const nums = (W, M) => `<dl class="mc-nums"><div data-mal="${W.faltas > 0}"><dt>Faltas</dt><dd>${W.faltas}</dd></div><div data-mal="${W.retardos > M.reglas.ret}"><dt>Retardos</dt><dd>${W.retardos}<small>máximo ${M.reglas.ret}</small></dd></div><div data-mal="${!!W.debeMal}"><dt>Debes</dt><dd>${W.debe === null ? '–' : hms(W.debe)}</dd></div></dl>`;
-    const veredicto = (W) => `<p class="mc-ver"><i class="ph-fill ${ICONO[W.tono]}"></i>${W.titulo}</p>${W.porque.length || W.dice.length ? `<ul class="mc-por">${W.porque.map(t => `<li>${esc(t)}</li>`).join('')}${W.dice.map(t => `<li ${t.mal ? 'data-mal' : ''}>${esc(t.t)}</li>`).join('')}</ul>` : ''}`;
+    /** El descanso que está en juego es el de la semana siguiente, según el rol */
+    function cualDescanso(W) {
+        if (W.tono === 'mal') return 'Te cambia el descanso de la semana siguiente.';
+        const L = rango(masDias(W.del, 7), masDias(W.del, 13)).filter(k => turnoDe(d.yo(), new Date(k + 'T12:00:00'))?.libre === 'Descanso'); return L.length && L.length < 3 ? `Es el de la semana siguiente, el ${y(L.map(largo))}.` : '';
+    }
+    function veredicto(W) {
+        const mal = W.tono === 'mal', cual = { t: cualDescanso(W) }, L = [...(mal ? [] : [cual]), ...W.porque.map(t => ({ t })), ...W.dice, ...(mal ? [cual] : [])].filter(x => x.t); // el día va pegado al título; si lo pierde, primero por qué
+        return `<p class="mc-ver"><i class="ph-fill ${ICONO[W.tono]}"></i>${W.titulo}</p>${L.length ? `<ul class="mc-por">${L.map(x => `<li ${x.mal ? 'data-mal' : ''}>${esc(x.t)}</li>`).join('')}</ul>` : ''}`;
+    }
     function quincena(M) {
         const Q = M.quincena, L = Q.acc.map(a => `${corto(a.f)} ${+a.f.slice(8)}${a.seg ? ` (+${min(a.seg)})` : a.min ? ` (+${a.min} min)` : ''}`); if (Q.hoy !== null) L.push(`hoy (+${min(Q.hoy)})`);
         return `<div class="mc-qna"><h3>Accesos tardíos de la quincena</h3><p><span class="mc-pips" aria-hidden="true">${Array.from({ length: Math.max(Q.max, Q.usados) }, (_, i) => `<i ${i < Q.usados ? `data-on="${i >= Q.max ? 'mal' : 'si'}"` : ''}></i>`).join('')}</span><b>${Q.usados} de ${Q.max}</b>${L.length ? `<span>${esc(y(L))}</span>` : ''}</p>
