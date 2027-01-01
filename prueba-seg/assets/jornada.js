@@ -8,7 +8,7 @@
 //  - Va al segundo y sin redondear: lo que falta, lo extra y la hora de salida cuadran con la hora que marca el reloj.
 // Solo cálculos y texto. Lo usan index.html (computadora y teléfono) y super/dash.html.
 // =====================================================================
-import { durS, enPunto, hhmm, hms } from "./panel-vivo.js?v=c202741";
+import { durS, enPunto, hhmm, hms } from "./panel-vivo.js?v=c202857";
 
 const MIN = 60000;
 export const JORNADA = 480 * MIN, ABRE = 7, CIERRA = 22, PERDONA = 60;

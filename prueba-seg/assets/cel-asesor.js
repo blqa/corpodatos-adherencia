@@ -3,13 +3,13 @@
 // Solo dibuja. Los datos y los cálculos son los mismos de la vista de computadora (llegan en `d`).
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
-import { crono, durS, enPunto, morph } from "./panel-vivo.js?v=c202741";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c202741";
+import { crono, durS, enPunto, morph } from "./panel-vivo.js?v=c202857";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c202857";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
 import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261231t";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, entradaUsual as usualDe, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c202741";
-import { clasesDia } from "./regla.js?v=c202741";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, entradaUsual as usualDe, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c202857";
+import { clasesDia } from "./regla.js?v=c202857";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
 const diaTxt = (f, o = { weekday: 'short', day: 'numeric' }) => f.toLocaleDateString('es-MX', o).replace(/[.,]/g, '');

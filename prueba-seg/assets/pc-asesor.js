@@ -6,11 +6,11 @@
 //   Abajo: tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=c202741";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c202741";
+import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=c202857";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=c202857";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c202741";
-import { crearRegla } from "./regla.js?v=c202741";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=c202857";
+import { crearRegla } from "./regla.js?v=c202857";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;

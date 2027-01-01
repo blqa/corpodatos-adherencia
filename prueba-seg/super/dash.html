@@ -37,7 +37,12 @@ function gente(ahora, entera = false) {
     P('90006', 'Fer Falta', { h: ['14:00', '22:00'] });
     return X;
 }
-;window.__D=gente(T,true);})();
+;const X=gente(T,true),ahora=T;{const S = '17620', e = a(7, 2, 8, 640); const R = (k, y) => X.registros_tiempos[`${S}-${y.fin}-aaaaa-${k}`] = { asesor_id: S, asesor_nombre: 'Supervisor', inicio: y.fin, duracion_segundos: 0, fecha: y.fin, ...y };
+  R(0, { tipo_evento: 'LOGIN', estado: 'Conexión al Sistema', fin: e }); R(1, { tipo_evento: 'FIN_BREAK', estado: 'food', inicio: a(12, 0, 3, 100), fin: a(12, 31, 9, 900), duracion_segundos: 1866 });
+  R(2, { tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: a(9, 0), fin: a(10, 0, 4, 800), duracion_segundos: 600 }); R(3, { tipo_evento: 'REGRESO', estado: 'Regresó', inicio: a(10, 5, 16, 200), fin: a(10, 5, 16, 200), duracion_segundos: 311 });
+  X.registros_tiempos['huella-x'] = { asesor_id: S, tipo_evento: 'HUELLA', estado: 'Checada de huella', inicio: a(6, 58, 31), fin: a(6, 58, 31), duracion_segundos: 0, fecha: a(6, 58, 31) };
+  const D = 86400000; R(4, { tipo_evento: 'LOGIN', fin: a(7, 0, 5, 300) - D }); R(5, { tipo_evento: 'LOGOUT_MANUAL', estado: 'Trabajando (Disponible)', inicio: a(14, 0) - D, fin: a(15, 3, 12, 900) - D, duracion_segundos: 3792 });
+  X.sesiones_activas[S] = { fecha: '2027-01-02', primeraConexion: e, tiemposAcumulados: { bath: 0, food: 1866, quality: 0 }, estadoActivo: null, tiempoInicioEstado: a(12, 31, 9, 900) }; X.extension_estado[S] = { ultimoPulso: ahora - 20000, touchpoint: true, botonSalida: true, version: '2.9', estadoTP: 'Disponible' }; }window.__D=X;})();
 const S=location.pathname.includes('/super/');window.__U=S?{email:'17620@omt.godsplan.site'}:null;const id=g('id','90003');if(!S)localStorage.setItem('asesorDashboard',JSON.stringify({id,nombre:'x'}));
 window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));})();</script>
     <meta charset="UTF-8">
@@ -54,22 +59,22 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=c202741">
-    <link rel="stylesheet" href="../assets/panel.css?v=c202741">
+    <link rel="stylesheet" href="../assets/asesor.css?v=c202857">
+    <link rel="stylesheet" href="../assets/panel.css?v=c202857">
     <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231u"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="../assets/cuentas.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/editor.js?v=c202741">
+    <link rel="modulepreload" href="../assets/editor.js?v=c202857">
     <link rel="modulepreload" href="../assets/dia-sesion.js?v=20270101f">
-    <link rel="modulepreload" href="../assets/panel-vivo.js?v=c202741">
+    <link rel="modulepreload" href="../assets/panel-vivo.js?v=c202857">
     <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/jornada.js?v=c202741">
-    <link rel="modulepreload" href="../assets/monitor.js?v=c202741">
-    <link rel="modulepreload" href="../assets/partitura.js?v=c202741">
-    <link rel="modulepreload" href="../assets/ficha.js?v=c202741">
-    <link rel="modulepreload" href="../assets/cel-super.js?v=c202741">
+    <link rel="modulepreload" href="../assets/jornada.js?v=c202857">
+    <link rel="modulepreload" href="../assets/monitor.js?v=c202857">
+    <link rel="modulepreload" href="../assets/partitura.js?v=c202857">
+    <link rel="modulepreload" href="../assets/ficha.js?v=c202857">
+    <link rel="modulepreload" href="../assets/cel-super.js?v=c202857">
     <script src="../assets/ext-estado.js?v=20270101tel"></script>
     
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
@@ -264,16 +269,16 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "/prueba-seg/fb.js";
         import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
         import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20270101tm";
-        import { instalarEditor } from "../assets/editor.js?v=c202741";
+        import { instalarEditor } from "../assets/editor.js?v=c202857";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=c202741";
-        import { alertasDe, crearAvisos, crono, cuentas, desconexiones, durS, enPunto, hms, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=c202741";
+        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=c202857";
+        import { alertasDe, crearAvisos, crono, cuentas, desconexiones, durS, enPunto, hms, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=c202857";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { jornadaDe } from "../assets/jornada.js?v=c202741";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=c202741";
-        import { crearPartitura } from "../assets/partitura.js?v=c202741";
-        import { crearFicha } from "../assets/ficha.js?v=c202741";
-        import { crearCelSuper } from "../assets/cel-super.js?v=c202741";
+        import { jornadaDe } from "../assets/jornada.js?v=c202857";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=c202857";
+        import { crearPartitura } from "../assets/partitura.js?v=c202857";
+        import { crearFicha } from "../assets/ficha.js?v=c202857";
+        import { crearCelSuper } from "../assets/cel-super.js?v=c202857";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
