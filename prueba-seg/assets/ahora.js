@@ -3,9 +3,9 @@
 // Lo usan la página en computadora (pc-asesor.js) y en teléfono (cel-asesor.js), para que las dos digan lo mismo.
 // `d` son los datos que arma index.html.
 // =====================================================================
-import { durS, enPunto, hhmm, hms, pad } from "./panel-vivo.js?v=c202857";
+import { durS, enPunto, hhmm, hms, pad } from "./panel-vivo.js?v=c203055";
 import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { partes, renglonJornada } from "./jornada.js?v=c202857";
+import { partes, renglonJornada } from "./jornada.js?v=c203055";
 import { deMin } from "./horarios.js?v=20261231t";
 import { esc } from "./cel.js?v=20261231t";
 

@@ -59,8 +59,8 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=c202857">
-    <link rel="stylesheet" href="../assets/panel.css?v=c202857">
+    <link rel="stylesheet" href="../assets/asesor.css?v=c203055">
+    <link rel="stylesheet" href="../assets/panel.css?v=c203055">
     <script src="../assets/ext-estado.js?v=20261231t"></script>
     
     <script src="../assets/fx.js?v=20261231t" defer></script>
@@ -70,7 +70,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         .mt-mas { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 18px; font-size: 15px; color: var(--text-2); }
         .mt-mas b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
         .mt-dia { list-style: none; margin: 10px 0 0; padding: 0; }
-        .mt-hoy .pn-nums { column-gap: clamp(28px, 3.6vw, 64px); } .mt-hoy .pn-nums dd { font-size: clamp(32px, 3.1vw, 52px); } /* horas, minutos y segundos: así caben los cuatro en un renglón */
+        .mt-hoy .pn-nums { column-gap: clamp(28px, 3.6vw, 64px); } .mt-hoy .pn-nums dd { font-size: clamp(min(32px, 8vw), 3.1vw, 52px); line-height: 1; } /* horas, minutos y segundos: así caben los cuatro en un renglón */
         .mt-dia li { display: grid; grid-template-columns: 146px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; }
         .mt-dia li span:first-child { font-variant-numeric: tabular-nums; color: var(--text-2); }
         .mt-dia li span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
@@ -207,8 +207,8 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { getFirestore, collection, onSnapshot, doc, query, where, updateDoc, addDoc, deleteDoc } from "/prueba-seg/fb.js";
         import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
         import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tm";
-        import { esAjuste } from "../assets/ajustes.js?v=c202857";
-        import { catDe, crono, cuentas, desconexiones, durS, enPausa, enPunto, hms, lleva } from "../assets/panel-vivo.js?v=c202857";
+        import { esAjuste } from "../assets/ajustes.js?v=c203055";
+        import { catDe, crono, cuentas, desconexiones, durS, enPausa, enPunto, hms, lleva } from "../assets/panel-vivo.js?v=c203055";
 
         // =====================================================================
         // MI TIEMPO: el tiempo de quien entró al panel, con su propio ID.

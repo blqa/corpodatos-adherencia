@@ -61,7 +61,7 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=c202857">
+    <link rel="stylesheet" href="assets/asesor.css?v=c203055">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
         try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
@@ -156,16 +156,16 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { initializeApp } from "/prueba-seg/fb.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "/prueba-seg/fb.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "/prueba-seg/fb.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=c202857";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=c202857";
-        import { jornadaDe } from "./assets/jornada.js?v=c202857";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=c203055";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=c203055";
+        import { jornadaDe } from "./assets/jornada.js?v=c203055";
         import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=c202857";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=c202857";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=c202857";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=c203055";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=c203055";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=c203055";
         import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tm";
-        import { clavePara, esAjuste } from "./assets/ajustes.js?v=c202857";
-        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=c202857";
+        import { clavePara, esAjuste } from "./assets/ajustes.js?v=c203055";
+        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=c203055";
         import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {
