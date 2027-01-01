@@ -3,7 +3,7 @@
 // Se queda a la vista hasta que le pica a "Entendido". Los que ya vio se recuerdan en este aparato.
 // =====================================================================
 import { esc } from "./cel.js?v=20261231t";
-import { YA } from "./ajustes.js?v=20270101seg";
+import { YA } from "./ajustes.js?v=c202741";
 
 const DIAS = 7; // lo de hace más de una semana ya no se avisa: está en Auditoría
 export function crearAvisoAjustes({ id, alLlegar = () => {} }) {

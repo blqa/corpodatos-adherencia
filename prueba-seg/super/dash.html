@@ -54,22 +54,22 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/asesor.css?v=c202741">
+    <link rel="stylesheet" href="../assets/panel.css?v=c202741">
     <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231u"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="/prueba-seg/fb.js">
     <link rel="modulepreload" href="../assets/cuentas.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/editor.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/editor.js?v=c202741">
     <link rel="modulepreload" href="../assets/dia-sesion.js?v=20270101f">
-    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/panel-vivo.js?v=c202741">
     <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/jornada.js?v=20270101seg">
-    <link rel="modulepreload" href="../assets/monitor.js?v=20270101seg">
-    <link rel="modulepreload" href="../assets/partitura.js?v=20270101seg">
-    <link rel="modulepreload" href="../assets/ficha.js?v=20270101seg">
-    <link rel="modulepreload" href="../assets/cel-super.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/jornada.js?v=c202741">
+    <link rel="modulepreload" href="../assets/monitor.js?v=c202741">
+    <link rel="modulepreload" href="../assets/partitura.js?v=c202741">
+    <link rel="modulepreload" href="../assets/ficha.js?v=c202741">
+    <link rel="modulepreload" href="../assets/cel-super.js?v=c202741">
     <script src="../assets/ext-estado.js?v=20270101tel"></script>
     
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
@@ -264,16 +264,16 @@ window.structuredClone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "/prueba-seg/fb.js";
         import { getAuth, onAuthStateChanged, signOut } from "/prueba-seg/fb.js";
         import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20270101tm";
-        import { instalarEditor } from "../assets/editor.js?v=20270101seg";
+        import { instalarEditor } from "../assets/editor.js?v=c202741";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=20270101seg";
-        import { alertasDe, crearAvisos, crono, cuentas, desconexiones, durS, enPunto, hms, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20270101seg";
+        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=c202741";
+        import { alertasDe, crearAvisos, crono, cuentas, desconexiones, durS, enPunto, hms, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=c202741";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { jornadaDe } from "../assets/jornada.js?v=20270101seg";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20270101seg";
-        import { crearPartitura } from "../assets/partitura.js?v=20270101seg";
-        import { crearFicha } from "../assets/ficha.js?v=20270101seg";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20270101seg";
+        import { jornadaDe } from "../assets/jornada.js?v=c202741";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=c202741";
+        import { crearPartitura } from "../assets/partitura.js?v=c202741";
+        import { crearFicha } from "../assets/ficha.js?v=c202741";
+        import { crearCelSuper } from "../assets/cel-super.js?v=c202741";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {

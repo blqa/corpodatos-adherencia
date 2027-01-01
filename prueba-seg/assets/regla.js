@@ -5,7 +5,7 @@
 //  - En una pausa se acerca: cada rayita son unos segundos de tu tiempo de baño o de comida.
 // Solo dibuja. Los colores están en asesor.css (.rg-…).
 // =====================================================================
-import { crono, hhmm, hms } from "./panel-vivo.js?v=20270101seg";
+import { crono, hhmm, hms } from "./panel-vivo.js?v=c202741";
 
 const HORA = 3600000, MIN = 60000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
