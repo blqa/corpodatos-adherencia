@@ -9,7 +9,7 @@ if (globalThis.__trackerVivo) return; globalThis.__trackerVivo = true;
 const VERSION = chrome.runtime.getManifest().version, L = chrome.storage.local, B = TrackerBarra;
 const vivo = () => !!chrome.runtime?.id; // false: la extensión se actualizó y este script ya no sirve (ya entró el nuevo)
 const enviar = async (m) => { try { return await chrome.runtime.sendMessage(m); } catch (e) { return null; } };
-const { hhmm, durTxt } = OMT;
+const { hhmm, hms, durS } = OMT;
 const SUPER = '17620', esSuper = () => miId === SUPER; // el supervisor: se cuenta su tiempo, sin turnos de pausa, sin preguntas al salir y sin avisos de encuestas
 
 // undefined (y no null): así el primer estado, aunque sea "Disponible", SÍ se envía y queda registrada la primera conexión del día
@@ -95,7 +95,7 @@ const YO = Math.random().toString(36).slice(2); // esta pestaña
 async function pulso() {
     if (!vivo() || !listo) return; const e = estadoTP(), hay = !!e;
     const diag = { touchpoint: hay && !(saliendo && !forzado), botonSalida: !!(botonSalir() || document.querySelector('.ui-next-gadget.settings')), estadoTP: (e?.getAttribute('tooltip') || '').trim().split(' - ')[0].trim(),
-        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', llamada: hay && !!llamada, llamadaDesde: (hay && llamada) || 0, desde: hay ? dentroDesde : 0, host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
+        estado: !hay || saliendo ? 'sin_sesion' : ultimo || 'trabajando', llamada: hay && sabeLlamada(), llamadaDesde: (hay && llamada) || 0, desde: hay ? dentroDesde : 0, host: location.host, version: VERSION, ts: Date.now(), agenteId: miId, pestana: YO };
     if (miId) enviar({ action: 'PULSO', agenteId: miId, diag });
     const { diag: g } = await L.get('diag'); // con dos pestañas abiertas, la que no tiene sesión no pisa a la que sí
     if (hay || !g?.touchpoint || g.pestana === YO || Date.now() - g.ts > 90000) L.set({ diag });
@@ -121,7 +121,6 @@ function opcionTocada(e) {
     }
     return null;
 }
-const minutos = (seg) => { const m = Math.max(0, Math.ceil(seg / 60)); return m === 1 ? '1 minuto' : m + ' minutos'; };
 async function pedirOcupacion() {
     const r = await Promise.race([enviar({ action: 'OCUPACION', agenteId: miId }), new Promise(x => setTimeout(x, 6000, null))]); // sin respuesta: no bloquear
     if (r && turnosActivo !== (r.activo !== false)) L.set({ turnosActivo: turnosActivo = r.activo !== false });
@@ -135,7 +134,7 @@ const TXT = {
 /** null: puede salir. Si no, la pregunta que hay que hacerle ({ lleno: true } si de plano no hay lugar) */
 function evaluar(cat, oc) {
     const max = oc?.max?.[cat] || 0, fuera = oc?.fuera?.[cat] || [], x = TXT[cat]; if (oc?.activo === false || !max || !fuera.length) return null;
-    const uno = (p) => cat === 'food' ? `<b>${B.esc(p.nombre)}</b> salió a comer a las <b>${hhmm(p.inicio)}</b> y le faltan <b>${minutos(p.restanSeg)}</b> para regresar` : `<b>${B.esc(p.nombre)}</b> está ${x.lugar} desde las ${hhmm(p.inicio)}`;
+    const uno = (p) => cat === 'food' ? `<b>${B.esc(p.nombre)}</b> salió a comer a las <b>${hms(p.inicio)}</b> y ${p.vuelve > Date.now() ? `le faltan <b>${durS((p.vuelve - OMT.enPunto(Date.now())) / 1000)}</b> para regresar` : 'ya debería estar de regreso'}` : `<b>${B.esc(p.nombre)}</b> está ${x.lugar} desde las ${hms(p.inicio)}`;
     if (fuera.length < max) return { icono: cat, tono: cat, titulo: '¿Aún así deseas ir?', texto: `Toma en cuenta que ${fuera.map(uno).join(' y ')}.`, botones: [{ v: 'no', t: 'Cancelar' }, { v: 'si', t: x.ir, pri: true }] };
     return { lleno: true, icono: cat, tono: cat, titulo: x.lleno, texto: `${fuera.length === 1 ? uno(fuera[0]) + '.' : `Ya hay ${fuera.length} personas ${x.lugar}:<br>• ${fuera.map(uno).join('<br>• ')}`}<br><br>Solo se permite${max === 1 ? '' : 'n'} ${max} a la vez. ${cat === 'food' ? `Puedes irte a comer cuando regrese ${max === 1 ? '' : 'alguno '}o le queden ${oc.margenComidaMin} minutos o menos de comida.` : 'Espera a que regrese alguno.'}`,
         botones: [...(cat === 'quality' ? [] : [{ v: 'avisar', t: 'Avísame cuando haya lugar' }]), { v: 'no', t: 'Entendido', pri: true }] };
@@ -151,9 +150,9 @@ function preguntaSalida() {
     const botones = [{ v: 'si', t: 'Salir de todos modos' }, { v: 'no', t: 'Quedarme', pri: true }];
     if (enP) return { icono: 'salir', tono: 'danger', titulo: `Estás en ${{ bath: 'baño', food: 'comida', quality: 'calidad' }[c.activo]}`, texto: 'Si cierras sesión, el tiempo de tu pausa sigue contando hasta que vuelvas a entrar.', botones };
     if (!J || J.cumplio || J.falta <= 60 || ahora >= J.cierra) return null;
-    const r = OMT.renglonJornada(J, { ahora }), det = r?.det.length ? `<br><br>${r.det.join(' · ')}` : '', falta = durTxt(Math.ceil(J.falta / 60));
+    const r = OMT.renglonJornada(J, { ahora }), det = r?.det.length ? `<br><br>${r.det.join(' · ')}` : '', falta = durS(J.falta);
     return { icono: 'arena', tono: 'warn', titulo: `Te faltan ${falta} para tus 8 horas`, botones,
-        texto: ahora < J.salida && m.turno?.salida ? `Tu turno termina a las <b>${hhmm(J.salida)}</b>. El tiempo que estés fuera de Touchpoint se suma a tu hora de salida.${r ? `<br><br>${r.t}.` : ''}` : `${r ? r.t + '.' : `Las completas a las <b>${hhmm(J.sale)}</b>.`} ¿Seguro que quieres salir?${det}` };
+        texto: ahora < J.salida && m.turno?.salida ? `Tu turno termina a las <b>${hhmm(J.salida)}</b>. El tiempo que estés fuera de Touchpoint se suma a tu hora de salida.${r ? `<br><br>${r.t}.` : ''}` : `${r ? r.t + '.' : `Las completas a las <b>${hms(J.sale)}</b>.`} ¿Seguro que quieres salir?${det}` };
 }
 
 // Repite el clic completo, como si fuera del mouse, sobre lo que tocó
@@ -172,11 +171,11 @@ function interceptar(e) {
     revisando = true; const donde = e.target, x = e.clientX, y = e.clientY;
     (async () => {
         if (salir) {
-            if (await B.preguntar(pregunta) !== 'si') return;
+            if (await B.preguntar({ ...pregunta, sigue: preguntaSalida }) !== 'si') return;
             revisando = false; const b = donde.isConnected ? donde : botonSalir(); if (b) return repetirClic('salir', b, x, y); // aunque su menú ya se haya cerrado, el botón sigue ahí
             document.querySelector('.ui-next-gadget.settings')?.click(); setTimeout(() => { const b = botonSalir(); if (b) repetirClic('salir', b, x, y); }, 400); return;
         }
-        const p = evaluar(cat, await pedirOcupacion()), r = p && await B.preguntar(p);
+        const oc = await pedirOcupacion(), p = evaluar(cat, oc), r = p && await B.preguntar({ ...p, sigue: () => evaluar(cat, oc) });
         if (r === 'avisar') avisame(cat); if (p && r !== 'si') return;
         permiso = { cat, ts: Date.now() }; revisando = false; repetirClic(cat, donde, x, y);
     })().catch(() => { if (!salir) repetirClic(cat, donde, x, y); }).finally(() => { revisando = false; });
@@ -203,7 +202,9 @@ async function revisarDespues(cat) {
 const cuantas = () => { const n = /\((\d+)\)/.exec(document.querySelector('.tab-title.interaction .tab-title-text')?.textContent || ''); return n ? +n[1] : null; };
 const ES_ENC = /encuest|survey/i, seLlama = (e) => ES_ENC.test(['tooltip', 'uib-tooltip', 'title', 'aria-label', 'class'].map(a => e.getAttribute(a)).join(' '));
 const iconoEnc = () => [...document.querySelectorAll('.gadget, .ui-next-gadget')].find(seLlama), pestanaEnc = () => [...document.querySelectorAll('li.tab .tab-title-text')].find(e => ES_ENC.test(e.textContent));
-let llamada = 0, huboLlamada = false; // llamada: desde cuándo está en una (0: no está)
+let llamada = 0, huboLlamada = false, vioInter = 0; // llamada: desde cuándo está en una (0: no está) · vioInter: cuándo se vio por última vez la pestaña Interactions
+/** ¿Está en llamada? null = no se sabe: no se encuentra la pestaña Interactions, que es donde se ve (10 s de gracia, por si Touchpoint la está redibujando) */
+const sabeLlamada = () => Date.now() - vioInter < 10000 ? !!llamada : null;
 globalThis.TrackerEnLlamada = () => !!llamada || (cuantas() || 0) > 0; // el chat (chat.js) no suena mientras esté en llamada
 let enc = null, encDesde = 0;         // el gadget: true abierto, false cerrado, null no se sabe
 let encFue = false, encYa = 0, encDicho = false; // encFue: se vio abierto en esta sesión · encYa: cuándo le picó a su icono o dijo que ya está · encDicho: ya se le avisó que está cerrado
@@ -234,7 +235,7 @@ function vigilarEncuestas() {
 }
 function vigilarLlamada() {
     if (esSuper()) return;
-    const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; }
+    const n = cuantas(), hay = n > 0; if (n === null) { if (!estadoTP()) llamada = 0; return; } vioInter = Date.now();
     if (hay && !llamada) { llamada = Date.now(); huboLlamada = true; B.quitarAviso('llamada'); pulso(); } // pulso: la página del asesor sabe al momento que está en llamada (el chat no suena)
     if (hay || !llamada) return; const duro = Date.now() - llamada; llamada = 0; pulso(); if (duro < 5000) return; // timbró y no entró
     const p = pestanaEnc(), falta = faltaEnc() === 'ya';

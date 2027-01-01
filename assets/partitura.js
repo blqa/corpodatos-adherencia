@@ -5,12 +5,12 @@
 //  - Al pasar el mouse por una hora, el tablero dice qué hacía cada quien en ese momento y cuántos había en línea.
 // Solo dibuja. La usan super/dash.html (en vivo y en la bitácora) y super/resumen.html. Los estilos están en panel.css (.pa-…).
 // =====================================================================
-import { hhmm, mmss, morph, pintarListas } from "./panel-vivo.js?v=20270101tm";
-import { clasesDia } from "./regla.js?v=20270101tm";
+import { crono, hhmm, hms, morph, pintarListas } from "./panel-vivo.js?v=20270101seg";
+import { clasesDia } from "./regla.js?v=20270101seg";
 
 const HORA = 3600000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const corta = (ms) => hhmm(ms).replace(/^0/, '');
+const corta = (ms) => hhmm(ms).replace(/^0/, ''), exacta = (ms) => hms(ms).replace(/^0/, ''); // las horas del eje van sin segundos: cada rayita son varios minutos
 const vivo = () => !!(window.FX && window.FX.vivo());
 const y = (L) => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1];
 const PAUSA = { bath: 'Baño', food: 'Comida', quality: 'Calidad' }, EN = { bath: 'en baño', food: 'en comida', quality: 'en calidad' };
@@ -98,7 +98,7 @@ export function crearPartitura(cont, { titulos = '', cielo = true, alTocar = nul
     /** Encima de las pausas de un renglón abierto: su icono y cuánto duró */
     function encima(caja, d) {
         let s = caja.querySelector('.pa-sobre'); if (!s) { s = document.createElement('div'); s.className = 'pa-sobre'; caja.append(s); }
-        const h = d.tramos.filter(T => T.b > o.a && T.a < o.b).map(T => { const px = x(T.a), w = Math.max(P, x(T.b) - px), v = mmss((T.b - T.a) / 1000); return `<span class="rg-ev rg-${T.k}" style="left:${(px + w / 2).toFixed(1)}px"><i class="ph-fill ${{ bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset' }[T.k] || 'ph-plugs'}"></i>${w > 58 ? `<span>${v}</span>` : ''}</span>`; }).join('') + (d.plan ? `<span class="rg-ev rg-plan" style="left:${((x(d.plan.a) + x(d.plan.b)) / 2).toFixed(1)}px"><i class="ph-fill ph-fork-knife"></i></span>` : '');
+        const h = d.tramos.filter(T => T.b > o.a && T.a < o.b).map(T => { const px = x(T.a), w = Math.max(P, x(T.b) - px), v = crono(T.seg ?? (T.b - T.a) / 1000); return `<span class="rg-ev rg-${T.k}" style="left:${(px + w / 2).toFixed(1)}px"><i class="ph-fill ${{ bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset' }[T.k] || 'ph-plugs'}"></i>${w > 72 ? `<span>${v}</span>` : ''}</span>`; }).join('') + (d.plan ? `<span class="rg-ev rg-plan" style="left:${((x(d.plan.a) + x(d.plan.b)) / 2).toFixed(1)}px"><i class="ph-fill ph-fork-knife"></i></span>` : '');
         if (s.__h !== h) { s.__h = h; s.innerHTML = h; }
     }
 
@@ -144,7 +144,7 @@ export function crearPartitura(cont, { titulos = '', cielo = true, alTocar = nul
         lectura(i); antes(i); const caja = fila ? fila.querySelector('.pa-ts') : alto; lupa(caja, i);
         const T = fila && buscar(fila.id, ms); tip.hidden = !T; cont.style.cursor = T?.id && alTocarTramo ? 'pointer' : '';
         if (T) {
-            const f = o.filas.find(q => q.id === fila.id), h = `<i class="rg-k rg-k-${T.k}"></i><b>${mmss((T.b - T.a) / 1000)}</b><span>${T.k === 'fuera' ? 'Fuera de Touchpoint' : PAUSA[T.k]} de ${esc(f.dia.nombre)}<small>${corta(T.a)} a ${T.viva ? 'ahora' : corta(T.b)}${T.id && alTocarTramo ? '. Toca para editarla' : ''}</small></span>`;
+            const f = o.filas.find(q => q.id === fila.id), h = `<i class="rg-k rg-k-${T.k}"></i><b>${crono(T.seg ?? (T.b - T.a) / 1000)}</b><span>${T.k === 'fuera' ? 'Fuera de Touchpoint' : PAUSA[T.k]} de ${esc(f.dia.nombre)}<small>${exacta(T.a)} a ${T.viva ? 'ahora' : exacta(T.b)}${T.id && alTocarTramo ? '. Toca para editarla' : ''}</small></span>`;
             if (tip.__h !== h) { tip.__h = h; tip.innerHTML = h; } const w = tip.offsetWidth, cx = x0 + (x(T.a) + x(T.b)) / 2; tip.style.transform = `translate(${Math.max(x0 - 8, Math.min(x0 + W0 - w + 8, cx - w / 2)).toFixed(0)}px, ${(yTip - tip.offsetHeight - 6).toFixed(0)}px)`;
         }
     }

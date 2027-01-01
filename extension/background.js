@@ -15,7 +15,7 @@ const RAIZ = `projects/${FB.projectId}/databases/(default)/documents`;
 const BASE_URL = `https://firestore.googleapis.com/v1/${RAIZ}`;
 // Al abrir Chrome con archivos nuevos en la carpeta, Chrome toma lo demás pero sigue corriendo el background.js que ya tenía guardado.
 // Por eso la versión va escrita aquí (la pone herramientas/extension.mjs) y se compara con la del manifiesto.
-const VERSION = '2.8';
+const VERSION = '2.9';
 const MANIFIESTO = chrome.runtime.getManifest(), SITIOS = MANIFIESTO.content_scripts[0].matches, ATRASADO = VERSION !== MANIFIESTO.version;
 const MIN = 60000, PULSO_MIN_MS = MIN;
 const LIM = { bath: 'bano', food: 'comida', quality: 'calidad' };
@@ -165,6 +165,7 @@ const conId = (ev, regs) => regs.map((x, n) => ({ id: `${ev.id}-${n}`, ...x }));
 /** Cambio de estado. ts = hora real en que pasó, aunque se mande después */
 function anotar(agenteId, estado, razon = 'NORMAL', ts = Date.now(), mas = {}) {
     if (!agenteId) return Promise.resolve();
+    ts = OMT.enPunto(ts); // al segundo, como lo enseña el reloj: así lo que dura algo siempre es la resta de las dos horas que se ven
     const ev = { id: `${agenteId}-${ts}-${Math.random().toString(36).slice(2, 7)}`, agenteId, estado: estado || null, razon, ts, ...mas };
     return enSerie(async () => {
         anotado = Date.now(); ev.pc = await estaPC();
@@ -371,7 +372,7 @@ chrome.alarms.onAlarm.addListener(async (a) => {
     const m = await espejo(id), t = Date.now(), k = claves(m)[a.name]; if (!k || yaAvise(m, k)) return;
     if (a.name === 'dosmin') {
         const r = resta(m, t); if (r === null || r <= 5 || r > 125 || m.ses.desconectadoEn) return ponerAlarmas(m);
-        await marcar(id, k); avisar('dosmin', `Te quedan ${r > 100 ? '2 minutos' : Math.round(r) + ' segundos'} de ${DE[m.ses.estadoActivo]}`, `Vuelve antes de las ${OMT.hhmm(t + r * 1000)}.`, 'warn', true);
+        await marcar(id, k); avisar('dosmin', `Te quedan ${OMT.durS(Math.round(r))} de ${DE[m.ses.estadoActivo]}`, `Vuelve antes de las ${OMT.hms(Math.round(t + r * 1000))}.`, 'warn', true);
     }
     if (a.name === 'comer' && m.comida && t >= m.comida.ini - 1000 && t < m.comida.fin && !OMT.enPausa(m.ses) && !(m.ses?.tiemposAcumulados?.food >= 60) && await enTouchpoint(id)) {
         await marcar(id, k); avisar('comer', 'Ya te toca comer', `De ${OMT.hhmm(m.comida.ini)} a ${OMT.hhmm(m.comida.fin)}.`, 'food'); // sin sonido: puedes estar en una llamada
@@ -441,8 +442,8 @@ async function ocupacion(yo) {
     const cfg = cfgSnap.exists ? cfgSnap.datos : {}, limites = cfg.limites || {}, t = { ...TURNOS_DEF, ...(cfg.turnos || {}) }, ahora = Date.now(), fuera = { food: [], bath: [], quality: [] };
     sesiones.forEach(s => {
         const k = s.estadoActivo; if (s.id === yo || s.id === SUPER || !esDe(s.fecha) || !fuera[k] || !s.tiempoInicioEstado) return;
-        const op = cat.ops[s.id] || { nombre: s.id, limites: {} }, corre = Math.floor((ahora - s.tiempoInicioEstado) / 1000);
-        const p = { nombre: op.corto || nombreCorto(op.nombre), inicio: s.tiempoInicioEstado, restanSeg: +(op.limites[LIM[k]] || limites[LIM[k]] || (k === 'food' ? 30 : 15)) * 60 - (s.tiemposAcumulados?.[k] || 0) - corre };
+        const op = cat.ops[s.id] || { nombre: s.id, limites: {} }, corre = OMT.lleva(s.tiempoInicioEstado, ahora), le = +(op.limites[LIM[k]] || limites[LIM[k]] || (k === 'food' ? 30 : 15)) * 60 - (s.tiemposAcumulados?.[k] || 0);
+        const p = { nombre: op.corto || nombreCorto(op.nombre), inicio: s.tiempoInicioEstado, restanSeg: le - corre, vuelve: s.tiempoInicioEstado + le * 1000 }; // vuelve: la hora a la que se le acaba
         if (k === 'food' ? p.restanSeg > t.margenComida * 60 : corre < VIGENTE_MIN[k] * 60) fuera[k].push(p); // si le quedan pocos minutos de comida ya no cuenta
     });
     Object.values(fuera).forEach(l => l.sort((a, b) => a.inicio - b.inicio));
@@ -481,7 +482,7 @@ async function recibirPulso(agenteId, diag, tabId) {
 }
 async function enviarPulso(agenteId, diag, forzar = false) {
     if (!agenteId) return;
-    const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '', !!diag.llamada]);
+    const firma = JSON.stringify([!!diag.touchpoint, !!diag.botonSalida, diag.estado || null, diag.estadoTP || '', diag.llamada ?? null]);
     const todos = await lee('ultimoPulso', {}, S), prev = todos[agenteId];
     if (!forzar && prev && prev.firma === firma && Date.now() - prev.ts < PULSO_MIN_MS) return;
     await S.set({ ultimoPulso: { ...todos, [agenteId]: { firma, ts: Date.now() } } });
@@ -493,7 +494,7 @@ async function enviarPulso(agenteId, diag, forzar = false) {
         botonSalida: !!diag.botonSalida,     // ¿encuentra el botón para desconectarlo?
         estado: diag.estado || 'trabajando', // lo que la extensión entendió (bath/food/quality/trabajando/sin_sesion)
         estadoTP: diag.estadoTP || '',       // texto tal cual de Touchpoint (ej. "Disponible")
-        enLlamada: !!diag.llamada            // está en una llamada: el chat no suena (solo avisa con lo visual)
+        enLlamada: diag.llamada ?? null      // true, false o null = no se sabe (no encuentra la pestaña Interactions). En llamada el chat no suena, solo avisa con lo visual
     });
 }
 

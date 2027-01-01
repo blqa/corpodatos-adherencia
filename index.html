@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/vendor/driver.css?v=20261231t">
     <link rel="stylesheet" href="assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="assets/asesor.css?v=20270101aj">
+    <link rel="stylesheet" href="assets/asesor.css?v=20270101seg">
     <script>
         // Si en esta computadora no hay un ID guardado, la entrada se ve de inmediato; si lo hay, se pasa directo a tu página
         try { if (!localStorage.getItem('asesorDashboard')) document.documentElement.classList.add('en-ver'); } catch (e) { document.documentElement.classList.add('en-ver'); }
@@ -112,16 +112,16 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20270101tm";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101tm";
-        import { jornadaDe } from "./assets/jornada.js?v=20270101tm";
+        import { catDe, crearAvisos, cuentas, desconexiones, enPausa, enPunto, hms, lleva } from "./assets/panel-vivo.js?v=20270101seg";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101seg";
+        import { jornadaDe } from "./assets/jornada.js?v=20270101seg";
         import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101tm";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101tm";
-        import { reglaDeEntrada } from "./assets/entrada.js?v=20261231t";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101seg";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101seg";
+        import { reglaDeEntrada } from "./assets/entrada.js?v=20270101seg";
         import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tm";
-        import { clavePara, esAjuste } from "./assets/ajustes.js?v=20270101tm";
-        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=20270101tm";
+        import { clavePara, esAjuste } from "./assets/ajustes.js?v=20270101seg";
+        import { crearAvisoAjustes } from "./assets/aviso-ajustes.js?v=20270101seg";
         import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {
@@ -322,7 +322,7 @@
         // =====================================================================
         const conectadoAhora = () => { const e = ExtEstado.ver(asesorDatos.id); return !!(e && e.touchpoint && Date.now() - e.ultimoPulso < ExtEstado.LIMITE); };
         const miCuenta = () => cuentas(asesorDatos, sesionFirebase, configGlobal);
-        const tardanza = (ms, fecha) => { const h = horarioDe(asesorDatos, fecha); return ms && h?.entrada ? { min: Math.max(0, Math.round((ms - h.entrada) / 60000)), tol: configGlobal.toleranciaEntrada ?? 5 } : null; };
+        const tardanza = (ms, fecha) => { const h = horarioDe(asesorDatos, fecha); return ms && h?.entrada ? { seg: Math.max(0, (enPunto(ms) - h.entrada) / 1000), min: Math.max(0, Math.round((ms - h.entrada) / 60000)), tol: configGlobal.toleranciaEntrada ?? 5 } : null; };
 
         function datosDe(dia) {
             const hoy = dia === diaInicial, ahora = Date.now(), regs = (hoy ? regsHoy : regsOtro) || [], fecha = new Date(dia + 'T12:00:00');
@@ -338,7 +338,7 @@
                 pausas.push({ key, label: metaEstado[key].label, ini: r.inicio || fin - r.duracion_segundos * 1000, fin, seg: r.duracion_segundos });
             });
             if (enPausa(ses) && metaEstado[ses.estadoActivo] && ses.tiempoInicioEstado) {
-                const seg = Math.floor((ahora - ses.tiempoInicioEstado) / 1000); tot[ses.estadoActivo] += seg;
+                const seg = lleva(ses.tiempoInicioEstado, ahora); tot[ses.estadoActivo] += seg;
                 pausas.push({ key: ses.estadoActivo, label: metaEstado[ses.estadoActivo].label, ini: ses.tiempoInicioEstado, fin: ahora, seg, enCurso: true });
             }
             return { tot, pausas };
@@ -473,7 +473,7 @@
         }
         /** En la pestaña del navegador: a qué hora vuelves, aunque estés en Touchpoint */
         function rotular() {
-            const c = miCuenta(), t = c.activo && c.vuelve ? `${c.resta > 0 ? 'Vuelve' : 'Debías volver'} ${hhmm(c.vuelve)} | ${metaEstado[c.activo].label}` : 'Mi adherencia';
+            const c = miCuenta(), t = c.activo && c.vuelve ? `${c.resta > 0 ? 'Vuelve' : 'Debías volver'} ${hms(c.vuelve)} | ${metaEstado[c.activo].label}` : 'Mi adherencia';
             const tt = (window.OMTChat?.prefijo?.() || '') + t; // el "(2)" de mensajes sin leer del chat
             if (document.title !== tt) document.title = tt;
         }

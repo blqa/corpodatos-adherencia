@@ -14,8 +14,8 @@
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
     <script src="../assets/ext-estado.js?v=20261231t"></script>
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="../assets/fx.js?v=20261231t" defer></script>
@@ -50,7 +50,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20270101tm";
+        import { enPausa, hms, lleva, pintarListas } from "../assets/panel-vivo.js?v=20270101seg";
         import { marcarSoloTiempos, saberCuenta } from "../assets/cuentas.js?v=20270101tm";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
@@ -75,7 +75,7 @@
                 const ses = E.ses[id], e = window.ExtEstado.ver(id, ses), viva = !!(e && e.touchpoint && Date.now() - e.ultimoPulso < window.ExtEstado.LIMITE);
                 if (!ses?.primeraConexion && !viva) return null; // quien no ha entrado hoy no aparece
                 const t = ses?.tiemposAcumulados || {}, act = enPausa(ses) && META[ses.estadoActivo] ? ses.estadoActivo : null, desde = act ? ses.tiempoInicioEstado || ahora : null;
-                const corre = act ? Math.max(0, Math.floor((ahora - desde) / 1000)) : 0, usado = Object.fromEntries(K.map(k => [k, (t[k] || 0) + (k === act ? corre : 0)]));
+                const corre = act ? lleva(desde, ahora) : 0, usado = Object.fromEntries(K.map(k => [k, (t[k] || 0) + (k === act ? corre : 0)]));
                 return { k: clave(id), nombre, act, desde, corre, usado, esta: viva || !!act };
             }).filter(Boolean);
         }
@@ -90,7 +90,7 @@
                 <div class="ti-f ${p.esta ? '' : 'ti-no'}" ${p.act ? `data-e="${p.act}"` : ''}><b>${esc(p.nombre)}</b>${rayas(p)}${K.map(k => `<span class="ti-n" data-t="${META[k].t}" style="--k:var(--serie-${k})">${p.usado[k] ? `<num-vivo s="${p.usado[k]}"></num-vivo>` : '<span class="pa-nada">0</span>'}</span>`).join('')}
                     <span class="ti-a">${p.act ? `<b><num-vivo s="${p.corre}"></num-vivo></b>${META[p.act].t}` : (p.esta ? 'Conectado' : 'Desconectado')}</span></div>` })) }]);
         }
-        const hora = (ms) => hhmm(ms).replace(/^0/, '');
+        const hora = (ms) => hms(ms).replace(/^0/, '');
         function tic() { const d = new Date(); $('reloj').textContent = hora(d.getTime()); if (isoDia(d) !== dia) location.reload(); if (!document.hidden) pintar(); }
 
         let ya = false;

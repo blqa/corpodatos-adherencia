@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
@@ -94,12 +94,13 @@
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel } from "../assets/cuentas.js?v=20270101tm";
         import { sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { esAjuste } from "../assets/ajustes.js?v=20270101tm";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101seg";
 
-        import { diaPasado } from "../assets/monitor.js?v=20270101tm";
-        import { crearPartitura } from "../assets/partitura.js?v=20270101tm";
+        import { diaPasado } from "../assets/monitor.js?v=20270101seg";
+        import { crearPartitura } from "../assets/partitura.js?v=20270101seg";
         import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { durHtml } from "../assets/ahora.js?v=20270101tm";
+        import { segHtml } from "../assets/ahora.js?v=20270101seg";
+        import { crono, durS, hms, lleva } from "../assets/panel-vivo.js?v=20270101seg";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -117,13 +118,7 @@
         const $ = (id) => document.getElementById(id);
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const getFechaISO = (date) => new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-        const formatearTiempo = (seg) => {
-            if (!seg || seg <= 0) return "0 min";
-            if (seg < 60) return Math.round(seg) + " s";
-            const t = Math.round(seg / 60), h = Math.floor(t / 60), m = t % 60;
-            return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
-        };
-        const formatearHora = (ms) => ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+        const formatearHora = (ms) => ms ? hms(ms) : '—';
 
         const CAT_LABEL = { bath: 'Baño', food: 'Comida', quality: 'Calidad' };
         const ESTADO_NORM = { bath: 'bath', 'Baño': 'bath', food: 'food', 'Comida': 'food', quality: 'quality', 'Calidad': 'quality' };
@@ -208,8 +203,6 @@
             if ([...vistos.keys()].includes(previo)) sel.value = previo;
         }
 
-        const minTxt = (seg) => formatearTiempo(seg);
-
         // Convierte los registros en momentos: cada pausa se vuelve "Salió a…" y "Regresó de…"
         function construirMomentos() {
             const m = [];
@@ -258,7 +251,7 @@
                 const op = OPERADORES[sx.id] || {};
                 const base = { id: sx.id, nombre: op.nombre || op.nombreCorto || sx.id };
                 if (!yaSalio(sx.id, cat, sx.tiempoInicioEstado)) { salidas.push({ id: sx.id, cat, ms: sx.tiempoInicioEstado }); m.push({ ...base, ms: sx.tiempoInicioEstado, tipo: 'sale', cat }); }
-                m.push({ ...base, ms: Date.now(), tipo: 'sigue', cat, inicio: sx.tiempoInicioEstado, dur: Math.floor((Date.now() - sx.tiempoInicioEstado) / 1000), fueraTP: !!sx.desconectadoEn });
+                m.push({ ...base, ms: Date.now(), tipo: 'sigue', cat, inicio: sx.tiempoInicioEstado, dur: lleva(sx.tiempoInicioEstado), fueraTP: !!sx.desconectadoEn });
             });
             return m.sort((a, b) => a.ms - b.ms);
         }
@@ -270,26 +263,26 @@
                 case 'login': k = 'x'; que = 'Se conectó'; break;
                 case 'sale': que = x.cat === 'bath' ? 'Salió al baño' : (x.cat === 'food' ? 'Salió a comer' : 'Se puso en calidad'); break;
                 case 'regresa': {
-                    que = `Regresó de ${L}`; det = `Estuvo <b>${minTxt(x.dur)}</b>`;
+                    que = `Regresó de ${L}`; det = `Estuvo <b>${durS(x.dur)}</b>`;
                     if (x.lim) {
-                        const pasado = x.acum - x.lim; det += `, lleva ${minTxt(x.acum)} de ${Math.round(x.lim / 60)} min hoy`;
-                        if (pasado >= 60) det += `. <b class="c-danger">Se pasó ${minTxt(pasado)}</b>`;
+                        const pasado = x.acum - x.lim; det += `, lleva ${durS(x.acum)} de ${Math.round(x.lim / 60)} min hoy`;
+                        if (pasado >= 60) det += `. <b class="c-danger">Se pasó ${durS(pasado)}</b>`;
                     }
-                    if (x.fuera !== null) nota = `${x.motivo === 'expulsion' ? 'Touchpoint lo sacó por pasarse de su tiempo' : 'Se salió de Touchpoint durante la pausa'} y volvió a entrar ${minTxt(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${minTxt(x.dur)}.`;
+                    if (x.fuera !== null) nota = `${x.motivo === 'expulsion' ? 'Touchpoint lo sacó por pasarse de su tiempo' : 'Se salió de Touchpoint durante la pausa'} y volvió a entrar ${durS(x.fuera)} después. Ese tiempo fuera cuenta dentro de los ${durS(x.dur)}.`;
                     break;
                 }
                 case 'expulsion': k = 'mal'; que = 'Touchpoint lo sacó por pasarse de tiempo';
                     if (x.cat) {
                         const previo = x.acum - x.dur, lim = x.lim ? `, su límite es ${Math.round(x.lim / 60)} min` : '';
-                        det = previo > 0 ? `Llevaba ${minTxt(x.dur)} en esta pausa y ${minTxt(previo)} de antes: <b>${minTxt(x.acum)}</b> de ${L}${lim}` : `Llevaba <b>${minTxt(x.dur)}</b> de ${L}${lim}`;
+                        det = previo > 0 ? `Llevaba ${durS(x.dur)} en esta pausa y ${durS(previo)} de antes: <b>${durS(x.acum)}</b> de ${L}${lim}` : `Llevaba <b>${durS(x.dur)}</b> de ${L}${lim}`;
                         nota = `Su tiempo de ${L} sigue contando hasta que vuelva a entrar a Touchpoint.`;
                     }
                     break;
-                case 'salioTP': k = 'mal'; que = 'Cerró Touchpoint estando en pausa'; det = `Llevaba ${minTxt(x.dur)} en esta pausa, ${minTxt(x.acum)} de ${L} en el día`; nota = 'Su tiempo sigue contando hasta que vuelva a entrar.'; break;
+                case 'salioTP': k = 'mal'; que = 'Cerró Touchpoint estando en pausa'; det = `Llevaba ${durS(x.dur)} en esta pausa, ${durS(x.acum)} de ${L} en el día`; nota = 'Su tiempo sigue contando hasta que vuelva a entrar.'; break;
                 case 'logout': que = 'Cerró sesión en Touchpoint'; break;
-                case 'volvio': k = 'x'; que = 'Volvió a entrar a Touchpoint'; det = `Estuvo <b>${minTxt(x.dur)}</b> fuera`; break;
+                case 'volvio': k = 'x'; que = 'Volvió a entrar a Touchpoint'; det = `Estuvo <b>${durS(x.dur)}</b> fuera`; break;
                 case 'sinturno': k = 'aviso'; que = `Se puso en ${x.cat ? L : 'pausa'} sin que le tocara turno`; break;
-                case 'sigue': que = `Sigue en ${L}`; det = `Lleva <b>${minTxt(x.dur)}</b>${x.fueraTP ? ', está fuera de Touchpoint' : ''}`; break;
+                case 'sigue': que = `Sigue en ${L}`; det = `Lleva <b>${durS(x.dur)}</b>${x.fueraTP ? ', está fuera de Touchpoint' : ''}`; break;
             }
             return `<div class="ev"><time>${x.tipo === 'sigue' ? 'ahora' : formatearHora(x.ms)}</time><i class="rg-k rg-k-${k}"></i><b>${esc(corto(x))}</b><span>${que}</span><p>${det}${nota ? `<small class="c-danger">${nota}</small>` : ''}</p></div>`;
         }
@@ -329,20 +322,20 @@
                 if (x.tipo === 'sinturno') { a.sinTurno++; tSin++; }
             });
             $('td-conectados').textContent = orden.length; $('td-sinturno').textContent = tSin; $('td-expulsiones').textContent = tExp;
-            $('td-expulsiones').classList.toggle('c-danger', tExp > 0); $('td-nolisto').innerHTML = durHtml(tNoListo / 60);
+            $('td-expulsiones').classList.toggle('c-danger', tExp > 0); $('td-nolisto').innerHTML = segHtml(tNoListo);
 
             const total = (a) => a.bath + a.food + a.quality;
             orden.sort((x, y) => total(porAsesor[y]) - total(porAsesor[x]));
             const celda = (id, cat, seg) => {
                 const lim = limiteSeg(id, cat), pasado = lim && seg - lim >= 60 ? seg - lim : 0;
-                return `<div class="pa-c ${pasado ? 'pa-mal' : ''}">${seg ? minTxt(seg) : '<span class="pa-nada">0</span>'}${pasado ? `<small>+${minTxt(pasado)}</small>` : ''}</div>`;
+                return `<div class="pa-c ${pasado ? 'pa-mal' : ''}">${seg ? crono(seg) : '<span class="pa-nada">0</span>'}${pasado ? `<small>+${crono(pasado)}</small>` : ''}</div>`;
             };
             const filas = orden.map(id => {
                 const a = porAsesor[id], d = diaPasado({ nombre: a.nombre, regs: datosDia.filter(r => r.asesor_id === id), ag: OPERADORES[id], fecha }), ses = hoy && sesionesHoy.find(x => x.id === id && sesionDeHoy(x));
                 d.tramos = [...d.tramos, ...a.sueltas].sort((x, y) => x.a - y.a); if (d.desde === null && a.sueltas.length) d.desde = a.sueltas[0].a;
                 if (ses && !datosDia.some(r => r.asesor_id === id && r.tipo_evento === 'LOGOUT_MANUAL' && r.fin === d.hasta)) d.hasta = ahora; // hoy: sigue conectado
                 const marcas = [a.expulsiones ? (a.expulsiones > 1 ? `${a.expulsiones} expulsiones` : '1 expulsión') : '', a.sinTurno ? `${a.sinTurno} sin turno` : ''].filter(Boolean).join(', ');
-                return { id: 'tt-' + id, dia: d, html: `<div class="pa-f pa-fila resumen-fila" data-id="${esc(id)}"><div class="pa-izq"><button type="button" class="pa-nom">${esc(a.nombre)}</button><small class="${marcas ? 'c-danger' : ''}">${marcas || (d.desde ? `${formatearHora(d.desde).replace(/^0/, '')} a ${formatearHora(d.hasta).replace(/^0/, '')}` : '')}</small></div><div class="pa-r" data-suyo></div>${celda(id, 'bath', a.bath)}${celda(id, 'food', a.food)}${celda(id, 'quality', a.quality)}<div class="pa-c"><b>${minTxt(total(a))}</b></div></div>` };
+                return { id: 'tt-' + id, dia: d, html: `<div class="pa-f pa-fila resumen-fila" data-id="${esc(id)}"><div class="pa-izq"><button type="button" class="pa-nom">${esc(a.nombre)}</button><small class="${marcas ? 'c-danger' : ''}">${marcas || (d.desde ? `${formatearHora(d.desde).replace(/^0/, '')} a ${formatearHora(d.hasta).replace(/^0/, '')}` : '')}</small></div><div class="pa-r" data-suyo></div>${celda(id, 'bath', a.bath)}${celda(id, 'food', a.food)}${celda(id, 'quality', a.quality)}<div class="pa-c"><b>${crono(total(a))}</b></div></div>` };
             });
             const hs = filas.flatMap(f => [f.dia.turno?.[0], f.dia.turno?.[1], f.dia.desde && f.dia.desde + 600000, f.dia.hasta && f.dia.hasta - 600000, ...f.dia.tramos.flatMap(T => [T.a, T.b])].filter(Boolean)), m = 1800000;
             const A = hs.length ? Math.floor(Math.min(...hs) / m) * m : new Date(fecha).setHours(7, 0, 0, 0), B = hs.length ? Math.max(A + 8 * 3600000, Math.ceil(Math.max(...hs) / m) * m) : new Date(fecha).setHours(22, 0, 0, 0);

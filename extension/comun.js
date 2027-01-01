@@ -1,9 +1,20 @@
 // ARCHIVO GENERADO por herramientas/extension.mjs con lo que ya usa la página (assets/). No se edita a mano.
 globalThis.OMT = (() => {
+// ---------- assets/panel-vivo.js: horas y tiempos con segundos ----------
 const pad = (n) => String(n).padStart(2, '0');
-const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+// Todo lo que se midió o se calcula de lo medido va con segundos, sin redondear: crono(), hms() y durS().
+// hhmm() es solo para lo que se programa en horas y minutos: turnos, comidas, límites y las horas de los ejes.
+/** Cuánto duró: 0:12:34 */
+const crono = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+/** A qué hora pasó: 08:16:05 */
+const hms = (ms) => `${hhmm(ms)}:${pad(new Date(ms).getSeconds())}`;
 const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const durTxt = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
+/** Con letra, para las frases: 1 h 05 min 09 s · 4 min 05 s · 45 s */
+const durS = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return s < 60 ? `${r} s` : `${h ? `${h} h ${pad(m)}` : m} min ${pad(r)} s`; };
+/** El segundo que marca el reloj: con él, lo que falta y la hora que se ve siempre cuadran */
+const enPunto = (ms) => Math.floor(ms / 1000) * 1000;
+/** Cuánto lleva algo que sigue corriendo: la hora que marca el reloj menos la hora en que empezó, tal como se ven */
+const lleva = (ini, ahora = Date.now()) => Math.max(0, (enPunto(ahora) - enPunto(ini)) / 1000);
 
 // ---------- assets/horarios.js ----------
 const horarios = (() => {
@@ -216,13 +227,13 @@ function cuentas(ag, ses, cfg, ahora = Date.now()) {
     const t = ses?.tiemposAcumulados || {};
     const usado = { bath: t.bath || 0, food: t.food || 0, quality: t.quality || 0 };
     const activo = enPausa(ses) ? ses.estadoActivo : null;
-    const corre = activo && ses.tiempoInicioEstado ? Math.max(0, Math.floor((ahora - ses.tiempoInicioEstado) / 1000)) : 0;
+    const corre = activo && ses.tiempoInicioEstado ? lleva(ses.tiempoInicioEstado, ahora) : 0;
     if (activo && usado[activo] !== undefined) usado[activo] += corre;
     const lim = { bath: (ag.limites?.bano || cfg.limites.bano) * 60, food: (ag.limites?.comida || cfg.limites.comida) * 60, quality: 0 };
     const exc = { bath: usado.bath >= lim.bath, food: usado.food >= lim.food, quality: false };
     const resta = activo && lim[activo] ? lim[activo] - usado[activo] : null;
     return { usado, lim, exc, activo, corre, resta, excede: exc.bath || exc.food, noListo: usado.bath + usado.food + usado.quality,
-        vuelve: resta !== null ? ahora + resta * 1000 : null };
+        vuelve: resta !== null ? (ses.tiempoInicioEstado ? ses.tiempoInicioEstado + (lim[activo] - (t[activo] || 0)) * 1000 : ahora + resta * 1000) : null }; // desde que salió, para que la hora no brinque
 }
 const NORM = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
 const catDe = (r) => NORM[r.estado] || null;
@@ -254,7 +265,7 @@ function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida =
         if (!d.fin && !d.sigue && !d.salida) d.fin = Regresos.ver(r.asesor_id, ini);
         L.push(d);
     });
-    return L.map(d => ({ ...d, seg: d.fin ? Math.round((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? Math.round((ahora - d.ini) / 1000) : null) }))
+    return L.map(d => ({ ...d, seg: d.fin ? Math.floor((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? lleva(d.ini, ahora) : null) }))
         .filter(d => d.seg === null || d.seg >= 30); // menos de medio minuto es una recarga
 }
 
@@ -267,15 +278,14 @@ const jornada = (() => {
 //  - Antes de las 7:00 y después de las 22:00 no cuenta (apertura y cierre de la campaña).
 //  - El tiempo fuera de Touchpoint no es tiempo conectado, tampoco si se salió en plena pausa.
 //  - Se perdona 1 minuto.
+//  - Va al segundo y sin redondear: lo que falta, lo extra y la hora de salida cuadran con la hora que marca el reloj.
 // Solo cálculos y texto. Lo usan index.html (computadora y teléfono) y super/dash.html.
 // =====================================================================
-
 
 
 const MIN = 60000;
 const JORNADA = 480 * MIN, ABRE = 7, CIERRA = 22, PERDONA = 60;
 const aLas = (ms, h) => new Date(ms).setHours(h, 0, 0, 0);
-const alMinuto = (ms) => Math.ceil(ms / MIN) * MIN;
 
 /**
  * entro: primera conexión (ms) · h: su turno { entrada, salida } o null · c: cuentas() · desc: desconexiones() de hoy
@@ -283,11 +293,12 @@ const alMinuto = (ms) => Math.ceil(ms / MIN) * MIN;
  */
 function jornadaDe({ entro, h = null, c, desc = [], sigue = true, ultimo = 0, ahora = Date.now() }) {
     if (!entro) return null;
+    entro = enPunto(entro); ahora = enPunto(ahora);
     const turno = h?.entrada && h?.salida > h.entrada ? h : null;
     const desde = Math.max(entro, aLas(entro, ABRE)), salida = turno ? turno.salida : desde + JORNADA, cierra = Math.max(aLas(entro, CIERRA), salida);
     // ¿Ya se fue? Cerró sesión al terminar su turno (o después) y no ha vuelto
     const ult = sigue ? null : desc.find(d => d.sigue && !d.cat), seFue = !sigue && (!!ult?.salida || !turno || ahora >= turno.salida);
-    const fin = !seFue ? ahora : (ult ? ult.ini : Math.min(ahora, Math.max(ultimo, desde)));
+    const fin = !seFue ? ahora : enPunto(ult ? ult.ini : Math.min(ahora, Math.max(ultimo, desde)));
 
     // Excedentes en segundos. Lo que pasó fuera de Touchpoint dentro de una pausa se resta sin contarlo dos veces.
     const cuentan = desc.filter(d => d.seg && !d.salida && !(seFue && d === ult));
@@ -311,7 +322,7 @@ function jornadaDe({ entro, h = null, c, desc = [], sigue = true, ultimo = 0, ah
     return {
         desde, salida, cierra, fin: tope, seFue, antes, tarde, bano, comida, fuera, exced, debe, noCabe, completa,
         sinHora: desc.filter(d => !d.salida && d.seg === null).length,
-        sale: noCabe ? cierra : (debe ? alMinuto(completa) : salida),
+        sale: noCabe ? cierra : (debe ? completa : salida),
         cubierto: exced > PERDONA && !debe,                          // debía, pero lo paga lo que entró antes
         cumplio,
         extra: cumplio ? Math.max(0, Math.floor((tope - completa) / 1000)) : 0,
@@ -321,31 +332,29 @@ function jornadaDe({ entro, h = null, c, desc = [], sigue = true, ultimo = 0, ah
 
 /** De qué se compone lo que debe: ["19 min 25 s de comida", "4 min 43 s fuera de Touchpoint", …] */
 function partes(J, tu = true) {
-    // En minutos y segundos con letra: "10:00" aquí se confunde con una hora
-    const L = [], T = (s) => { s = Math.round(s); return s >= 3600 ? durTxt(s / 60) : [s >= 60 ? `${Math.floor(s / 60)} min` : '', s % 60 ? `${s % 60} s` : ''].filter(Boolean).join(' '); };
+    const L = [], T = durS; // con letra: "0:10:00" aquí se confunde con una hora
     if (J.bano >= 1) L.push(`${T(J.bano)} de baño`);
     if (J.comida >= 1) L.push(`${T(J.comida)} de comida`);
     if (J.fuera >= 1) L.push(`${T(J.fuera)} fuera de Touchpoint`);
-    if (J.tarde >= PERDONA) L.push(`${tu ? 'entraste' : 'entró'} ${T(J.tarde)} después`);
+    if (J.tarde >= 1) L.push(`${tu ? 'entraste' : 'entró'} ${T(J.tarde)} después`);
     if (J.sinHora) L.push(`${J.sinHora === 1 ? 'una desconexión' : `${J.sinHora} desconexiones`} sin hora de regreso`);
     return L;
 }
-const aprox = (seg) => durTxt(Math.ceil(seg / 60));
-const extraTxt = (seg) => durTxt(Math.floor(seg / 60));
 
 /** El renglón chico del asesor: qué debe y a qué hora lo paga. null = no hay nada que decir. */
 function renglonJornada(J, { enPausa = false, ahora = Date.now() } = {}) {
     if (!J) return null;
+    ahora = enPunto(ahora);
     const det = partes(J);
-    if (J.cumplio && enPausa && J.extra >= 60) return { tono: 'ok', icono: 'ph-check-circle', t: `Ya cumpliste tus 8 horas y llevas <b>${extraTxt(J.extra)}</b> extra`, det: [] };
+    if (J.cumplio && enPausa && J.extra >= 1) return { tono: 'ok', icono: 'ph-check-circle', t: `Ya cumpliste tus 8 horas y llevas <b>${durS(J.extra)}</b> extra`, det: [] };
     if (J.cumplio) return J.exced > PERDONA ? { tono: 'ok', icono: 'ph-check-circle', t: 'Ya pagaste tus excedentes', det } : null;
-    if (J.seFue || ahora >= J.cierra) return J.falta > PERDONA ? { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te faltaron <b>${aprox(J.falta)}</b> para tus 8 horas`, det } : null;
-    if (J.noCabe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te van a faltar <b>${aprox(J.noCabe)}</b> para tus 8 horas: a las ${hhmm(J.cierra)} es el cierre`, det };
-    if (J.debe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Para ${J.exced > PERDONA ? 'pagar tus excedentes' : 'completar tus 8 horas'} deberías salir a las <b>${hhmm(J.sale)}</b>${ahora >= J.salida ? `, en ${aprox((J.sale - ahora) / 1000)}` : ''}`, det };
+    if (J.seFue || ahora >= J.cierra) return J.falta > PERDONA ? { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te faltaron <b>${durS(J.falta)}</b> para tus 8 horas`, det } : null;
+    if (J.noCabe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te van a faltar <b>${durS(J.noCabe)}</b> para tus 8 horas: a las ${hhmm(J.cierra)} es el cierre`, det };
+    if (J.debe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Para ${J.exced > PERDONA ? 'pagar tus excedentes' : 'completar tus 8 horas'} deberías salir a las <b>${hms(J.sale).replace(/^0/, '')}</b>${ahora >= J.salida ? `, en ${durS((J.sale - ahora) / 1000)}` : ''}`, det };
     if (J.cubierto) return { tono: 'ok', icono: 'ph-check-circle', t: 'Tus excedentes ya quedan pagados porque entraste antes', det };
     return null;
 }
-return { jornadaDe, renglonJornada, partes, extraTxt };
+return { jornadaDe, renglonJornada, partes };
 })();
 
 /** Todo lo de hoy de un asesor a partir de lo que guarda la extensión en esta PC. dentro: se ve su sesión de Touchpoint */
@@ -368,5 +377,5 @@ async function carpeta() {
         return { version, completa: true };
     } catch (e) { return { version, completa: false }; } // se está copiando
 }
-return { carpeta, mmss, hhmm, durTxt, enPausa, cuentas, desconexiones, miDia, ...horarios, ...jornada };
+return { carpeta, crono, hms, hhmm, durS, enPunto, lleva, enPausa, cuentas, desconexiones, miDia, ...horarios, ...jornada };
 })();

@@ -26,9 +26,10 @@ globalThis.TrackerBarra = (() => {
     };
     const ico = (n) => `<svg class="ico" viewBox="0 0 256 256" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const { hhmm, mmss, durTxt } = OMT, DE = { bath: 'baño', food: 'comida', quality: 'calidad' };
+    const { hhmm, hms, crono, durS, lleva } = OMT, DE = { bath: 'baño', food: 'comida', quality: 'calidad' };
     const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden;
-    const largo = (s) => { s = Math.max(0, Math.floor(s)); return s >= 3600 ? `${Math.floor(s / 3600)}:${mmss(s % 3600)}` : mmss(s); };
+    // Lo que se midió va con segundos (0:12:34 · 08:16:05 · 4 min 05 s). Sin segundos, solo lo que se programa: su turno, su comida, los límites y el cierre
+    const aSalir = (J, h) => (J.debe && !J.noCabe) || !h?.salida ? hms(J.sale) : hhmm(J.sale);
 
     let fija = false; // true en la ventanita de la extensión: sin arrastrar y con la tarjeta siempre abierta
     const CSS = `
@@ -56,7 +57,7 @@ globalThis.TrackerBarra = (() => {
     .aro .v{stroke:var(--c);stroke-linecap:round;stroke-dasharray:97.4;stroke-dashoffset:97.4;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1),stroke .3s}
     .aro .ico{position:absolute;inset:0;margin:auto;font-size:14px}
     .txt{min-width:0;display:flex;flex-direction:column;justify-content:center}
-    .t{display:flex;align-items:baseline;gap:5px;font-size:12.5px;font-weight:650;white-space:nowrap;line-height:15px} .tt{overflow:hidden;text-overflow:ellipsis}
+    .t,.s,.nota,.lugar,.aviso p,.caja h2,.caja p{font-variant-numeric:tabular-nums} .t{display:flex;align-items:baseline;gap:5px;font-size:12.5px;font-weight:650;white-space:nowrap;line-height:15px} .tt{overflow:hidden;text-overflow:ellipsis}
     .reloj{font-size:16px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--c);display:inline-flex;line-height:17px}
     .d{position:relative;display:inline-block;overflow:hidden;height:17px} .d i{font-style:normal;display:block} .d i+i{position:absolute;inset:0}
     .s{font-size:11px;line-height:13px;color:var(--tinta3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px} .s b{color:var(--tinta)} .s.fuerte{color:var(--warn)} .s.fuerte b{color:var(--warn)}
@@ -169,25 +170,25 @@ globalThis.TrackerBarra = (() => {
     // ---------- Qué dice la barrita ----------
     // { c: color, i: icono, r: reloj, t: título, s: renglón chico, f: renglón en color, a: aro de 0 a 1, corre: en una pausa }
     function vista({ m, dentro, ahora, dia, llamada, faltaEnc }) {
-        const { ses, c, enP, J } = dia, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), nota = r && { s: J.noCabe && !J.cumplio && !J.seFue && ahora < J.cierra ? `Te van a faltar <b>${durTxt(Math.ceil(J.noCabe / 60))}</b>, a las ${hhmm(J.cierra)} es el cierre` : r.t.replace(/(<\/b>),.*$/, '$1'), f: r.tono === 'warn' };
+        const { ses, c, enP, J } = dia, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), nota = r && { s: J.noCabe && !J.cumplio && !J.seFue && ahora < J.cierra ? `Te van a faltar <b>${durS(J.noCabe)}</b>, a las ${hhmm(J.cierra)} es el cierre` : r.t.replace(/(<\/b>),.*$/, '$1').replace('deberías salir', 'sales'), f: r.tono === 'warn' };
         if (enP) {
             const k = c.activo, fuera = !!ses.desconectadoEn && !dentro, sigue = 'Fuera de Touchpoint, sigue contando';
-            if (c.resta === null) return { c: fuera ? 'danger' : k, i: fuera ? 'salir' : k, r: largo(c.corre), t: `en ${DE[k]}`, s: fuera ? sigue : `Desde las ${hhmm(ses.tiempoInicioEstado)}`, a: 1, corre: true };
-            if (c.resta <= 0) return { c: 'danger', i: fuera ? 'salir' : k, r: '+' + largo(-c.resta), t: `de más en ${DE[k]}`, s: fuera ? sigue : `Debías volver a las ${hhmm(c.vuelve)}`, a: 1, corre: true };
-            return { c: fuera ? 'danger' : c.resta <= 120 ? 'warn' : k, i: fuera ? 'salir' : k, r: largo(c.resta), t: `te quedan de ${DE[k]}`, s: fuera ? sigue : `Vuelve antes de las ${hhmm(c.vuelve)}`, a: c.resta / c.lim[k], corre: true, late: c.resta <= 120 };
+            if (c.resta === null) return { c: fuera ? 'danger' : k, i: fuera ? 'salir' : k, r: crono(c.corre), t: `en ${DE[k]}`, s: fuera ? sigue : `Desde las ${hms(ses.tiempoInicioEstado)}`, a: 1, corre: true };
+            if (c.resta <= 0) return { c: 'danger', i: fuera ? 'salir' : k, r: '+' + crono(-c.resta), t: `de más en ${DE[k]}`, s: fuera ? sigue : `Debías volver a las ${hms(c.vuelve)}`, a: 1, corre: true };
+            return { c: fuera ? 'danger' : c.resta <= 120 ? 'warn' : k, i: fuera ? 'salir' : k, r: crono(c.resta), t: `te quedan de ${DE[k]}`, s: fuera ? sigue : `Vuelve antes de las ${hms(c.vuelve)}`, a: c.resta / c.lim[k], corre: true, late: c.resta <= 120 };
         }
-        const h = m.turno, salio = !dentro && !ses.tiempoInicioEstado && ses.ultimaDesconexion, extra = J.extra >= 60 ? `${durTxt(Math.floor(J.extra / 60))} de tiempo extra` : '';
-        if (salio && J.seFue) return { c: J.cumplio ? 'ok' : 'marca', i: J.cumplio ? 'ok' : 'meta', t: J.cumplio ? '8 horas cumplidas' : 'Terminaste tu turno', s: extra ? `Hiciste ${extra}` : nota?.s || `De ${hhmm(J.desde)} a ${hhmm(J.fin)}`, a: 1 };
-        if (salio) return { c: 'danger', i: 'salir', r: largo((ahora - ses.ultimaDesconexion) / 1000), t: 'fuera de Touchpoint', s: 'Se suma a tu hora de salida', a: 1, corre: true };
+        const h = m.turno, salio = !dentro && !ses.tiempoInicioEstado && ses.ultimaDesconexion, extra = J.extra >= 1 ? `${durS(J.extra)} de tiempo extra` : '';
+        if (salio && J.seFue) return { c: J.cumplio ? 'ok' : 'marca', i: J.cumplio ? 'ok' : 'meta', t: J.cumplio ? '8 horas cumplidas' : 'Terminaste tu turno', s: extra ? `Hiciste ${extra}` : nota?.s || `De ${hms(J.desde)} a ${hms(J.fin)}`, a: 1 };
+        if (salio) return { c: 'danger', i: 'salir', r: crono(lleva(ses.ultimaDesconexion, ahora)), t: 'fuera de Touchpoint', s: 'Se suma a tu hora de salida', a: 1, corre: true };
         // Lo que hay que recordarle ahorita. Si son varias cosas, se turnan cada 6 segundos
         const come = !J.cumplio && m.comida && c.usado.food < 60 && ahora >= m.comida.ini && ahora < m.comida.fin, L = [];
         if (faltaEnc) L.push(faltaEnc === 'ya' ? { s: 'Abre <b>Encuestas</b> y déjalo abierto todo el turno', f: true } : { s: 'Antes de tu primera llamada, abre <b>Encuestas</b>' });
         if (llamada) L.push({ s: 'Al terminar: pícale al <b>botón azul</b> de Encuestas' });
         if (come) L.push({ s: `Ya te toca comer, hasta las ${hhmm(m.comida.fin)}` }); else if (nota?.f && !J.cumplio) L.push(nota);
         const toca = L[Math.floor(ahora / 6000) % L.length];
-        if (J.cumplio) return { c: 'ok', i: 'ok', t: '8 horas cumplidas', a: 1, ...(toca || { s: extra ? `Llevas ${extra}` : ahora < J.salida ? `Sales a las ${hhmm(J.salida)}` : nota?.s || 'Desde aquí ya es tiempo extra' }) };
-        return { c: come ? 'food' : 'marca', i: come ? 'food' : 'reloj', t: `${durTxt(Math.floor((28800 - J.falta) / 60))} de 8 h`, a: 1 - J.falta / 28800,
-            ...(toca || nota || { s: `Sales a las ${hhmm(J.sale)}${h && !h.descanso && m.comida && c.usado.food < 60 && ahora < m.comida.ini ? ` · Comes a las ${hhmm(m.comida.ini)}` : ''}` }) };
+        if (J.cumplio) return { c: 'ok', i: 'ok', t: '8 horas cumplidas', a: 1, ...(toca || { s: extra ? `Llevas ${extra}` : ahora < J.salida ? `Sales a las ${aSalir({ ...J, debe: 0, sale: J.salida }, h)}` : nota?.s || 'Desde aquí ya es tiempo extra' }) };
+        return { c: come ? 'food' : 'marca', i: come ? 'food' : 'reloj', t: `${crono(28800 - J.falta)} de 8 h`, a: 1 - J.falta / 28800,
+            ...(toca || nota || { s: `Sales a las ${aSalir(J, h)}${h && !h.descanso && m.comida && c.usado.food < 60 && ahora < m.comida.ini ? ` · Comes a las ${hhmm(m.comida.ini)}` : ''}` }) };
     }
 
     function pintar() {
@@ -222,14 +223,14 @@ globalThis.TrackerBarra = (() => {
         const { m, ahora, dia: { ses, c, enP, J } } = d, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), ancho = (e, p) => { const v = Math.max(0, Math.min(100, p)).toFixed(1) + '%', i = e.querySelector('.barra i'); if (i.__v !== v) { i.__v = v; i.style.width = v; } };
         texto(q('nombre'), esc(m.ag.nombre || 'Tu día')); texto(q('chica'), ico('chica')); q('chica').title = chica ? 'Hacerla grande' : 'Hacerla chiquita'; q('chica').setAttribute('aria-label', q('chica').title);
         const o = q('ocho'); o.dataset.c = J.cumplio ? 'ok' : 'marca'; ancho(o, (1 - J.falta / 28800) * 100);
-        texto(q('llevas'), J.cumplio ? (J.extra >= 60 ? `+${durTxt(Math.floor(J.extra / 60))} extra` : 'Cumplidas') : `${durTxt(Math.floor((28800 - J.falta) / 60))} <small>de 8 h</small>`);
-        texto(q('paga'), (r ? `<div class="nota c" data-c="${r.tono}">${r.t}${r.det.length ? `<small>${r.det.join(' · ')}</small>` : ''}</div>` : '') + `<div class="nota">Entraste a las ${hhmm(ses.primeraConexion)}${J.seFue || r?.tono === 'warn' ? '' : ` · Sales a las ${hhmm(J.sale)}`}</div>`);
+        texto(q('llevas'), J.cumplio ? (J.extra >= 1 ? `+${crono(J.extra)} <small>extra</small>` : 'Cumplidas') : `${crono(28800 - J.falta)} <small>de 8 h</small>`);
+        texto(q('paga'), (r ? `<div class="nota c" data-c="${r.tono}">${r.t}${r.det.length ? `<small>${r.det.join(' · ')}</small>` : ''}</div>` : '') + `<div class="nota">Entraste a las ${hms(ses.primeraConexion)}${J.seFue || r?.tono === 'warn' ? '' : ` · Sales a las ${aSalir(J, m.turno)}`}</div>`);
         ['bath', 'food', 'quality'].forEach(k => {
             const e = tarjeta.querySelector(`[data-k="${k}"]`), u = c.usado[k], l = c.lim[k], mal = l && u > l; e.dataset.c = mal ? 'danger' : k;
-            texto(q('t', e), `${largo(u)}${l ? ` <small>de ${Math.round(l / 60)} min</small>` : ''}`); if (k === 'quality') return;
+            texto(q('t', e), `${crono(u)}${l ? ` <small>de ${Math.round(l / 60)} min</small>` : ''}`); if (k === 'quality') return;
             ancho(e, u / l * 100);
             const come = k === 'food' && m.comida && u < 60 && ahora < m.comida.fin;
-            texto(q('n', e), mal ? `<div class="nota c">Te pasaste ${largo(u - l)}</div>` : come ? `<div class="nota">${ahora >= m.comida.ini ? 'Ya te toca' : 'Te toca'} de ${hhmm(m.comida.ini)} a ${hhmm(m.comida.fin)}</div>` : '');
+            texto(q('n', e), mal ? `<div class="nota c">Te pasaste ${crono(u - l)}</div>` : come ? `<div class="nota">${ahora >= m.comida.ini ? 'Ya te toca' : 'Te toca'} de ${hhmm(m.comida.ini)} a ${hhmm(m.comida.fin)}</div>` : '');
             texto(q('l', e), lugar(k, c.activo === k || mal, ahora));
         });
         texto(q('red'), m.pend ? `<span data-c="warn"><i class="punto"></i>Sin internet, ${m.pend === 1 ? '1 cambio guardado' : `${m.pend} cambios guardados`} aquí</span>` : `<span data-c="${d.red ? 'ok' : 'warn'}"><i class="punto"></i>${d.red ? 'Todo guardado' : 'Sin conexión'}</span>`);
@@ -240,8 +241,8 @@ globalThis.TrackerBarra = (() => {
     function lugar(k, yo, ahora) {
         if (yo || !oc || oc.activo === false || !oc.max?.[k]) return ''; const f = oc.fuera[k], max = oc.max[k], lleno = f.length >= max;
         if (!lleno) return `<div class="lugar"><span><i class="punto"></i>Hay lugar${f.length ? `, ${f.length} de ${max} ocupado${max > 1 ? 's' : ''}` : ''}</span></div>`;
-        const libre = Math.min(...f.map(p => p.restanSeg)) - (k === 'food' ? oc.margenComidaMin * 60 : 0), si = d.espera?.cat === k;
-        return `<div class="lugar lleno"><span><i class="punto"></i>${libre > 0 ? `Se libera a más tardar ${hhmm(ahora + libre * 1000)}` : 'Ocupado'}</span><button class="mini ${si ? 'on' : ''}" data-a="avisame" data-cat="${k}" aria-pressed="${si}">${ico('campana')}${si ? 'Te aviso' : 'Avísame'}</button></div>`;
+        const libre = Math.min(...f.map(p => p.vuelve)) - (k === 'food' ? oc.margenComidaMin * 60000 : 0), si = d.espera?.cat === k;
+        return `<div class="lugar lleno"><span><i class="punto"></i>${libre > ahora ? `Se libera a más tardar ${hms(libre)}` : 'Ocupado'}</span><button class="mini ${si ? 'on' : ''}" data-a="avisame" data-cat="${k}" aria-pressed="${si}">${ico('campana')}${si ? 'Te aviso' : 'Avísame'}</button></div>`;
     }
     async function tocar(a, b) {
         if (a === 'cerrar') abrir(false);
@@ -280,12 +281,14 @@ globalThis.TrackerBarra = (() => {
             p.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * f * 1.5}px,${Math.sin(a) * f - 40}px) rotate(${f * 3}deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * f * 1.7}px,${Math.sin(a) * f + 30}px) rotate(${f * 5}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.3,1)' }).finished.then(() => p.remove(), () => p.remove()); }
     }
 
-    // ---------- Preguntas: { titulo, texto, icono, tono, botones: [{ v, t, pri }] } → lo que eligió, o null ----------
-    function preguntar({ titulo, texto: t, icono = 'alerta', tono = 'warn', botones }) {
+    // ---------- Preguntas: { titulo, texto, icono, tono, botones: [{ v, t, pri }], sigue } → lo que eligió, o null ----------
+    // sigue: da otra vez { titulo, texto } cada segundo, para que el tiempo de la pregunta no se quede parado mientras está abierta
+    function preguntar({ titulo, texto: t, icono = 'alerta', tono = 'warn', botones, sigue }) {
         return new Promise((resolver) => {
             raiz.querySelector('.fondo')?.__cerrar(null); const f = document.createElement('div'), antes = document.activeElement; f.className = 'fondo';
             f.innerHTML = `<div class="caja" role="alertdialog" aria-modal="true" aria-labelledby="q" data-c="${tono}"><span class="foto">${ico(icono)}</span><h2 id="q">${titulo}</h2><p>${t}</p><div class="botones">${botones.map((b, i) => `<button class="btn ${b.pri ? 'pri' : ''}" data-i="${i}">${b.t}</button>`).join('')}</div></div>`;
-            const cerrar = f.__cerrar = (v) => { f.remove(); try { antes?.focus?.({ preventScroll: true }); } catch (e) {} resolver(v); };
+            const corre = sigue && setInterval(() => { const q = sigue(); if (!q) return; texto(f.querySelector('h2'), q.titulo); texto(f.querySelector('.caja p'), q.texto); }, 1000);
+            const cerrar = f.__cerrar = (v) => { clearInterval(corre); f.remove(); try { antes?.focus?.({ preventScroll: true }); } catch (e) {} resolver(v); };
             f.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) cerrar(botones[b.dataset.i].v); });
             f.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') { e.stopPropagation(); cerrar(null); }

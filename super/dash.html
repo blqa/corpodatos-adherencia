@@ -15,22 +15,22 @@
     <link rel="stylesheet" href="../assets/ui.css?v=20261231t">
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
     <link rel="stylesheet" href="../assets/vendor/tailwind.css?v=20261231u"><!-- ya armado: si usas una clase nueva de Tailwind, corre herramientas/rapido/armar.mjs -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js">
     <link rel="modulepreload" href="../assets/cuentas.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/editor.js?v=20270101tm">
+    <link rel="modulepreload" href="../assets/editor.js?v=20270101seg">
     <link rel="modulepreload" href="../assets/dia-sesion.js?v=20270101f">
-    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20270101tm">
+    <link rel="modulepreload" href="../assets/panel-vivo.js?v=20270101seg">
     <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/jornada.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/monitor.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/partitura.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/ficha.js?v=20270101tm">
-    <link rel="modulepreload" href="../assets/cel-super.js?v=20270101aj">
+    <link rel="modulepreload" href="../assets/jornada.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/monitor.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/partitura.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/ficha.js?v=20270101seg">
+    <link rel="modulepreload" href="../assets/cel-super.js?v=20270101seg">
     <script src="../assets/ext-estado.js?v=20270101tel"></script>
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
@@ -49,7 +49,7 @@
     <div id="modal-overlay" class="backdrop hidden opacity-0 flex items-center justify-center p-4 overflow-y-auto">
         <div id="modal-confirm-reset" class="modal w-full max-w-md scale-95 hidden m-auto" role="dialog" aria-label="Reiniciar los tiempos de hoy">
             <h3>¿Reiniciar los tiempos de hoy?</h3>
-            <p class="mt-2 mb-6">Todos los asesores quedarán en 00:00 para hoy. El historial de pausas y la hora de entrada no se borran.</p>
+            <p class="mt-2 mb-6">Todos los asesores quedarán en 0:00:00 para hoy. El historial de pausas y la hora de entrada no se borran.</p>
             <div class="flex gap-2.5">
                 <button onclick="App.Modals.cerrarTodos()" class="btn btn-secondary btn-lg flex-1">Cancelar</button>
                 <button onclick="App.Handlers.resetearDia()" class="btn btn-primary btn-lg flex-1">Reiniciar</button>
@@ -189,9 +189,9 @@
                             </div>
                         </header>
                         <dl class="pc-tot pn-tot">
-                            <div><dt><i class="rg-k rg-k-bath"></i>Baño</dt><dd id="super-hist-tot-bath">00:00</dd></div>
-                            <div><dt><i class="rg-k rg-k-food"></i>Comida</dt><dd id="super-hist-tot-food">00:00</dd></div>
-                            <div><dt><i class="rg-k rg-k-quality"></i>Calidad</dt><dd id="super-hist-tot-quality">00:00</dd></div>
+                            <div><dt><i class="rg-k rg-k-bath"></i>Baño</dt><dd id="super-hist-tot-bath">0:00:00</dd></div>
+                            <div><dt><i class="rg-k rg-k-food"></i>Comida</dt><dd id="super-hist-tot-food">0:00:00</dd></div>
+                            <div><dt><i class="rg-k rg-k-quality"></i>Calidad</dt><dd id="super-hist-tot-quality">0:00:00</dd></div>
                         </dl>
                         <div id="linea-dia"></div>
                         <div class="pn-tabla">
@@ -225,16 +225,16 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20270101tm";
-        import { instalarEditor } from "../assets/editor.js?v=20270101tm";
+        import { instalarEditor } from "../assets/editor.js?v=20270101seg";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=20270101tm";
-        import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20270101tm";
+        import { anotarAjuste, esAjuste } from "../assets/ajustes.js?v=20270101seg";
+        import { alertasDe, crearAvisos, crono, cuentas, desconexiones, durS, enPunto, hms, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20270101seg";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { jornadaDe } from "../assets/jornada.js?v=20270101tm";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20270101tm";
-        import { crearPartitura } from "../assets/partitura.js?v=20270101tm";
-        import { crearFicha } from "../assets/ficha.js?v=20270101tm";
-        import { crearCelSuper } from "../assets/cel-super.js?v=20270101aj";
+        import { jornadaDe } from "../assets/jornada.js?v=20270101seg";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20270101seg";
+        import { crearPartitura } from "../assets/partitura.js?v=20270101seg";
+        import { crearFicha } from "../assets/ficha.js?v=20270101seg";
+        import { crearCelSuper } from "../assets/cel-super.js?v=20270101seg";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
         const META = {
@@ -289,12 +289,6 @@
         App.db = window.db;
 
         const Utils = {
-            formatSeg: (total) => {
-                if (isNaN(total) || total < 0) return "00:00";
-                const m = Math.floor(total / 60).toString().padStart(2, '0');
-                const s = (total % 60).toString().padStart(2, '0');
-                return `${m}:${s}`;
-            },
             toast: (msg, type = 'success') => {
                 const toast = document.getElementById('notificacion');
                 document.getElementById('notificacion-icon').innerHTML = `<i class="ph-fill ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}"></i>`;
@@ -305,7 +299,6 @@
             esHoy: (ms) => isoDia(ms) === isoDia(),
             nombre: (ag) => ag?.nombreCorto || ag?.nombre || 'Sin nombre',
             iniciales: (txt) => (txt || '').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?',
-            hora: (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }),
             hace: (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'hace menos de 1 min' : (m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h ${m % 60} min`); },
             // ¿La extensión de este asesor está viva? (pulso cada ~1 min; >5 min sin pulso = desconectada)
             versionMenor: (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; },
@@ -325,10 +318,10 @@
             // Hora de primera conexión comparada con su horario de hoy
             puntualidad: (ag, ses) => {
                 if (!ses?.primeraConexion) return null;
-                const h = horarioHoy(ag), hora = Utils.hora(ses.primeraConexion); // primero lo que diga el ROL de hoy
+                const h = horarioHoy(ag), hora = hms(ses.primeraConexion); // primero lo que diga el ROL de hoy
                 if (!h) return { tarde: false, txt: `Entró ${hora}`, det: 'Hoy no tiene horario de entrada' };
                 const diff = Math.round((ses.primeraConexion - h.entrada) / 60000);
-                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, txt: `Entró ${hora}, ${diff} min tarde`, det: `Su entrada es a las ${h.txt}` };
+                if (diff > (App.config.toleranciaEntrada ?? 5)) return { tarde: true, txt: `Entró ${hora}, ${durS((enPunto(ses.primeraConexion) - h.entrada) / 1000)} tarde`, det: `Su entrada es a las ${h.txt}` };
                 return { tarde: false, txt: `Entró ${hora}`, det: `A tiempo (entrada ${h.txt})` };
             },
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -419,7 +412,7 @@
                     await Promise.all(Object.keys(App.state.operadores).map(id =>
                         setDoc(doc(App.db, "sesiones_activas", id), { estadoActivo: null, tiempoInicioEstado: null, fecha: isoDia(), tiemposAcumulados: { bath: 0, food: 0, quality: 0 }, editado_por_supervisor: Date.now(), ...firmaDe(App.quien) }, { merge: true })));
                     Utils.toast("Tiempos reiniciados a cero.");
-                    teniaAlgo.forEach(id => anotarAjuste(App.db, App.quien, { asesor: { id, nombre: App.state.operadores[id]?.nombre || '' }, que: 'Tus tiempos de hoy', verbo: 'reiniciados', texto: 'Tu baño, comida y calidad quedaron en 00:00.' }).catch(e => console.error('ajuste', e)));
+                    teniaAlgo.forEach(id => anotarAjuste(App.db, App.quien, { asesor: { id, nombre: App.state.operadores[id]?.nombre || '' }, que: 'Tus tiempos de hoy', verbo: 'reiniciados', texto: 'Tu baño, comida y calidad quedaron en 0:00:00.' }).catch(e => console.error('ajuste', e)));
                 } catch (err) { Utils.toast("Error al reiniciar.", "error"); }
             }
         };
@@ -432,12 +425,12 @@
                 const enTP = fresco && e.touchpoint;
                 const enPausa = !!(ses && ses.estadoActivo && ses.estadoActivo !== 'null');
                 let motivo;
-                if (ses?.desconectadoEn) motivo = `${ses.motivoDesconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'} a las ${Utils.hora(ses.desconectadoEn)}`;
+                if (ses?.desconectadoEn) motivo = `${ses.motivoDesconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'} a las ${hms(ses.desconectadoEn)}`;
                 else if (fresco && !e.touchpoint) motivo = 'Chrome abierto, sin sesión de Touchpoint';
                 else if (e?.ultimoPulso && Utils.esHoy(e.ultimoPulso)) motivo = `Última señal ${Utils.hace(e.ultimoPulso)}`;
                 else if (ses?.primeraConexion) motivo = 'Se conectó hoy, ya no envía señal';
                 else motivo = 'No se ha conectado hoy';
-                return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco, llamada: enTP ? ExtEstado.llamada(ag.id) : null, avisaLlamada: typeof e?.enLlamada === 'boolean' };
+                return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco, llamada: enTP ? ExtEstado.llamada(ag.id) : null, avisaLlamada: e?.enLlamada !== undefined };
             },
             // Todo lo de un asesor hoy: tiempos, conexión, desconexiones y sus 8 horas (assets/jornada.js)
             datos: (ag, com, ahora) => {
@@ -533,7 +526,7 @@
             tickRelojes: () => {
                 const d = new Date();
                 if (isoDe(d) !== App.state.hoy && !document.querySelector('.backdrop:not(.hidden)')) { location.reload(); return; } // cambió el día con la página abierta
-                document.getElementById('reloj').textContent = Utils.hora(d.getTime()).replace(/^0/, '');
+                document.getElementById('reloj').textContent = hms(d.getTime()).replace(/^0/, '');
                 if (!document.hidden || Avisos.on) App.UI.renderMonitor();
                 if (d.getSeconds() % 15 === 0 && !document.hidden) { App.UI.renderLinea(); App.Plan.pintar(); }
             },
@@ -546,11 +539,11 @@
                 const filas = [...ids].map(id => {
                     const ag = App.state.operadores[id], nombre = ag ? Utils.nombre(ag) : (por[id][0].asesor_nombre || 'Asesor');
                     const d = hoy && ag ? diaDe(App.UI.datos(ag, comidas[id] || null, ahora), ahora) : diaPasado({ nombre, regs: por[id] || [], ag, fecha: new Date(dia + 'T12:00:00') });
-                    return { id, ag, nombre, d, total: d.tramos.filter(T => T.k !== 'fuera').reduce((t, T) => t + (T.b - T.a) / 1000, 0) };
+                    return { id, ag, nombre, d, total: d.tramos.filter(T => T.k !== 'fuera').reduce((t, T) => t + (T.seg ?? Math.floor((T.b - T.a) / 1000)), 0) };
                 }).filter(f => f.d.tramos.length || f.d.desde).filter(f => !term || f.nombre.toLowerCase().includes(term) || f.id.toLowerCase().includes(term) || (f.ag?.nombre || '').toLowerCase().includes(term)).sort((a, b) => a.nombre.localeCompare(b.nombre));
                 const hs = filas.flatMap(f => [f.d.turno?.[0], f.d.turno?.[1], f.d.desde && f.d.desde + 600000, f.d.hasta && f.d.hasta - 600000, ...f.d.tramos.flatMap(T => [T.a, T.b])].filter(Boolean)), m = 1800000, cont = document.getElementById('linea-dia'); cont.hidden = !filas.length; if (!filas.length) return;
                 const a = Math.floor(Math.min(...hs) / m) * m, b = Math.max(a + 6 * 3600000, Math.ceil(Math.max(...hs) / m) * m);
-                PartituraDia.pintar({ a, b, ahora: hoy && ahora <= b ? ahora : null, vacio: '', filas: filas.map(f => ({ id: 'dia-' + f.id, dia: f.d, html: `<div class="pa-f pa-fila" data-id="${Utils.esc(f.id)}"><div class="pa-izq"><span class="pa-nom">${Utils.esc(f.nombre)}</span></div><div class="pa-r" data-suyo></div><div class="pa-c">${Utils.formatSeg(Math.round(f.total))}</div></div>` })) });
+                PartituraDia.pintar({ a, b, ahora: hoy && ahora <= b ? ahora : null, vacio: '', filas: filas.map(f => ({ id: 'dia-' + f.id, dia: f.d, html: `<div class="pa-f pa-fila" data-id="${Utils.esc(f.id)}"><div class="pa-izq"><span class="pa-nom">${Utils.esc(f.nombre)}</span></div><div class="pa-r" data-suyo></div><div class="pa-c">${crono(f.total)}</div></div>` })) });
             },
             renderHistorialLocal: () => {
                 const tbody = document.getElementById('tabla-registros-global'), dia = document.getElementById('filtro-fecha-historial').value, term = document.getElementById('filtro-agente-historial').value.trim().toLowerCase();
@@ -561,15 +554,15 @@
                     const op = App.state.operadores[r.asesor_id], largo = r.asesor_nombre || op?.nombre || '', nombre = op ? Utils.nombre(op) : (largo || 'Asesor');
                     if (term && !largo.toLowerCase().includes(term) && !nombre.toLowerCase().includes(term) && !String(r.asesor_id).toLowerCase().includes(term)) return;
                     tot[ui.k] += r.duracion_segundos || 0; vistas.add(r.id);
-                    const nota = r.tras_desconexion ? `${r.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'}, ${Utils.formatSeg(r.seg_fuera_touchpoint || 0)} fuera` : (r.tipo_evento === 'EXPULSION_SISTEMA' ? 'Desconectado' : ''), ajusto = quienAjusto(r);
+                    const nota = r.tras_desconexion ? `${r.tras_desconexion === 'expulsion' ? 'Desconectado por exceder' : 'Salió de Touchpoint'}, ${durS(r.seg_fuera_touchpoint)} fuera` : (r.tipo_evento === 'EXPULSION_SISTEMA' ? 'Desconectado' : ''), ajusto = quienAjusto(r);
                     html += `<tr class="${App.state.filasVistas && !App.state.filasVistas.has(r.id) ? 'recien' : ''}">
-                        <td class="tnum">${Utils.hora(r.fecha.toDate().getTime())}</td>
+                        <td class="tnum">${hms(r.fin || r.fecha.toDate().getTime())}</td>
                         <td><b>${Utils.esc(nombre)}</b> <small class="tnum">${Utils.esc(r.asesor_id)}</small></td>
                         <td><span class="pn-que"><i class="rg-k rg-k-${ui.k}"></i>${ui.label}</span>${nota ? ` <small class="c-danger tnum">${nota}</small>` : ''}</td>
-                        <td class="!text-right tnum"><b>${Utils.formatSeg(r.duracion_segundos)}</b>${ajusto ? ` <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por ${ajusto.nombre}, ${ajusto.puesto.toLowerCase()}"></i>` : ''}</td>
+                        <td class="!text-right tnum"><b>${crono(r.duracion_segundos)}</b>${ajusto ? ` <i class="ph-bold ph-pencil-simple-line subtle" title="Modificado por ${ajusto.nombre}, ${ajusto.puesto.toLowerCase()}"></i>` : ''}</td>
                         <td><button class="edit-btn pn-lapiz" title="Editar o borrar" aria-label="Editar o borrar" onclick="App.Editor.registro('${r.id}')"><i class="ph-bold ph-pencil-simple"></i></button></td></tr>`;
                 });
-                ['bath', 'food', 'quality'].forEach(k => { document.getElementById('super-hist-tot-' + k).textContent = Utils.formatSeg(tot[k]); });
+                ['bath', 'food', 'quality'].forEach(k => { document.getElementById('super-hist-tot-' + k).textContent = crono(tot[k]); });
                 tbody.innerHTML = html || '<tr><td colspan="5" class="empty">No hay pausas para este filtro.</td></tr>';
                 // La próxima vez, lo que no estaba en esta lista se marca como recién llegado
                 App.state.filasVistas = App.state.listo.registros && !term ? vistas : null;

@@ -13,10 +13,8 @@ const trozo = (f, de, a) => { const t = lee(f), i = t.indexOf(de), j = t.indexOf
 
 const comun = `// ARCHIVO GENERADO por herramientas/extension.mjs con lo que ya usa la página (assets/). No se edita a mano.
 globalThis.OMT = (() => {
-const pad = (n) => String(n).padStart(2, '0');
-const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return \`\${pad(Math.floor(s / 60))}:\${pad(s % 60)}\`; };
-const hhmm = (ms) => { const d = new Date(ms); return \`\${pad(d.getHours())}:\${pad(d.getMinutes())}\`; };
-const durTxt = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? \`\${h} h\${m ? \` \${m} min\` : ''}\` : \`\${m} min\`; };
+// ---------- assets/panel-vivo.js: horas y tiempos con segundos ----------
+${trozo('assets/panel-vivo.js', 'export const pad', 'const esc =')}
 
 // ---------- assets/horarios.js ----------
 const horarios = (() => {
@@ -32,7 +30,7 @@ ${trozo('assets/panel-vivo.js', 'const NORM = {', '// ---------- Letrero al pasa
 // ---------- assets/jornada.js ----------
 const jornada = (() => {
 ${suelto(lee('assets/jornada.js'))}
-return { jornadaDe, renglonJornada, partes, extraTxt };
+return { jornadaDe, renglonJornada, partes };
 })();
 
 /** Todo lo de hoy de un asesor a partir de lo que guarda la extensión en esta PC. dentro: se ve su sesión de Touchpoint */
@@ -55,7 +53,7 @@ async function carpeta() {
         return { version, completa: true };
     } catch (e) { return { version, completa: false }; } // se está copiando
 }
-return { carpeta, mmss, hhmm, durTxt, enPausa, cuentas, desconexiones, miDia, ...horarios, ...jornada };
+return { carpeta, crono, hms, hhmm, durS, enPunto, lleva, enPausa, cuentas, desconexiones, miDia, ...horarios, ...jornada };
 })();
 `;
 fs.writeFileSync(path.join(X, 'comun.js'), comun);

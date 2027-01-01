@@ -7,30 +7,42 @@
 // =====================================================================
 import { horarioDe } from "./horarios.js?v=20261231t";
 export const pad = (n) => String(n).padStart(2, '0');
-export const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+// Todo lo que se midió o se calcula de lo medido va con segundos, sin redondear: crono(), hms() y durS().
+// hhmm() es solo para lo que se programa en horas y minutos: turnos, comidas, límites y las horas de los ejes.
+/** Cuánto duró: 0:12:34 */
+export const crono = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+/** A qué hora pasó: 08:16:05 */
+export const hms = (ms) => `${hhmm(ms)}:${pad(new Date(ms).getSeconds())}`;
 export const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/** Con letra, para las frases: 1 h 05 min 09 s · 4 min 05 s · 45 s */
+export const durS = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return s < 60 ? `${r} s` : `${h ? `${h} h ${pad(m)}` : m} min ${pad(r)} s`; };
+/** El segundo que marca el reloj: con él, lo que falta y la hora que se ve siempre cuadran */
+export const enPunto = (ms) => Math.floor(ms / 1000) * 1000;
+/** Cuánto lleva algo que sigue corriendo: la hora que marca el reloj menos la hora en que empezó, tal como se ven */
+export const lleva = (ini, ahora = Date.now()) => Math.max(0, (enPunto(ahora) - enPunto(ini)) / 1000);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const vivo = () => !!(window.FX && window.FX.vivo() && window.FXLibs);
 
-// ---------- <num-vivo s="754"> → 12:34   ·   <num-vivo n="4"> → 4 ----------
+// ---------- <num-vivo s="754"> → 0:12:34   ·   <num-vivo n="4"> → 4   ·   <num-vivo n="4" d="2"> → 04 (minutos y segundos con letra) ----------
 class NumVivo extends HTMLElement {
-    static observedAttributes = ['s', 'n'];
+    static observedAttributes = ['s', 'n', 'd'];
     connectedCallback() { this.pintar(); }
     attributeChangedCallback() { if (this.isConnected) this.pintar(); }
     pintar() {
-        const tiempo = this.hasAttribute('s');
+        const tiempo = this.hasAttribute('s'), dos = this.getAttribute('d') === '2';
         const v = Math.max(0, Math.floor(+this.getAttribute(tiempo ? 's' : 'n') || 0));
-        if (!vivo()) { this.p = null; this.textContent = tiempo ? mmss(v) : v; return; }
-        const partes = tiempo ? [Math.floor(v / 60), v % 60] : [v];
-        if (!this.p || this.esTiempo !== tiempo) { // si el mismo número pasa de "min" a cronómetro (o al revés) se arma de nuevo
-            this.esTiempo = tiempo; this.textContent = '';
+        if (!vivo()) { this.p = null; this.textContent = tiempo ? crono(v) : (dos ? pad(v) : v); return; }
+        const partes = tiempo ? [Math.floor(v / 3600), Math.floor(v / 60) % 60, v % 60] : [v], tipo = tiempo ? 's' : (dos ? 'd' : 'n');
+        if (!this.p || this.tipo !== tipo) { // si el mismo número pasa de "min" a cronómetro (o al revés) se arma de nuevo
+            this.tipo = tipo; this.textContent = '';
             this.p = partes.map((_, i) => {
                 if (i) this.append(':');
                 const f = document.createElement('number-flow');
-                if (tiempo) f.format = { minimumIntegerDigits: 2, useGrouping: false };
-                if (i) f.digits = { 1: { max: 5 } };
-                f.trend = (a, b) => (i && Math.abs(a - b) > 30 ? Math.sign(a - b) : Math.sign(b - a)); // 59→00 sigue para adelante
-                if (tiempo) f.transformTiming = f.spinTiming = { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }; // corto: que se alcance a leer
+                const gira = i || dos; // minutos y segundos: dos cifras y de 59 pasan a 00
+                if (tiempo || dos) f.format = { minimumIntegerDigits: gira ? 2 : 1, useGrouping: false };
+                if (gira) f.digits = { 1: { max: 5 } };
+                f.trend = (a, b) => (gira && Math.abs(a - b) > 30 ? Math.sign(a - b) : Math.sign(b - a)); // 59→00 sigue para adelante
+                if (tiempo || dos) f.transformTiming = f.spinTiming = { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }; // corto: que se alcance a leer
                 this.append(f); return f;
             });
         }
@@ -96,13 +108,13 @@ export function cuentas(ag, ses, cfg, ahora = Date.now()) {
     const t = ses?.tiemposAcumulados || {};
     const usado = { bath: t.bath || 0, food: t.food || 0, quality: t.quality || 0 };
     const activo = enPausa(ses) ? ses.estadoActivo : null;
-    const corre = activo && ses.tiempoInicioEstado ? Math.max(0, Math.floor((ahora - ses.tiempoInicioEstado) / 1000)) : 0;
+    const corre = activo && ses.tiempoInicioEstado ? lleva(ses.tiempoInicioEstado, ahora) : 0;
     if (activo && usado[activo] !== undefined) usado[activo] += corre;
     const lim = { bath: (ag.limites?.bano || cfg.limites.bano) * 60, food: (ag.limites?.comida || cfg.limites.comida) * 60, quality: 0 };
     const exc = { bath: usado.bath >= lim.bath, food: usado.food >= lim.food, quality: false };
     const resta = activo && lim[activo] ? lim[activo] - usado[activo] : null;
     return { usado, lim, exc, activo, corre, resta, excede: exc.bath || exc.food, noListo: usado.bath + usado.food + usado.quality,
-        vuelve: resta !== null ? ahora + resta * 1000 : null };
+        vuelve: resta !== null ? (ses.tiempoInicioEstado ? ses.tiempoInicioEstado + (lim[activo] - (t[activo] || 0)) * 1000 : ahora + resta * 1000) : null }; // desde que salió, para que la hora no brinque
 }
 /** Horario de hoy según el ROL (o el de Personal si el ROL no trae la fecha). null si descansa. */
 export function horarioHoy(ag) { const h = horarioDe(ag, new Date()); return h && h.entrada ? h : null; }
@@ -208,7 +220,7 @@ export function desconexiones(regs, { ses = null, dentro = false, hoy = false, s
         if (!d.fin && !d.sigue && !d.salida) d.fin = Regresos.ver(r.asesor_id, ini);
         L.push(d);
     });
-    return L.map(d => ({ ...d, seg: d.fin ? Math.round((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? Math.round((ahora - d.ini) / 1000) : null) }))
+    return L.map(d => ({ ...d, seg: d.fin ? Math.floor((d.fin - d.ini) / 1000) : (d.sigue && !d.salida ? lleva(d.ini, ahora) : null) }))
         .filter(d => d.seg === null || d.seg >= 30); // menos de medio minuto es una recarga
 }
 

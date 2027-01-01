@@ -28,15 +28,15 @@ export function reglaDeEntrada(cont) {
             }
             const y = Math.max(G, Math.min(H, h * H)); ctx.globalAlpha = (i + .5) / n <= va ? 1 : .16; ctx.beginPath(); ctx.roundRect(x, H - y, G, y, G / 2); ctx.fill();
         }
-        ctx.globalAlpha = 1; const px = x0 + va * (W - 2 * x0), d = new Date(), txt = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-        if (hora.textContent !== txt) hora.textContent = txt; hora.hidden = va <= 0 || va >= 1; hora.style.left = Math.min(W - 40, Math.max(40, px)).toFixed(1) + 'px';
+        ctx.globalAlpha = 1; const px = x0 + va * (W - 2 * x0), d = new Date(), txt = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        if (hora.textContent !== txt) hora.textContent = txt; hora.hidden = va <= 0 || va >= 1; hora.style.left = Math.min(W - 46, Math.max(46, px)).toFixed(1) + 'px';
     }
     const paso = (t) => { if (fin) return; pintar(t); raf = vivo() && !document.hidden ? requestAnimationFrame(paso) : 0; };
     const seguir = () => { if (!raf && !fin) raf = requestAnimationFrame(paso); };
     const caja = cont.parentElement;
     caja.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mx = e.clientX - cont.getBoundingClientRect().left; quiere = 1; }); caja.addEventListener('pointerleave', () => { quiere = 0; });
     const ver = () => seguir(); document.addEventListener('visibilitychange', ver);
-    const ro = new ResizeObserver(medir); ro.observe(cont); const cada = setInterval(() => { if (!raf) pintar(performance.now()); }, 15000);
+    const ro = new ResizeObserver(medir); ro.observe(cont); const cada = setInterval(() => { if (!raf) pintar(performance.now()); }, 1000);
     new MutationObserver(() => { tinta = getComputedStyle(cont).color; pintar(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     medir(); seguir();
     return { soltar() { fin = true; cancelAnimationFrame(raf); ro.disconnect(); clearInterval(cada); document.removeEventListener('visibilitychange', ver); } };

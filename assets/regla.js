@@ -5,11 +5,11 @@
 //  - En una pausa se acerca: cada rayita son unos segundos de tu tiempo de baño o de comida.
 // Solo dibuja. Los colores están en asesor.css (.rg-…).
 // =====================================================================
-import { hhmm, mmss } from "./panel-vivo.js?v=20270101tm";
+import { crono, hhmm, hms } from "./panel-vivo.js?v=20270101seg";
 
 const HORA = 3600000, MIN = 60000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const corta = (ms) => hhmm(ms).replace(/^0/, '');
+const corta = (ms) => hhmm(ms).replace(/^0/, ''), exacta = (ms) => hms(ms).replace(/^0/, '');
 const quieto = () => !(window.FX && window.FX.vivo());
 
 /** Qué le toca a cada una de las n rayitas del día. Los datos son los de dia(), más abajo. Clases: w trabajó, s falta, v todavía no entraba, d por pagar, x extra, plan, bath, food, quality, fuera; y « h» o « m» en las horas y medias. */
@@ -91,11 +91,11 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
         const ev = o.tramos.filter(T => T.b > o.a && T.a < o.b), D = (T) => o.detalle ? o.detalle(T) : { n: '', h: '', v: '' };
         const cosa = (T, i) => {
             const d = D(T), px = x(Math.max(T.a, o.a)), w = Math.max(P, x(Math.min(T.b, o.b)) - px), cx = px + w / 2;
-            return `<button type="button" class="rg-ev rg-${T.k} ${T.viva ? 'rg-viva' : ''}${D3 && w < 17 ? ' rg-chica' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;width:${Math.max(w, 22).toFixed(1)}px" aria-label="${esc(`${d.n}, ${d.h}${d.v ? ', ' + d.v : ''}`)}"><i class="ph-fill ${T.icono}"></i>${w > 62 && d.v ? `<span>${esc(d.v)}</span>` : ''}</button>`;
+            return `<button type="button" class="rg-ev rg-${T.k} ${T.viva ? 'rg-viva' : ''}${D3 && w < 17 ? ' rg-chica' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;width:${Math.max(w, 22).toFixed(1)}px" aria-label="${esc(`${d.n}, ${d.h}${d.v ? ', ' + d.v : ''}`)}"><i class="ph-fill ${T.icono}"></i>${w > 72 && d.v ? `<span>${esc(d.v)}</span>` : ''}</button>`;
         };
         const pl = o.plan && o.plan.b > (o.ahora || 0) ? `<span class="rg-ev rg-plan" style="left:${((x(o.plan.a) + x(o.plan.b)) / 2).toFixed(1)}px"><i class="ph-fill ph-fork-knife"></i>${x(o.plan.b) - x(o.plan.a) > 58 ? `<span>${corta(o.plan.a)}</span>` : ''}</span>` : '';
         const ah = o.ahora && o.ahora >= o.a && o.ahora <= o.b ? x(o.ahora) : null;
-        pon(sobre, `${ev.map(cosa).join('')}${pl}${ah === null ? '' : `<b class="rg-ahora" style="left:${ah.toFixed(1)}px"><span style="--c:${Math.min(1, Math.max(-1, (ah < 30 ? 1 - ah / 30 : (ah > W - 30 ? (W - 30 - ah) / 30 : 0)))).toFixed(2)}">${corta(o.ahora)}</span></b>`}`);
+        pon(sobre, `${ev.map(cosa).join('')}${pl}${ah === null ? '' : `<b class="rg-ahora" style="left:${ah.toFixed(1)}px"><span style="--c:${Math.min(1, Math.max(-1, (ah < 40 ? 1 - ah / 40 : (ah > W - 40 ? (W - 40 - ah) / 40 : 0)))).toFixed(2)}">${exacta(o.ahora)}</span></b>`}`);
 
         const sueltas = []; for (let h = Math.ceil((o.a - b0) / HORA); b0 + h * HORA <= o.b; h++) sueltas.push({ en: b0 + h * HORA, t: String(h % 24) });
         const cada = sueltas.length && W / sueltas.length < 34 ? 2 : 1;
@@ -126,12 +126,12 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
             if (o.lim && s >= lim && s >= o.usado) k = 's';
             return k + (cinco ? ' h' : (m ? ' m' : '')) + (i <= va && i > va - 2 ? ' vivo v' + (va - i) : '');
         });
-        const marcas = [{ en: o.antes, t: corta(o.ini), s: 'saliste', peso: 1 }, o.lim ? { en: lim, t: corta(o.vuelve), s: 'límite', peso: 2, tono: o.usado >= lim ? 'mal' : '' } : null];
+        const marcas = [{ en: o.antes, t: exacta(o.ini), s: 'saliste', peso: 1 }, o.lim ? { en: lim, t: exacta(o.vuelve), s: 'límite', peso: 2, tono: o.usado >= lim ? 'mal' : '' } : null];
         const sueltas = []; for (let m = 0; m <= min; m += (min > 20 ? 5 : (min > 10 ? 5 : 1))) sueltas.push({ en: m * 60, t: m ? `${m} min` : '0' });
-        pon(sobre, `${o.antes > 30 && x(o.antes) > 120 ? `<span class="rg-nota rg-${o.k}" style="left:${(x(o.antes) / 2).toFixed(1)}px"><i class="ph-fill ${{ bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset' }[o.k]}"></i>${mmss(o.antes)} antes</span>` : ''}`);
+        pon(sobre, `${o.antes > 30 && x(o.antes) > 120 ? `<span class="rg-nota rg-${o.k}" style="left:${(x(o.antes) / 2).toFixed(1)}px"><i class="ph-fill ${{ bath: 'ph-toilet', food: 'ph-fork-knife', quality: 'ph-headset' }[o.k]}"></i>${crono(o.antes)} antes</span>` : ''}`);
         pintarEje(x, marcas, sueltas);
         info = { x, en: (px) => px / W * tope, que(s) {
-            const m = mmss(s); if (o.lim && s > lim) return { t: m, n: 'De más', k: 'mal' };
+            const m = crono(s); if (o.lim && s > lim) return { t: m, n: 'De más', k: 'mal' };
             return s < o.antes ? { t: m, n: 'Lo que ya habías usado hoy', k: o.k } : (s < o.usado ? { t: m, n: 'Lo que llevas en esta pausa', k: o.k } : { t: m, n: 'Lo que te queda', k: 's' });
         } };
         cont.dataset.z = 'pausa';
@@ -161,5 +161,7 @@ export function crearRegla(cont, { paso = 7, gordo = 4, alTocar = null, tip = tr
     if (alTocar) sobre.addEventListener('click', (e) => { const b = e.target.closest('button.rg-ev'); if (b) alTocar(+b.dataset.i); });
 
     let ancho = 0; const ro = new ResizeObserver(() => { const w = cont.clientWidth; if (w && w !== ancho) { ancho = w; tocadas = []; ultimo?.(); } }); ro.observe(cont);
-    return { dia, pausa, marcar, el: cont, soltar: () => ro.disconnect() };
+    /** Solo la hora que va encima de la línea de ahora, para que corra aunque las rayitas se dibujen cada tanto */
+    const reloj = (ms) => { const e = sobre.querySelector('.rg-ahora span'), t = exacta(ms); if (e && e.textContent !== t) e.textContent = t; };
+    return { dia, pausa, marcar, reloj, el: cont, soltar: () => ro.disconnect() };
 }

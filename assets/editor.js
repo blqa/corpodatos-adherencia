@@ -9,8 +9,8 @@
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firmaDe, quienAjusto, SUPERVISOR_ID } from "./cuentas.js?v=20270101tm";
 import { isoDia, sesionDeHoy } from "./dia-sesion.js?v=20270101f";
-import { anotarAjuste, delDia, durLetra, horaTxt, ponerAjuste } from "./ajustes.js?v=20270101tm";
-import { catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20270101tm";
+import { anotarAjuste, delDia, durLetra, horaTxt, leerDur, mascaraDur, ponerAjuste } from "./ajustes.js?v=20270101seg";
+import { catDe, crono, desconexiones, enPausa, enPunto, hms, lleva } from "./panel-vivo.js?v=20270101seg";
 
 const TIPOS = {
     bath:    { label: 'Baño',    key: 'bath' },
@@ -20,17 +20,16 @@ const TIPOS = {
 const ALIAS = { 'Baño': 'bath', 'Comida': 'food', 'Calidad': 'quality', bath: 'bath', food: 'food', quality: 'quality' };
 
 const pad = (n) => String(n).padStart(2, '0');
-const mmss = (s) => `${pad(Math.floor((s || 0) / 60))}:${pad((s || 0) % 60)}`;
-const parseMMSS = (t) => { const p = String(t || '').trim().split(':'); if (p.length === 1) return (parseInt(p[0]) || 0) * 60; return (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0); };
-const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const hoyA = (hm) => { const [h, m] = hm.split(':'); const d = new Date(); d.setHours(+h, +m, 0, 0); return d.getTime(); };
-const isoLocal = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/** Lo que se escribe en una hora. Si dice la misma que ya tenía, se queda la guardada, con todo y milésimas */
+const leerHora = (ms, antes) => antes && enPunto(antes) === ms ? antes : ms;
+const hoyA = (t) => { const [h, m, s = 0] = t.split(':'); return new Date().setHours(+h, +m, +s, 0); };
+const isoLocal = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hms(ms)}`; };
 const esMismoDia = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const msDe = (f) => f?.toDate ? f.toDate().getTime() : (f instanceof Date ? f.getTime() : f);
 
 const esQuitada = (r) => r.tipo_evento === 'SALIDA_ANULADA';
-/** "de 8:16 a 9:51, 1 h 35 min" */
+/** "de 8:16:05 a 9:51:10, 1 h 35 min 05 s" */
 const txtDesc = (d) => d.fin ? `de ${horaTxt(d.ini)} a ${horaTxt(d.fin)}, ${durLetra(d.seg)}` : d.sigue ? `desde las ${horaTxt(d.ini)}, sigue fuera` : `a las ${horaTxt(d.ini)}, sin hora de regreso`;
 // ¿Este registro cuenta para los totales del día? (pausa real, no marcador)
 const aporte = (r) => (ALIAS[r.estado] && !r.pausa_sigue) ? { key: ALIAS[r.estado], seg: r.duracion_segundos || 0, ms: r.fin || msDe(r.fecha) } : null;
@@ -44,8 +43,8 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         catch (e) { console.error('ajuste', e); return ' No se le pudo avisar.'; }
     }
     const TU = { bath: 'Tu tiempo de baño', food: 'Tu tiempo de comida', quality: 'Tu tiempo de calidad' }, tuDe = (r) => TU[ALIAS[r.estado]] || 'Tu registro';
-    /** "de 11:25 a 11:32 (7 min 10 s)" */
-    const rato = (r) => { const f = r.fin || msDe(r.fecha), s = r.duracion_segundos || 0; return `de ${horaTxt(f - s * 1000)} a ${horaTxt(f)} (${durLetra(s)})`; };
+    /** "de 11:25:04 a 11:32:14 (7 min 10 s)" */
+    const rato = (r) => { const f = r.fin || msDe(r.fecha), s = r.duracion_segundos || 0; return `de ${horaTxt(r.inicio || f - s * 1000)} a ${horaTxt(f)} (${durLetra(s)})`; };
     /** El team leader deja una copia firmada de lo que borra: van juntas o no se borra (las reglas lo piden) */
     async function borrarRegistro(r) {
         const c = quien(), ref = doc(db, 'registros_tiempos', r.id); if (!c || c.id === SUPERVISOR_ID) return deleteDoc(ref);
@@ -81,13 +80,6 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
     overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('[data-ed="cerrar"]')) cerrar(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay.classList.contains('hidden')) cerrar(); });
 
-    // MM:SS automático mientras escribe
-    function mascaraMMSS(el) {
-        el.addEventListener('input', () => {
-            let v = el.value.replace(/\D/g, '').slice(0, 5);
-            el.value = v.length >= 3 ? v.slice(0, v.length - 2) + ':' + v.slice(-2) : v;
-        });
-    }
     function botones({ borrar = null, extra = null, guardar }) {
         const b = $('ed-borrar'), x = $('ed-extra'), g = $('ed-guardar');
         b.classList.toggle('hidden', !borrar); x.classList.toggle('hidden', !extra); g.classList.remove('hidden'); g.innerHTML = '<i class="ph-bold ph-check"></i> Guardar';
@@ -134,17 +126,17 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         $('ed-title').textContent = nuevo ? 'Agregar pausa' : (esLogin ? 'Primera conexión' : 'Editar registro');
         $('ed-sub').textContent = nuevo ? 'Se suma a la bitácora y a los tiempos del día' : `${nombreDe(r.asesor_id, r.asesor_nombre)}, ${esLogin ? 'primera conexión del día' : (r.tipo_evento ? r.tipo_evento.replace('_', ' ').toLowerCase() : 'registro web')}`;
         $('ed-body').innerHTML = esLogin
-            ? `<div><label class="label">Se conectó a las</label><input id="ed-fin" type="datetime-local" class="input" value="${isoLocal(finMs)}"></div>`
+            ? `<div><label class="label">Se conectó a las</label><input id="ed-fin" type="datetime-local" step="1" class="input" value="${isoLocal(finMs)}"></div>`
             : `
             ${nuevo ? `<div><label class="label">Asesor</label><select id="ed-asesor" class="input">${opsAsesores}</select></div>` : ''}
             <div class="grid grid-cols-2 gap-3">
                 <div><label class="label">Tipo</label>
                     <select id="ed-tipo" class="input" ${!tipo && !nuevo ? 'disabled' : ''}>${tipo || nuevo ? selectTipos(tipo || 'bath') : `<option>${esc(r.estado || '—')}</option>`}</select></div>
-                <div><label class="label">Duración (MM:SS)</label><input id="ed-dur" class="input tnum text-center font-semibold" value="${mmss(r.duracion_segundos)}"></div>
+                <div><label class="label">Duración (h:min:s)</label><input id="ed-dur" inputmode="numeric" class="input tnum text-center font-semibold" value="${crono(r.duracion_segundos)}"></div>
             </div>
-            <div><label class="label">Terminó</label><input id="ed-fin" type="datetime-local" class="input" value="${isoLocal(finMs)}"></div>
+            <div><label class="label">Terminó</label><input id="ed-fin" type="datetime-local" step="1" class="input" value="${isoLocal(finMs)}"></div>
             ${r.pausa_sigue ? '<p class="ed-aviso">Este es el marcador de una desconexión; no suma a los totales.</p>' : ''}`;
-        if (!esLogin) mascaraMMSS($('ed-dur'));
+        if (!esLogin) mascaraDur($('ed-dur'));
         $('ed-nota').textContent = esLogin ? 'Es la primera conexión del día: solo tiene hora, no duración ni tipo.' : 'Si la pausa es de hoy, el tiempo del asesor en el monitor se ajusta solo.';
 
         botones({
@@ -158,7 +150,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
                 } catch (e) { console.error(e); toast('No se pudo borrar (¿sigue abierta tu sesión?).', 'error'); }
             }),
             guardar: () => ocupado($('ed-guardar'), async () => {
-                const finNuevo = new Date($('ed-fin').value).getTime();
+                const finNuevo = leerHora(new Date($('ed-fin').value).getTime(), nuevo ? null : finMs);
                 if (!finNuevo) { toast('Revisa la fecha y hora.', 'error'); return; }
                 try {
                     if (esLogin) {
@@ -166,7 +158,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
                         await updateDoc(doc(db, 'registros_tiempos', r.id), cambios);
                         toast('Hora de conexión actualizada.' + await avisar(r.asesor_id, r.asesor_nombre, 'Tu hora de entrada', `Quedó a las ${horaTxt(finNuevo)}${delDia(finNuevo)}; antes decía ${horaTxt(finMs)}.`, { dia: finNuevo, verbo: 'ajustada' }));
                     } else if (nuevo) {
-                        const seg = parseMMSS($('ed-dur').value);
+                        const seg = leerDur($('ed-dur').value);
                         const tipoNuevo = $('ed-tipo').value;
                         const id = $('ed-asesor').value;
                         const op = operadores()[id] || {};
@@ -177,9 +169,9 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
                         await aplicarDiferencia(id, null, aporte(data));
                         toast('Pausa agregada.' + await avisar(id, op.nombre, tuDe(data), `Se agregó uno ${rato(data)}${delDia(finNuevo)}.`, { dia: finNuevo }));
                     } else {
-                        const seg = parseMMSS($('ed-dur').value);
+                        const seg = leerDur($('ed-dur').value, r.duracion_segundos), igual = r.inicio && finNuevo === finMs && seg === (r.duracion_segundos || 0);
                         const tipoNuevo = $('ed-tipo').disabled ? r.estado : $('ed-tipo').value;
-                        const cambios = { estado: tipoNuevo, duracion_segundos: seg, fin: finNuevo, inicio: finNuevo - seg * 1000,
+                        const cambios = { estado: tipoNuevo, duracion_segundos: seg, fin: finNuevo, inicio: igual ? r.inicio : finNuevo - seg * 1000,
                             fecha: new Date(finNuevo), editado_por_supervisor: true, editado_en: Date.now(), ...firma() };
                         await updateDoc(doc(db, 'registros_tiempos', r.id), cambios);
                         await aplicarDiferencia(r.asesor_id, aporte(r), aporte({ ...r, ...cambios }));
@@ -206,26 +198,26 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         $('ed-sub').textContent = 'ID ' + ag.id + ', los cambios se aplican directo a hoy';
         $('ed-body').innerHTML = `
             <div class="grid grid-cols-2 gap-3">
-                <div><label class="label">Hora de entrada</label><input id="es-entrada" type="time" class="input tnum" value="${ses.primeraConexion ? hhmm(ses.primeraConexion) : ''}"></div>
+                <div><label class="label">Hora de entrada</label><input id="es-entrada" type="time" step="1" class="input tnum" value="${ses.primeraConexion ? hms(ses.primeraConexion) : ''}"></div>
                 <div><label class="label">Estado actual</label>
                     <select id="es-estado" class="input"><option value="">Trabajando</option>${selectTipos(activo)}</select></div>
             </div>
             <div id="es-inicio-box" class="${activo ? '' : 'hidden'}"><label class="label">La pausa actual empezó a las</label>
-                <input id="es-inicio" type="time" class="input tnum" value="${ses.tiempoInicioEstado ? hhmm(ses.tiempoInicioEstado) : hhmm(Date.now())}"></div>
+                <input id="es-inicio" type="time" step="1" class="input tnum" value="${hms(ses.tiempoInicioEstado || Date.now())}"></div>
             <div>
                 <p class="label">Tiempo usado hoy (sin contar la pausa en curso)</p>
                 <div class="grid grid-cols-3 gap-3">
-                    <div><label for="es-bath" class="pn-que mb-1.5"><i class="rg-k rg-k-bath"></i>Baño</label><input id="es-bath" class="input tnum text-center font-semibold" value="${mmss(t.bath)}"></div>
-                    <div><label for="es-food" class="pn-que mb-1.5"><i class="rg-k rg-k-food"></i>Comida</label><input id="es-food" class="input tnum text-center font-semibold" value="${mmss(t.food)}"></div>
-                    <div><label for="es-quality" class="pn-que mb-1.5"><i class="rg-k rg-k-quality"></i>Calidad</label><input id="es-quality" class="input tnum text-center font-semibold" value="${mmss(t.quality)}"></div>
+                    <div><label for="es-bath" class="pn-que mb-1.5"><i class="rg-k rg-k-bath"></i>Baño</label><input id="es-bath" class="input tnum text-center font-semibold" value="${crono(t.bath)}"></div>
+                    <div><label for="es-food" class="pn-que mb-1.5"><i class="rg-k rg-k-food"></i>Comida</label><input id="es-food" class="input tnum text-center font-semibold" value="${crono(t.food)}"></div>
+                    <div><label for="es-quality" class="pn-que mb-1.5"><i class="rg-k rg-k-quality"></i>Calidad</label><input id="es-quality" class="input tnum text-center font-semibold" value="${crono(t.quality)}"></div>
                 </div>
             </div>
             ${D.length || Q.length ? `<div><p class="label">Fuera de Touchpoint hoy</p><ul class="dx-l">${[...D.map(d => ({ id: d.id, ms: d.ini, t: txtDesc(d), s: `${d.tipo === 'expulsion' ? 'Lo sacó el sistema' : d.cat ? `Salió en ${TIPOS[d.cat].label.toLowerCase()}` : 'Salió de Touchpoint'}${d.dudosa ? '. Puede ser falsa' : ''}`, b: 'Ajustar' })),
                 ...Q.map(r => ({ id: r.id, ms: r.fin, t: `${horaTxt(r.fin)}, ya no cuenta`, s: quienAjusto(r)?.id === quien()?.id ? 'La quitaste' : `La quitó ${esc(quienAjusto(r)?.nombre || 'alguien del panel')}`, b: 'Ver' }))].sort((a, b) => a.ms - b.ms).map(x => `<li><div><b>${x.t[0].toUpperCase() + x.t.slice(1)}</b><small>${x.s}</small></div><button type="button" class="btn btn-secondary btn-sm" data-dx="${esc(x.id)}">${x.b}</button></li>`).join('')}</ul></div>` : ''}
             ${ses.desconectadoEn ? `<label class="aj-si ed-aviso">
                 <input type="checkbox" id="es-fuera" class="checkbox">
-                <span><b>Fuera de Touchpoint desde las ${hhmm(ses.desconectadoEn)}</b><small>Palomea para quitar esa marca. El cronómetro de la pausa sigue igual.</small></span></label>` : ''}`;
-        ['es-bath', 'es-food', 'es-quality'].forEach(id => mascaraMMSS($(id)));
+                <span><b>Fuera de Touchpoint desde las ${horaTxt(ses.desconectadoEn)}</b><small>Palomea para quitar esa marca. El cronómetro de la pausa sigue igual.</small></span></label>` : ''}`;
+        ['es-bath', 'es-food', 'es-quality'].forEach(id => mascaraDur($(id)));
         $('ed-body').querySelectorAll('[data-dx]').forEach(b => b.addEventListener('click', () => editarDesconexion(b.dataset.dx, { regs, ses: sesActual, dentro })));
         $('es-estado').addEventListener('change', () => $('es-inicio-box').classList.toggle('hidden', !$('es-estado').value));
         $('ed-nota').textContent = 'Para cerrar la pausa y que quede en la bitácora, usa "Terminar pausa".';
@@ -233,8 +225,8 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         const ref = doc(db, 'sesiones_activas', ag.id);
         botones({
             extra: activo ? { html: '<i class="ph-bold ph-stop-circle"></i> Terminar pausa', fn: () => ocupado($('ed-extra'), async () => {
-                const ahora = Date.now();
-                const seg = Math.max(0, Math.floor((ahora - (ses.tiempoInicioEstado || ahora)) / 1000));
+                const ahora = enPunto(Date.now());
+                const seg = lleva(ses.tiempoInicioEstado || ahora, ahora);
                 const acumulados = { ...{ bath: 0, food: 0, quality: 0 }, ...t };
                 acumulados[activo] = (acumulados[activo] || 0) + seg;
                 try {
@@ -243,18 +235,18 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
                     await addDoc(collection(db, 'registros_tiempos'), { asesor_id: ag.id, asesor_nombre: ag.nombre || '', tipo_evento: 'FIN_BREAK',
                         estado: activo, duracion_segundos: seg, inicio: ses.tiempoInicioEstado || ahora, fin: ahora, fecha: new Date(ahora),
                         cerrado_por_supervisor: true, ...firma(),
-                        ...(ses.desconectadoEn ? { tras_desconexion: ses.motivoDesconexion || 'manual', seg_fuera_touchpoint: Math.floor((ahora - ses.desconectadoEn) / 1000) } : {}) });
-                    toast(`Pausa terminada (${mmss(seg)}).` + await avisar(ag.id, ag.nombre, TU[activo], `Se terminó la pausa que tenías abierta: quedó de ${horaTxt(ses.tiempoInicioEstado || ahora)} a ${horaTxt(ahora)} (${durLetra(seg)}).`)); cerrar(); alGuardar && alGuardar();
+                        ...(ses.desconectadoEn ? { tras_desconexion: ses.motivoDesconexion || 'manual', seg_fuera_touchpoint: lleva(ses.desconectadoEn, ahora) } : {}) });
+                    toast(`Pausa terminada (${crono(seg)}).` + await avisar(ag.id, ag.nombre, TU[activo], `Se terminó la pausa que tenías abierta: quedó de ${horaTxt(ses.tiempoInicioEstado || ahora)} a ${horaTxt(ahora)} (${durLetra(seg)}).`)); cerrar(); alGuardar && alGuardar();
                 } catch (e) { console.error(e); toast('No se pudo terminar la pausa.', 'error'); }
             }) } : null,
             guardar: () => ocupado($('ed-guardar'), async () => {
                 const estado = $('es-estado').value || null;
                 const datos = {
                     fecha: isoDia(),
-                    primeraConexion: $('es-entrada').value ? hoyA($('es-entrada').value) : null,
-                    tiemposAcumulados: { bath: parseMMSS($('es-bath').value), food: parseMMSS($('es-food').value), quality: parseMMSS($('es-quality').value) },
+                    primeraConexion: $('es-entrada').value ? leerHora(hoyA($('es-entrada').value), ses.primeraConexion) : null,
+                    tiemposAcumulados: { bath: leerDur($('es-bath').value, t.bath), food: leerDur($('es-food').value, t.food), quality: leerDur($('es-quality').value, t.quality) },
                     estadoActivo: estado,
-                    tiempoInicioEstado: estado ? hoyA($('es-inicio').value || hhmm(Date.now())) : (ses.tiempoInicioEstado || Date.now()),
+                    tiempoInicioEstado: estado ? leerHora(hoyA($('es-inicio').value || hms(Date.now())), ses.tiempoInicioEstado) : (ses.tiempoInicioEstado || Date.now()),
                     editado_por_supervisor: Date.now(), ...firma()
                 };
                 if (!estado || ($('es-fuera') && $('es-fuera').checked)) { datos.desconectadoEn = null; datos.motivoDesconexion = null; }
@@ -305,7 +297,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         }
 
         const pausa = d.cat ? regs.filter(x => !x.pausa_sigue && x.tras_desconexion && catDe(x) === d.cat && finDe(x) > ini).sort((a, b) => finDe(a) - finDe(b))[0] : null; // la pausa en la que se salió
-        const hora = (ms) => { const q = new Date(ms); return `${pad(q.getHours())}:${pad(q.getMinutes())}:${pad(q.getSeconds())}`; }, de = (txt) => { const [h, m, s = 0] = txt.split(':').map(Number); return new Date(ini).setHours(h, m, s, 0); };
+        const hora = hms, de = (txt) => { const [h, m, s = 0] = txt.split(':').map(Number); return new Date(ini).setHours(h, m, s, 0); };
         $('ed-title').textContent = d.salida ? 'Ajustar salida' : 'Ajustar desconexión'; $('ed-sub').textContent = `${nombre}, ${d.salida ? `salió a las ${horaTxt(ini)}` : txtDesc(d)}${dia}`;
         const porque = d.tipo === 'expulsion' ? 'Lo sacó el sistema porque se le acabó el tiempo.' : ORIGEN[d.origen] ? `Se marcó porque ${ORIGEN[d.origen]}.` : '';
         $('ed-body').innerHTML = `${d.dudosa ? '<p class="ed-aviso"><b>Puede ser falsa.</b> Lo primero que marcó al volver fue una pausa, sin pasar por Disponible. Así se ve cuando su Touchpoint nunca se cerró.</p>' : ''}${porque ? `<p class="dx-t">${porque}</p>` : ''}
@@ -341,8 +333,8 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
             const { a, b: f, mal } = leer(); if (mal) { toast(mal, 'error'); return; } if (a === ini && f === (d.fin || null)) { toast('No cambiaste nada.'); cerrar(); return; }
             guardar($('ed-guardar'), d.salida ? 'Salida ajustada.' : 'Desconexión ajustada.', d.salida ? `Quedó a las ${horaTxt(a)}${dia}; antes decía ${horaTxt(ini)}.` : `Quedó ${f ? `de ${horaTxt(a)} a ${horaTxt(f)} (${durLetra((f - a) / 1000)})` : `a las ${horaTxt(a)}`}${dia}; antes decía ${texto}.`, (b, s) => {
                 if (a !== ini) b.update(R(r), { fin: a, fecha: new Date(a), duracion_segundos: Math.max(3, Math.round((a - Math.min(r.inicio || a, a)) / 1000)), antes: r.antes || { fin: ini, duracion_segundos: r.duracion_segundos || 0 }, ...marca() });
-                if (v) b.update(R(v), { inicio: f, fin: f, fecha: new Date(f), duracion_segundos: Math.round((f - a) / 1000), antes: v.antes || { fin: finDe(v), duracion_segundos: v.duracion_segundos || 0 }, ...marca() });
-                else if (f) b.set(doc(db, 'registros_tiempos', `${id}-${f}-sup${Math.random().toString(36).slice(2, 5).padEnd(3, '0')}-0`), { asesor_id: id, asesor_nombre: r.asesor_nombre || '', tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', duracion_segundos: Math.round((f - a) / 1000), inicio: f, fin: f, fecha: new Date(f), agregado_por_supervisor: true, ...firma() });
+                if (v) b.update(R(v), { inicio: f, fin: f, fecha: new Date(f), duracion_segundos: Math.floor((f - a) / 1000), antes: v.antes || { fin: finDe(v), duracion_segundos: v.duracion_segundos || 0 }, ...marca() });
+                else if (f) b.set(doc(db, 'registros_tiempos', `${id}-${f}-sup${Math.random().toString(36).slice(2, 5).padEnd(3, '0')}-0`), { asesor_id: id, asesor_nombre: r.asesor_nombre || '', tipo_evento: 'REGRESO', estado: 'Regresó a Touchpoint', duracion_segundos: Math.floor((f - a) / 1000), inicio: f, fin: f, fecha: new Date(f), agregado_por_supervisor: true, ...firma() });
                 const c = {}; if (!s) return c; if (s.ultimaDesconexion === ini && a !== ini) c.ultimaDesconexion = a;
                 if (f && !s.tiempoInicioEstado && !enPausa(s) && s.ultimaDesconexion === ini) c.tiempoInicioEstado = f; return c;
             });

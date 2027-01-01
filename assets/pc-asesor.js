@@ -6,11 +6,11 @@
 //   Abajo: tu día con la semana, y los horarios del equipo.
 // En teléfono no se crea nada.
 // =====================================================================
-import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20270101tm";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101tm";
+import { crono, enPunto, morph, tooltipLinea } from "./panel-vivo.js?v=20270101seg";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101seg";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101tm";
-import { crearRegla } from "./regla.js?v=20270101tm";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, entradaUsual, horaC, horaS, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101seg";
+import { crearRegla } from "./regla.js?v=20270101seg";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 
 const MIN = 60000;
@@ -22,7 +22,7 @@ const y = (L) => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' +
 export const MARCA = '<span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
 
 const numHtml = (x) => x.t === 'espera' ? '<span class="spinner spinner-lg"></span>' : (x.t === 'txt' ? `<span class="pc-letras">${esc(x.txt)}</span>`
-    : (x.t === 'cron' ? `${x.mas ? '<span class="pc-mas">+</span>' : ''}<num-vivo s="${x.seg}"></num-vivo>` : `${x.t === 'extra' ? '<span class="pc-mas">+</span>' : ''}${durHtml(x.min)}`));
+    : (x.t === 'cron' ? `${x.mas ? '<span class="pc-mas">+</span>' : ''}<num-vivo s="${x.seg}"></num-vivo>` : `${x.t === 'extra' ? '<span class="pc-mas">+</span>' : ''}${segHtml(x.seg)}`));
 
 export function crearPcAsesor(d) {
     let raiz = null, regla = null, mini = null, desde = 0, antes = null, equipoDia = 0, filtro = '', sobreRegla = [], pendiente = false;
@@ -36,21 +36,21 @@ export function crearPcAsesor(d) {
 
     // ---------- Arriba: los relojes chicos ----------
     function relojSalida() {
-        const h = horarioDe(d.yo(), new Date()), t = Date.now(), J = d.jornada(); if (!h?.salida || !d.ses().primeraConexion) return '';
-        const caja = (num, txt) => `<div class="pc-reloj pc-chico" data-r="salida"><h2><i class="ph-fill ph-sign-out"></i>Salida</h2><p class="pc-n">${num}</p><p class="pc-t">${txt}</p></div>`;
-        if (J?.cumplio) return caja(J.extra >= 60 ? `<span class="pc-mas">+</span>${durHtml(Math.floor(J.extra / 60))}` : '8<small>h</small>', J.extra >= 60 ? 'de tiempo extra' : 'cumplidas');
-        if (t < h.salida) return caja(durHtml(Math.ceil((h.salida - t) / MIN)), `para salir a las <b>${horaC(h.salida)}</b>`);
-        return J && J.sale > t ? caja(durHtml(Math.ceil((J.sale - t) / MIN)), `para quedar a mano a las <b>${horaC(J.sale)}</b>`) : '';
+        const h = horarioDe(d.yo(), new Date()), t = enPunto(Date.now()), J = d.jornada(); if (!h?.salida || !d.ses().primeraConexion) return '';
+        const caja = (num, txt) => `<div class="pc-reloj pc-chico pc-largo" data-r="salida"><h2><i class="ph-fill ph-sign-out"></i>Salida</h2><p class="pc-n">${num}</p><p class="pc-t">${txt}</p></div>`;
+        if (J?.cumplio) return caja(J.extra >= 1 ? `<span class="pc-mas">+</span>${segHtml(J.extra)}` : '8<small>h</small>', J.extra >= 1 ? 'de tiempo extra' : 'cumplidas');
+        if (t < h.salida) return caja(segHtml((h.salida - t) / 1000), `para salir a las <b>${horaC(h.salida)}</b>`);
+        return J && J.sale > t ? caja(segHtml((enPunto(J.sale) - t) / 1000), `para quedar a mano a las <b>${horaS(J.sale)}</b>`) : '';
     }
     function relojPausa(k, c, R, com) {
-        const lim = c.lim[k], usado = c.usado[k], resta = lim - usado, mal = resta <= 0, poco = !mal && usado / lim > .85, l = R && R[k], espera = d.esperando().has(k), t = Date.now(), M = Math.round(lim / 60);
+        const lim = c.lim[k], usado = c.usado[k], resta = lim - usado, mal = resta <= 0, poco = !mal && usado / lim > .85, l = R && R[k], espera = d.esperando().has(k), M = Math.round(lim / 60);
         let lugar = '';
         if (d.prefs().mostrar.turnos && !mal && l) lugar = l.lleno
-            ? `<div class="pc-lugar pc-lleno"><p><i></i>Ocupado</p><button type="button" class="pc-avisame" data-a="lugar" data-k="${k}" aria-pressed="${espera}"><i class="${espera ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell'}"></i>${espera ? 'Te aviso' : 'Avísame'}</button><small>${l.libre ? `Se libera antes de las <b>${horaC(t + l.libre * 1000 + 59999)}</b>` : 'Se libera en cualquier momento'}</small></div>`
+            ? `<div class="pc-lugar pc-lleno"><p><i></i>Ocupado</p><button type="button" class="pc-avisame" data-a="lugar" data-k="${k}" aria-pressed="${espera}"><i class="${espera ? 'ph-fill ph-bell-ringing' : 'ph-bold ph-bell'}"></i>${espera ? 'Te aviso' : 'Avísame'}</button><small>${l.vuelve ? `Se libera antes de las <b>${horaS(l.vuelve)}</b>` : 'Se libera en cualquier momento'}</small></div>`
             : `<div class="pc-lugar"><p><i></i>Hay lugar</p>${l.fuera ? `<small>${l.fuera} de ${l.max} ocupado${l.max > 1 ? 's' : ''}</small>` : ''}</div>`;
         const min = new Date().getHours() * 60 + new Date().getMinutes(), toca = k === 'food' && com && usado < 60
             ? `<p class="pc-toca">${min < com.ini ? 'Te toca de' : (min < com.fin ? 'Ya te toca, de' : 'Te tocaba de')} <b>${corta(com.ini)} a ${corta(com.fin)}</b></p>` : '';
-        return `<div class="pc-reloj pc-chico ${mal ? 'pc-mal' : (poco ? 'pc-poco' : '')}" data-r="${k}"><h2><i class="ph-fill ${ICO[k]}"></i>${NOM[k]}</h2>
+        return `<div class="pc-reloj pc-chico ${Math.abs(resta) >= 3600 ? 'pc-largo' : ''} ${mal ? 'pc-mal' : (poco ? 'pc-poco' : '')}" data-r="${k}"><h2><i class="ph-fill ${ICO[k]}"></i>${NOM[k]}</h2>
             <p class="pc-n">${mal ? '<span class="pc-mas">+</span>' : ''}${segHtml(Math.abs(resta))}</p><p class="pc-t">${mal ? 'de más, de' : 'te quedan de'} ${M} min</p>
             <span class="pc-rayas" aria-hidden="true" style="${tirita(lim, usado)};--k:var(--serie-${k})"></span>${toca}${lugar}</div>`;
     }
@@ -64,7 +64,7 @@ export function crearPcAsesor(d) {
     }
 
     // ---------- La regla ----------
-    const detalle = (T) => ({ n: T.k === 'fuera' ? 'Fuera de Touchpoint' : NOM[T.k], h: `${horaC(T.a)} a ${T.viva ? 'ahora' : horaC(T.b)}`, v: mmss((T.b - T.a) / 1000) });
+    const detalle = (T) => ({ n: T.k === 'fuera' ? 'Fuera de Touchpoint' : NOM[T.k], h: `${horaS(T.a)} a ${T.viva ? 'ahora' : horaS(T.b)}`, v: crono(T.seg ?? (T.b - T.a) / 1000) });
     function pintarRegla(m, c) {
         const caja = $('.pc-regla'), hay = !!(m.pausa || m.turno); if (caja.hidden === hay) caja.hidden = !hay; if (!hay) return;
         if (m.pausa) { const k = c.activo; sobreRegla = []; regla.pausa({ k, antes: Math.max(0, c.usado[k] - c.corre), usado: c.usado[k], lim: c.lim[k], ini: m.pausa.ini, vuelve: m.pausa.vuelve }); }
@@ -89,7 +89,7 @@ export function crearPcAsesor(d) {
         if (!L.length) return `<ol class="pc-lista"><li class="pc-nada">${{ '': 'No hay nada registrado este día.', pausa: 'No hay pausas este día.', desc: 'Sin desconexiones este día.' }[filtro]}</li></ol>`;
         return `<ol class="pc-lista">${L.map(e => {
             const sola = e.k === 'entro' || e.k === 'ajuste' || e.k === 'salida' || e.k === 'sinturno' || !(e.fin || e.viva);
-            return `<li class="${e.viva ? 'pc-viva' : ''}" data-ini="${e.ini}"><time>${horaC(e.ini)}${sola ? '' : `<span> a ${e.viva ? 'ahora' : horaC(e.fin)}</span>`}</time><i class="rg-k rg-k-${COLOR[e.k] || 'v'}"></i><div><b>${esc(e.tit)}</b>${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div><span>${e.dur && e.dur !== '—' ? e.dur : ''}</span></li>`;
+            return `<li class="${e.viva ? 'pc-viva' : ''}" data-ini="${e.ini}"><time>${horaS(e.ini)}${sola ? '' : `<span> a ${e.viva ? 'ahora' : horaS(e.fin)}</span>`}</time><i class="rg-k rg-k-${COLOR[e.k] || 'v'}"></i><div><b>${esc(e.tit)}</b>${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div><span>${e.dur && e.dur !== '—' ? e.dur : ''}</span></li>`;
         }).join('')}</ol>`;
     }
     function tuDia(c) {
@@ -98,7 +98,7 @@ export function crearPcAsesor(d) {
         const tabs = [['', 'Todo'], ['pausa', 'Pausas'], ['desc', 'Desconexiones']].map(([k, t]) => `<button type="button" data-a="filtro" data-f="${k}" aria-pressed="${filtro === k}">${t}</button>`).join('');
         return `<div class="pc-dia-c">${d.prefs().mostrar.semana ? tira(dd, c) : ''}
             <div class="pc-sub-cab"><h3>${dd.hoy ? 'Hoy' : Mayus(fechaTxt(dd.fecha, { weekday: 'long', day: 'numeric', month: 'long' }))}</h3><label class="pc-fecha" title="Ver otro día"><i class="ph-bold ph-calendar-blank"></i><span>Otro día</span><input type="date" data-a="fecha" max="${iso(new Date())}" value="${dd.dia}" aria-label="Ver otro día"></label></div>
-            <dl class="pc-tot">${dato('bath', 'Baño', mmss(tot.bath), tot.bath > c.lim.bath)}${dato('food', 'Comida', mmss(tot.food), tot.food > c.lim.food)}${tot.quality ? dato('quality', 'Calidad', mmss(tot.quality)) : ''}${dato('fuera', nD === 1 ? 'Desconexión' : 'Desconexiones', nD)}</dl>
+            <dl class="pc-tot">${dato('bath', 'Baño', crono(tot.bath), tot.bath > c.lim.bath)}${dato('food', 'Comida', crono(tot.food), tot.food > c.lim.food)}${tot.quality ? dato('quality', 'Calidad', crono(tot.quality)) : ''}${dato('fuera', nD === 1 ? 'Desconexión' : 'Desconexiones', nD)}</dl>
             <div class="pc-mini" data-suyo hidden></div>
             <div class="pc-tabs" role="group" aria-label="Qué ver">${tabs}</div>${lista(dd)}</div>`;
     }
@@ -111,8 +111,8 @@ export function crearPcAsesor(d) {
         const caja = $('.pc-mini'); if (!caja) return; if (!mini || mini.el !== caja) { mini?.soltar(); mini = crearRegla(caja, { paso: 5, gordo: 3 }); }
         const dd = d.dia(), hay = !dd.hoy && d.listos() && dd.regs.length > 0; if (caja.hidden === hay) caja.hidden = !hay; if (!hay) return;
         const { pausas } = d.pausas(dd), login = dd.regs.find(r => r.tipo_evento === 'LOGIN')?.fin || null, sal = dd.desc.find(e => e.salida), h = dd.h, ult = sal ? sal.ini : Math.max(...dd.regs.map(r => r.fin || r.fechaObj.getTime()));
-        const a = Math.min(h?.entrada || login || ult, login || ult), b = Math.max(h?.salida || 0, ult), T = [...dd.desc.filter(e => !e.cat && !e.salida && e.fin).map(e => ({ a: e.ini, b: e.fin, k: 'fuera', icono: 'ph-plugs' })), ...pausas.map(p => ({ a: p.ini, b: p.fin, k: p.key, icono: ICO[p.key] }))];
-        mini.dia({ a, b: Math.max(b, a + 3600000), desde: login, hasta: ult, ahora: null, tramos: T, detalle, marcas: [login ? { en: login, t: horaC(login), s: 'entraste', peso: 2 } : null, { en: ult, t: horaC(ult), s: 'saliste', peso: 2 }] });
+        const a = Math.min(h?.entrada || login || ult, login || ult), b = Math.max(h?.salida || 0, ult), T = [...dd.desc.filter(e => !e.cat && !e.salida && e.fin).map(e => ({ a: e.ini, b: e.fin, k: 'fuera', seg: e.seg, icono: 'ph-plugs' })), ...pausas.map(p => ({ a: p.ini, b: p.fin, k: p.key, seg: p.seg, icono: ICO[p.key] }))];
+        mini.dia({ a, b: Math.max(b, a + 3600000), desde: login, hasta: ult, ahora: null, tramos: T, detalle, marcas: [login ? { en: login, t: horaS(login), s: 'entraste', peso: 2 } : null, { en: ult, t: horaS(ult), s: 'saliste', peso: 2 }] });
     }
 
     // ---------- Equipo ----------

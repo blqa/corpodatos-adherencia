@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
     <script src="../assets/fx.js?v=20261231t" defer></script>
 </head>
 <body class="auth-pending">
@@ -101,8 +101,9 @@
         import { getFirestore, collection, doc, getDoc, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel, cuentaDeId, quienAjusto, quienFue } from "../assets/cuentas.js?v=20270101tm";
-        import { instalarEditor } from "../assets/editor.js?v=20270101tm";
-        import { esAjuste } from "../assets/ajustes.js?v=20270101tm";
+        import { instalarEditor } from "../assets/editor.js?v=20270101seg";
+        import { esAjuste } from "../assets/ajustes.js?v=20270101seg";
+        import { crono, durS, hms } from "../assets/panel-vivo.js?v=20270101seg";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -158,12 +159,8 @@
         const ESTADOS = { bath: que('bath', 'Baño'), food: que('food', 'Comida'), quality: que('quality', 'Calidad') };
         ESTADOS['Baño'] = ESTADOS.bath; ESTADOS['Comida'] = ESTADOS.food; ESTADOS['Calidad'] = ESTADOS.quality;
 
-        const formatearTiempo = (seg) => {
-            if (isNaN(seg) || !seg) return "—";
-            const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), s = seg % 60;
-            return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
-        };
-        const formatearHora = (ms) => ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '—';
+        const formatearTiempo = (seg) => isNaN(seg) || !seg ? '—' : crono(seg);
+        const formatearHora = (ms) => ms ? hms(ms) : '—';
 
         // Texto completo de la fila para la búsqueda: fecha, asesor, evento, detalle, horas y duración, todo junto
         function textoBuscable(d, fechaObj, nombre, esLogin) {
@@ -215,7 +212,7 @@
                 if (!d.borrado && falsas.has(d.asesor_id + d.fin) && !sinSalir) detalle += '<small class="block muted">No cuenta: su Touchpoint seguía abierto</small>';
                 else if (ORIGEN[d.origen] && !volvio && !/_ANULAD[OA]$/.test(d.tipo_evento || '')) detalle += `<small class="block muted">${ORIGEN[d.origen]}</small>`;
                 if (d.pausa_sigue) detalle += `<small class="c-danger block">Quedó fuera de Touchpoint a mitad de la pausa; su tiempo sigue contando hasta que vuelva a entrar</small>`;
-                if (d.tras_desconexion) detalle += `<small class="c-danger block">Volvió a entrar ${formatearTiempo(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</small>`;
+                if (d.tras_desconexion) detalle += `<small class="c-danger block">Volvió a entrar ${durS(d.seg_fuera_touchpoint)} después de que ${d.tras_desconexion === 'expulsion' ? 'Touchpoint lo sacara' : 'se saliera de Touchpoint'}; ese tiempo está incluido en la duración</small>`;
                 const nombre = d.asesor_nombre || 'Sin nombre', ajusto = quienAjusto(d), quien = (c) => `${c.nombre}, ${c.puesto.toLowerCase()}`;
                 if (d.borrado) detalle += `<small class="c-danger block">Borrado por ${quien(d.borrado)} el ${esc(d.borradoTxt)}. Ya no cuenta en los tiempos</small>`;
                 else if (ajusto && !esAjuste(d)) detalle += `<small class="block muted">Modificado por ${quien(ajusto)}</small>`;
@@ -241,7 +238,7 @@
         async function borradosEntre(a, b) {
             try {
                 const s = await getDocs(query(collection(db, 'registros_borrados'), where('fecha', '>=', new Date(a + 'T00:00:00')), where('fecha', '<=', new Date(b + 'T23:59:59')))), L = [];
-                s.forEach(x => { const r = x.data(), c = r.borrado_por_id && quienFue(r.borrado_por_id, r.borrado_por_nombre, r.borrado_por_puesto); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '' }); });
+                s.forEach(x => { const r = x.data(), c = r.borrado_por_id && quienFue(r.borrado_por_id, r.borrado_por_nombre, r.borrado_por_puesto); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '' }); });
                 return L;
             } catch (e) { console.warn('registros_borrados', e); return []; }
         }
@@ -290,12 +287,12 @@
 
         window.exportarCSV = function() {
             if (datosActuales.length === 0) return avisar('Primero consulta algún rango con resultados.', 'error');
-            const filas = [["Fecha", "Hora", "ID", "Nombre", "Evento", "Estado", "Inicio", "Fin", "Duración (s)", "Modificado por", "Borrado por"]];
+            const filas = [["Fecha", "Hora", "ID", "Nombre", "Evento", "Estado", "Inicio", "Fin", "Duración", "Duración (s)", "Modificado por", "Borrado por"]];
             datosActuales.forEach(d => {
                 const f = d.fecha.toDate();
                 filas.push([f.toLocaleDateString('es-MX'), f.toLocaleTimeString('es-MX'), d.asesor_id, d.asesor_nombre || '',
                     d.tipo_evento || 'REGISTRO', esAjuste(d) ? `${d.titulo}. ${d.texto}` : d.estado || '', d.inicio ? new Date(d.inicio).toLocaleTimeString('es-MX') : '',
-                    d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', d.duracion_segundos || 0, quienAjusto(d)?.nombre || '', d.borrado?.nombre || '']);
+                    d.fin ? new Date(d.fin).toLocaleTimeString('es-MX') : '', crono(d.duracion_segundos), d.duracion_segundos || 0, quienAjusto(d)?.nombre || '', d.borrado?.nombre || '']);
             });
             const csv = filas.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
             const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }); // BOM para que Excel respete acentos

@@ -16,8 +16,8 @@
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <link rel="stylesheet" href="../assets/fx.css?v=20261231a">
     <link rel="stylesheet" href="../assets/cel.css?v=20261231t" media="(max-width: 767px)">
-    <link rel="stylesheet" href="../assets/asesor.css?v=20270101aj">
-    <link rel="stylesheet" href="../assets/panel.css?v=20270101aj">
+    <link rel="stylesheet" href="../assets/asesor.css?v=20270101seg">
+    <link rel="stylesheet" href="../assets/panel.css?v=20270101seg">
     <script src="../assets/fx.js?v=20261231t" defer></script>
     <style>
         .tl { margin-bottom: 26px; } .tl[hidden] { display: none; } .tl h2 { display: block; }
@@ -123,9 +123,9 @@
                             <h3>Lo que lleva hoy</h3>
                             <p class="pn-nota">En minutos y segundos, para corregirlo.</p>
                             <div class="fo-tres">
-                                <label><span class="label"><i class="rg-k rg-k-bath"></i>Baño</span><input type="text" id="f-c-bano" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
-                                <label><span class="label"><i class="rg-k rg-k-food"></i>Comida</span><input type="text" id="f-c-comida" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
-                                <label><span class="label"><i class="rg-k rg-k-quality"></i>Calidad</span><input type="text" id="f-c-calidad" class="input tnum input-time" placeholder="00:00" inputmode="numeric"></label>
+                                <label><span class="label"><i class="rg-k rg-k-bath"></i>Baño</span><input type="text" id="f-c-bano" class="input tnum input-time" placeholder="0:00:00" inputmode="numeric"></label>
+                                <label><span class="label"><i class="rg-k rg-k-food"></i>Comida</span><input type="text" id="f-c-comida" class="input tnum input-time" placeholder="0:00:00" inputmode="numeric"></label>
+                                <label><span class="label"><i class="rg-k rg-k-quality"></i>Calidad</span><input type="text" id="f-c-calidad" class="input tnum input-time" placeholder="0:00:00" inputmode="numeric"></label>
                             </div>
                         </section>
 
@@ -156,7 +156,8 @@
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { conPuestos, entrarPanel, firmaDe, LIDER, lideres, limpio, oirPuestos, PUESTOS, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tm";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
-        import { anotarAjuste, durLetra } from "../assets/ajustes.js?v=20270101tm";
+        import { anotarAjuste, durLetra, leerDur, mascaraDur } from "../assets/ajustes.js?v=20270101seg";
+        import { crono } from "../assets/panel-vivo.js?v=20270101seg";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -187,20 +188,6 @@
         const NOMBRE_DIA = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', domingo: 'Domingo' };
 
         const Utils = {
-            formatSeg: (total) => {
-                if (isNaN(total) || total < 0) return "00:00";
-                return `${Math.floor(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}`;
-            },
-            parseTime: (str) => {
-                if (!str) return 0;
-                const p = str.split(':');
-                return p.length === 2 ? (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0) : 0;
-            },
-            formatInput: (e) => {
-                let val = e.target.value.replace(/\D/g, '');
-                if (val.length > 4) val = val.slice(0, 4);
-                e.target.value = val.length >= 3 ? val.slice(0, 2) + ':' + val.slice(2) : val;
-            },
             toast: (msg, type = 'success') => {
                 const toast = document.getElementById('toast');
                 document.getElementById('toast-icon').innerHTML = `<i class="ph-fill ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'}"></i>`;
@@ -271,9 +258,9 @@
                 document.getElementById('f-nombre').value = ag.nombre || '';
                 document.getElementById('f-nombre-corto').value = ag.nombreCorto || '';
 
-                document.getElementById('f-c-bano').value = Utils.formatSeg(ses.tiemposAcumulados?.bath || 0);
-                document.getElementById('f-c-comida').value = Utils.formatSeg(ses.tiemposAcumulados?.food || 0);
-                document.getElementById('f-c-calidad').value = Utils.formatSeg(ses.tiemposAcumulados?.quality || 0);
+                document.getElementById('f-c-bano').value = crono(ses.tiemposAcumulados?.bath);
+                document.getElementById('f-c-comida').value = crono(ses.tiemposAcumulados?.food);
+                document.getElementById('f-c-calidad').value = crono(ses.tiemposAcumulados?.quality);
 
                 document.getElementById('f-l-bano').value = ag.limites?.bano || '';
                 document.getElementById('f-l-comida').value = ag.limites?.comida || '';
@@ -333,10 +320,11 @@
                 const lC = parseInt(document.getElementById('f-l-comida').value);
                 const lCal = parseInt(document.getElementById('f-l-calidad').value);
 
+                const habia = App.state.sesiones[id]?.tiemposAcumulados || {};
                 const nwTiempos = {
-                    bath: Utils.parseTime(document.getElementById('f-c-bano').value),
-                    food: Utils.parseTime(document.getElementById('f-c-comida').value),
-                    quality: Utils.parseTime(document.getElementById('f-c-calidad').value)
+                    bath: leerDur(document.getElementById('f-c-bano').value, habia.bath),
+                    food: leerDur(document.getElementById('f-c-comida').value, habia.food),
+                    quality: leerDur(document.getElementById('f-c-calidad').value, habia.quality)
                 };
 
 
@@ -440,7 +428,7 @@
 
         function init() {
             App.UI.generarGridHorarios(); oirPuestos(TL.pintar);
-            document.querySelectorAll('.input-time').forEach(el => el.addEventListener('input', Utils.formatInput));
+            document.querySelectorAll('.input-time').forEach(mascaraDur);
 
             onSnapshot(collection(db, "operadores"), (snap) => {
                 App.state.operadores = {};

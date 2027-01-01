@@ -6,15 +6,22 @@
 // =====================================================================
 import { doc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firmaDe } from "./cuentas.js?v=20270101tm";
+import { crono, durS, hms } from "./panel-vivo.js?v=20270101seg";
 import { isoDia } from "./dia-sesion.js?v=20270101f";
 
 export const esAjuste = (r) => r.tipo_evento === 'AJUSTE';
 export const YA = 'Ya puedes verlo actualizado.';
-const pad = (n) => String(n).padStart(2, '0');
-/** 8:16 */
-export const horaTxt = (ms) => { const d = new Date(ms); return `${d.getHours()}:${pad(d.getMinutes())}`; };
-/** "1 h 35 min", "14 min 20 s", "40 s" */
-export const durLetra = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : [m ? `${m} min` : '', r || !m ? `${r} s` : ''].filter(Boolean).join(' '); };
+/** 8:16:05 */
+export const horaTxt = (ms) => hms(ms).replace(/^0/, '');
+/** "1 h 35 min 08 s", "14 min 20 s", "40 s" */
+export const durLetra = durS;
+/** Lo que se escribe en una duración, en segundos: "0:12:34", "12:34" o "12" (un número solo son minutos). Si no le movieron, se queda lo que había */
+export const leerDur = (t, antes = 0) => { t = String(t || '').trim(); if (t === crono(antes)) return antes || 0; const p = t.split(':').map(q => parseInt(q) || 0); return p.length === 1 ? p[0] * 60 : p.reduce((s, q) => s * 60 + q, 0); };
+/** Los dos puntos se ponen solos mientras escribe: 1234 → 12:34 · 11234 → 1:12:34 */
+export const mascaraDur = (el) => el.addEventListener('input', () => {
+    const v = el.value.replace(/\D/g, '').slice(0, 6), n = v.length;
+    el.value = [n > 4 ? v.slice(0, n - 4) : '', n > 2 ? v.slice(Math.max(0, n - 4), n - 2) : '', v.slice(-2)].filter(Boolean).join(':');
+});
 /** '' si es de hoy; si no, " del 31 de diciembre" */
 export const delDia = (ms) => isoDia(ms) === isoDia() ? '' : ` del ${new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`;
 /** "Luis Ortiz" o "Alejandra Torres, team leader" */
