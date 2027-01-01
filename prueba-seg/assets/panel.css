@@ -360,6 +360,6 @@ html.pn .drawer { max-width: none; border-radius: 24px 24px 0 0; } html.pn .inpu
 
 /* Teléfonos muy angostos */
 @media (max-width: 359px) {
-    .lu { padding: 12px 10px; } .lu h2 { gap: 6px; font-size: 15px; } .lu h2 .lu-lleno { padding: 1px 6px; } .lu-p small { grid-area: 4 / 1 / auto / -1; text-align: left; }
+    html.pn .pn-cab-d .reloj { margin-right: 4px; font-size: 17px; } .lu { padding: 12px 10px; } .lu h2 { gap: 6px; font-size: 15px; } .lu h2 .lu-lleno { padding: 1px 6px; } .lu-p small { grid-area: 4 / 1 / auto / -1; text-align: left; }
     html.pn .fi-lista li { grid-template-columns: 82px 4px minmax(0, 1fr) auto 26px; gap: 0 9px; } html.pn .fi-lista time { font-size: 13.5px; white-space: normal; } .fi-hoja .fi-rels > div { gap: 8px; } .fi-hoja .fi-rels .pc-n { font-size: 20px; }
 }
