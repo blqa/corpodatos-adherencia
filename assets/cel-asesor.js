@@ -102,7 +102,7 @@ export function crearCelAsesor(d) {
             ${m.k && pantalla.puede ? `<button type="button" class="cel-pil" data-a="pantalla" aria-pressed="${pantalla.quiere}"><i class="${pantalla.quiere ? 'ph-fill' : 'ph-bold'} ph-sun"></i>${pantalla.quiere ? 'La pantalla no se apaga' : 'Que no se apague la pantalla'}</button>` : ''}
             ${m.libre ? '' : `<div class="cel-fichas">${fichas(c, m.e !== 'neutro' && !m.fuera)}</div>`}
             ${calidad ? `<section class="cel-caja cel-calidad"><span class="cel-ico" style="--k:var(--quality);--ks:var(--quality-soft)"><i class="ph-fill ph-headset"></i></span><b class="flex-1">Calidad</b><span class="cel-cal-n">${segHtml(c.usado.quality)}</span></section>` : ''}
-            ${m.espera ? '' : sigue(c)}
+            ${m.espera ? '' : d.corte.tarjeta() + sigue(c)}
             ${!m.espera && ofrecerInstalar() ? `<section class="cel-caja cel-instala"><span class="cel-ico" style="--k:var(--brand-text);--ks:var(--brand-soft)"><i class="ph-fill ph-device-mobile"></i></span><button type="button" class="min-w-0 flex-1 text-left" data-a="instalar"><b>Ponla en tu inicio</b><small>Se abre como app</small></button><button type="button" class="cel-boton" data-a="no-instalar" aria-label="No mostrar"><i class="ph-bold ph-x"></i></button></section>` : ''}
         </div>`;
     }
@@ -185,6 +185,7 @@ export function crearCelAsesor(d) {
         if (c.activo && pantalla.quiere) pantalla.pedir(); else pantalla.soltar();
         const cont = $(`[data-p="${pane}"]`); if (!cont.firstElementChild) cont.innerHTML = '<div></div>';
         morph(cont.firstElementChild, pane === 'ahora' ? vistaAhora(m) : (pane === 'dia' ? vistaDia() : vistaEquipo()));
+        d.corte.pintarHoja();
         // Al cambiar de estado, el número entra de golpe
         if (cambia && pane === 'ahora' && !quieto()) $('.cel-centro')?.animate([{ transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.34,1.4,.5,1)' }); estado = nuevo;
     }
@@ -206,6 +207,7 @@ export function crearCelAsesor(d) {
         ajustes: () => window.abrirPersonalizar(),
         avisos: () => { window.cambiarAvisos(); pintar(); },
         lugar: (b) => { window.avisarLugar(b.dataset.k); pintar(); },
+        corte: () => d.corte.abrirHoja(),
         pantalla: () => { pantalla.cambiar(); pintar(); },
         dia: (b) => { d.irA(b.dataset.dia); pintar(); },
         instalar: () => guiaInstalar(),
