@@ -30,7 +30,7 @@ ${trozo('assets/panel-vivo.js', 'const NORM = {', '// ---------- Letrero al pasa
 // ---------- assets/jornada.js ----------
 const jornada = (() => {
 ${suelto(lee('assets/jornada.js'))}
-return { jornadaDe, renglonJornada, partes };
+return { jornadaDe, renglonJornada, partes, deMasTxt };
 })();
 
 /** Todo lo de hoy de un asesor a partir de lo que guarda la extensión en esta PC. dentro: se ve su sesión de Touchpoint */

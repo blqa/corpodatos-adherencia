@@ -272,9 +272,10 @@ function desconexiones(regs, { ses = null, dentro = false, hoy = false, salida =
 // ---------- assets/jornada.js ----------
 const jornada = (() => {
 // =====================================================================
-// JORNADA DE 8 HORAS: excedentes, hora de salida y tiempo extra
-// Es la misma cuenta del corte semanal (CORTE_SEM de OMT Control):
-//     lo que debe = 8 h − tiempo conectado + excedente de baño + excedente de comida
+// JORNADA DE 8 HORAS: lo que falta, hora de salida, tiempo extra y lo que se pasó de comida y baño
+// Es la misma cuenta del corte semanal (CORTE_SEM de OMT Control), que es la que vale:
+//     lo que debe = (8 h − tiempo conectado) + baño de más + comida de más
+//  - Lo que le falta conectado lo completa quedándose. El baño y la comida de más se suman aparte: quedarse no los paga.
 //  - Antes de las 7:00 y después de las 22:00 no cuenta (apertura y cierre de la campaña).
 //  - El tiempo fuera de Touchpoint no es tiempo conectado, tampoco si se salió en plena pausa.
 //  - Se perdona 1 minuto.
@@ -300,19 +301,18 @@ function jornadaDe({ entro, h = null, c, desc = [], sigue = true, ultimo = 0, ah
     const ult = sigue ? null : desc.find(d => d.sigue && !d.cat), seFue = !sigue && (!!ult?.salida || !turno || ahora >= turno.salida);
     const fin = !seFue ? ahora : enPunto(ult ? ult.ini : Math.min(ahora, Math.max(ultimo, desde)));
 
-    // Excedentes en segundos. Lo que pasó fuera de Touchpoint dentro de una pausa se resta sin contarlo dos veces.
+    // En segundos. Lo que pasó fuera de Touchpoint es tiempo sin conectar, también a media pausa; de más solo cuenta lo que se pasó estando dentro. Así lo mide el Excel.
     const cuentan = desc.filter(d => d.seg && !d.salida && !(seFue && d === ult));
     const fueraEn = (cat) => cuentan.filter(d => (d.cat || null) === cat).reduce((s, d) => s + d.seg, 0);
     let fuera = fueraEn(null);
     const deMas = (k) => {
-        const lim = c.lim[k] || Infinity, usado = c.usado[k] || 0, sin = fueraEn(k), exc = Math.max(0, usado - lim);
-        fuera += Math.max(0, sin + Math.max(0, usado - sin - lim) - exc);
-        return exc;
+        const sin = fueraEn(k); fuera += sin;
+        return Math.max(0, (c.usado[k] || 0) - sin - (c.lim[k] || Infinity));
     };
     const bano = deMas('bath'), comida = deMas('food'); deMas('quality');
-    const exced = bano + comida + fuera, tarde = turno ? Math.max(0, (desde - turno.entrada) / 1000) : 0;
+    const tarde = turno ? Math.max(0, (desde - turno.entrada) / 1000) : 0;
 
-    const completa = desde + JORNADA + exced * 1000;                 // a esta hora junta sus 8 h ya sin deber nada
+    const completa = desde + JORNADA + fuera * 1000;                 // a esta hora junta sus 8 h conectado
     const sobra = (completa - salida) / 1000, debe = sobra > PERDONA ? sobra : 0;
     const antes = turno ? (turno.entrada - desde) / MIN : 0;
     const noCabe = (completa - cierra) / 1000 > PERDONA ? (completa - cierra) / 1000 : 0;
@@ -320,41 +320,45 @@ function jornadaDe({ entro, h = null, c, desc = [], sigue = true, ultimo = 0, ah
     const meta = debe || antes >= 30 ? completa : salida;
     const tope = Math.min(fin, cierra), cumplio = tope >= meta;
     return {
-        desde, salida, cierra, fin: tope, seFue, antes, tarde, bano, comida, fuera, exced, debe, noCabe, completa,
+        desde, salida, cierra, fin: tope, seFue, antes, tarde, bano, comida, fuera, debe, noCabe, completa,
         sinHora: desc.filter(d => !d.salida && d.seg === null).length,
         sale: noCabe ? cierra : (debe ? completa : salida),
-        cubierto: exced > PERDONA && !debe,                          // debía, pero lo paga lo que entró antes
+        cubierto: fuera > PERDONA && !debe,                          // le faltaba, pero lo cubre lo que entró antes
         cumplio,
         extra: cumplio ? Math.max(0, Math.floor((tope - completa) / 1000)) : 0,
         falta: cumplio ? 0 : Math.max(0, Math.round((completa - tope) / 1000))
     };
 }
 
-/** De qué se compone lo que debe: ["19 min 25 s de comida", "4 min 43 s fuera de Touchpoint", …] */
+/** Por qué no completa sus 8 horas a su hora: ["4 min 43 s fuera de Touchpoint", "entraste 3 min 17 s después", …] */
 function partes(J, tu = true) {
     const L = [], T = durS; // con letra: "0:10:00" aquí se confunde con una hora
-    if (J.bano >= 1) L.push(`${T(J.bano)} de baño`);
-    if (J.comida >= 1) L.push(`${T(J.comida)} de comida`);
     if (J.fuera >= 1) L.push(`${T(J.fuera)} fuera de Touchpoint`);
     if (J.tarde >= 1) L.push(`${tu ? 'entraste' : 'entró'} ${T(J.tarde)} después`);
     if (J.sinHora) L.push(`${J.sinHora === 1 ? 'una desconexión' : `${J.sinHora} desconexiones`} sin hora de regreso`);
     return L;
 }
 
-/** El renglón chico del asesor: qué debe y a qué hora lo paga. null = no hay nada que decir. */
+/** Lo que se pasó de comida y baño, o ''. Va aparte porque no cambia su hora de salida */
+function deMasTxt(J, tu = true) {
+    const L = [[J?.comida, 'comida'], [J?.bano, 'baño']].filter(x => x[0] >= 1).map(([s, t]) => `<b>${durS(s)}</b> de ${t}`);
+    return L.length ? `${tu ? 'Te pasaste' : 'Se pasó'} ${L.join(' y ')}. Se suma a ${tu ? 'tu' : 'su'} corte aunque ${tu ? 'te quedes' : 'se quede'} más tiempo` : '';
+}
+
+/** El renglón chico del asesor: qué le falta y a qué hora lo completa. null = no hay nada que decir. */
 function renglonJornada(J, { enPausa = false, ahora = Date.now() } = {}) {
     if (!J) return null;
     ahora = enPunto(ahora);
     const det = partes(J);
     if (J.cumplio && enPausa && J.extra >= 1) return { tono: 'ok', icono: 'ph-check-circle', t: `Ya cumpliste tus 8 horas y llevas <b>${durS(J.extra)}</b> extra`, det: [] };
-    if (J.cumplio) return J.exced > PERDONA ? { tono: 'ok', icono: 'ph-check-circle', t: 'Ya pagaste tus excedentes', det } : null;
+    if (J.cumplio) return J.fuera > PERDONA ? { tono: 'ok', icono: 'ph-check-circle', t: 'Ya completaste tus 8 horas', det } : null;
     if (J.seFue || ahora >= J.cierra) return J.falta > PERDONA ? { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te faltaron <b>${durS(J.falta)}</b> para tus 8 horas`, det } : null;
     if (J.noCabe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Te van a faltar <b>${durS(J.noCabe)}</b> para tus 8 horas: a las ${hhmm(J.cierra)} es el cierre`, det };
-    if (J.debe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Para ${J.exced > PERDONA ? 'pagar tus excedentes' : 'completar tus 8 horas'} deberías salir a las <b>${hms(J.sale).replace(/^0/, '')}</b>${ahora >= J.salida ? `, en ${durS((J.sale - ahora) / 1000)}` : ''}`, det };
-    if (J.cubierto) return { tono: 'ok', icono: 'ph-check-circle', t: 'Tus excedentes ya quedan pagados porque entraste antes', det };
+    if (J.debe) return { tono: 'warn', icono: 'ph-hourglass-medium', t: `Para completar tus 8 horas deberías salir a las <b>${hms(J.sale).replace(/^0/, '')}</b>${ahora >= J.salida ? `, en ${durS((J.sale - ahora) / 1000)}` : ''}`, det };
+    if (J.cubierto) return { tono: 'ok', icono: 'ph-check-circle', t: 'Completas tus 8 horas a tu salida porque entraste antes', det };
     return null;
 }
-return { jornadaDe, renglonJornada, partes };
+return { jornadaDe, renglonJornada, partes, deMasTxt };
 })();
 
 /** Todo lo de hoy de un asesor a partir de lo que guarda la extensión en esta PC. dentro: se ve su sesión de Touchpoint */

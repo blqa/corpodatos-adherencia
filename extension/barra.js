@@ -220,11 +220,11 @@ globalThis.TrackerBarra = (() => {
         const cual = d.sinId || otroId ? 'id' : 'dia', q = (p, en = tarjeta) => en.querySelector(`[data-p="${p}"]`);
         if (tarjeta.__p !== cual) { tarjeta.__p = cual; tarjeta.innerHTML = PIEZAS[cual](); if (cual === 'id') setTimeout(() => tarjeta.querySelector('input')?.focus(), 60); }
         if (cual === 'id') return;
-        const { m, ahora, dia: { ses, c, enP, J } } = d, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), ancho = (e, p) => { const v = Math.max(0, Math.min(100, p)).toFixed(1) + '%', i = e.querySelector('.barra i'); if (i.__v !== v) { i.__v = v; i.style.width = v; } };
+        const { m, ahora, dia: { ses, c, enP, J } } = d, r = OMT.renglonJornada(J, { enPausa: enP, ahora }), mas = OMT.deMasTxt(J), ancho = (e, p) => { const v = Math.max(0, Math.min(100, p)).toFixed(1) + '%', i = e.querySelector('.barra i'); if (i.__v !== v) { i.__v = v; i.style.width = v; } };
         texto(q('nombre'), esc(m.ag.nombre || 'Tu día')); texto(q('chica'), ico('chica')); q('chica').title = chica ? 'Hacerla grande' : 'Hacerla chiquita'; q('chica').setAttribute('aria-label', q('chica').title);
         const o = q('ocho'); o.dataset.c = J.cumplio ? 'ok' : 'marca'; ancho(o, (1 - J.falta / 28800) * 100);
         texto(q('llevas'), J.cumplio ? (J.extra >= 1 ? `+${crono(J.extra)} <small>extra</small>` : 'Cumplidas') : `${crono(28800 - J.falta)} <small>de 8 h</small>`);
-        texto(q('paga'), (r ? `<div class="nota c" data-c="${r.tono}">${r.t}${r.det.length ? `<small>${r.det.join(' · ')}</small>` : ''}</div>` : '') + `<div class="nota">Entraste a las ${hms(ses.primeraConexion)}${J.seFue || r?.tono === 'warn' ? '' : ` · Sales a las ${aSalir(J, m.turno)}`}</div>`);
+        texto(q('paga'), (r ? `<div class="nota c" data-c="${r.tono}">${r.t}${r.det.length ? `<small>${r.det.join(' · ')}</small>` : ''}</div>` : '') + (mas ? `<div class="nota c" data-c="warn">${mas}</div>` : '') + `<div class="nota">Entraste a las ${hms(ses.primeraConexion)}${J.seFue || r?.tono === 'warn' ? '' : ` · Sales a las ${aSalir(J, m.turno)}`}</div>`);
         ['bath', 'food', 'quality'].forEach(k => {
             const e = tarjeta.querySelector(`[data-k="${k}"]`), u = c.usado[k], l = c.lim[k], mal = l && u > l; e.dataset.c = mal ? 'danger' : k;
             texto(q('t', e), `${crono(u)}${l ? ` <small>de ${Math.round(l / 60)} min</small>` : ''}`); if (k === 'quality') return;
