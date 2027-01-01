@@ -9,7 +9,7 @@ import { crearRegla } from "./regla.js?v=20261231t";
 import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261231t";
 import { durTxt } from "./mi-dia.js?v=20261231t";
 import { partes } from "./jornada.js?v=20261231t";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261231t";
+import { diaDe, prisa, sinDatoLlamada, tiras, tonoDe } from "./monitor.js?v=20270101tel";
 import { turnoDe } from "./horarios.js?v=20261231t";
 import { esc, esCel, hoja } from "./cel.js?v=20261231t";
 import { quienAjusto } from "./cuentas.js?v=20261231t";
@@ -36,7 +36,7 @@ function momento(x, t, tol) {
         if (!f && cx.fresco) return { e: 'danger', est: 'Touchpoint', icono: 'ph-fill ph-sign-out', num: letras('Sin sesión'), sub: 'su extensión sí manda señal' };
         return { e: f ? 'danger' : 'neutro', est: f ? 'Fuera de Touchpoint' : 'Sin señal de su extensión', icono: `ph-fill ${f ? 'ph-sign-out' : 'ph-plugs'}`, num: durHtml((t - de) / MIN), sub: `desde las <b>${horaC(de)}</b>` };
     }
-    const est = cx.estadoTP || 'Trabajando';
+    const est = cx.llamada ? 'En llamada' : (cx.estadoTP || 'Trabajando');
     if (J?.cumplio) return { e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', num: J.extra >= 60 ? `<span class="pc-mas">+</span>${durHtml(Math.floor(J.extra / 60))}` : letras('Ya quedó'), sub: J.extra >= 60 ? 'de tiempo extra' : '' };
     if (!h) return { e: 'ok', est, punto: true, num: durHtml((t - (entro || t)) / MIN), sub: entro ? `desde las <b>${horaC(entro)}</b>` : '' };
     const sale = t < h.salida ? h.salida : (J?.sale || h.salida);
@@ -115,7 +115,7 @@ export function crearFicha({ app }) {
         morph($('.fi-rels').firstElementChild, `<div>${['bath', 'food', 'quality'].map(k => reloj(x, k)).join('')}</div>`);
         const editoDia = (s, t) => { const ms = +s?.editado_por_supervisor || 0, c = ms && new Date(ms).toDateString() === new Date(t).toDateString() ? quienAjusto(s) : null; return c ? dato('Día editado', `${c.id === app().quien?.id ? 'Por ti' : `${c.nombre}, ${c.puesto.toLowerCase()}`}, ${horaC(ms)}`) : ''; };
         const E = x.ext, com = x.com && (x.c.usado.food < 60 ? `le toca de ${horaC(x.com.a)} a ${horaC(x.com.b)}` : `le tocaba a las ${horaC(x.com.a)}`);
-        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${editoDia(x.ses, t)}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
+        morph($('.fi-datos').firstElementChild, `<dl>${x.h ? dato('Turno', `${horaC(x.h.entrada)} a ${horaC(x.h.salida)}`) : ''}${com ? dato('Comida', com) : ''}${editoDia(x.ses, t)}${dato('No listo en el día', durTxt(x.c.noListo / 60), x.c.noListo >= 2700 ? 'c-danger' : '')}${x.cx.llamada !== null ? dato('Llamada', x.cx.llamada ? 'En llamada' : 'Sin llamada', x.cx.llamada ? 'c-ok' : '') : (x.cx.enTP && !x.cx.enPausa ? dato('Llamada', `No se sabe<small>${sinDatoLlamada(x)}</small>`) : '')}${dato('Touchpoint', esc(x.cx.conectado ? (x.cx.estadoTP || 'Conectado') : x.cx.motivo))}${dato('Extensión', `${esc(E.txt.replace(/^Extensión /, '').replace(/^[a-u]/, q => q.toUpperCase()))}${E.nivel === 'ok' ? '' : `<small>${esc(E.det)}</small>`}`, { warn: 'c-warn', bad: x.cx.conectado || !x.ses?.primeraConexion ? '' : 'c-danger' }[E.nivel] || '')}</dl>`);
         const ev = eventos(x, t, app().quien).map(htmlEvento).join('') || '<li class="pc-nada">Todavía no hay actividad hoy.</li>', ul = $('.fi-lista'); morph(ul, `<ul class="pc-lista fi-lista">${ev}</ul>`);
 
         const f = [id, Math.floor(t / 15000), app().state.cambio, x.c.activo, x.cx.conectado].join('|'); if (f === firma) return; firma = f;
