@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" class="ag" translate="no">
-<head><meta name="robots" content="noindex"><script>(()=>{const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
+<head><meta name="robots" content="noindex"><script>(()=>{const M=new Map(),LS={getItem:k=>M.has(k)?M.get(k):null,setItem:(k,v)=>void M.set(k,String(v)),removeItem:k=>void M.delete(k),clear:()=>M.clear(),key:i=>[...M.keys()][i]??null,get length(){return M.size}};Object.defineProperty(window,'localStorage',{value:LS,configurable:true});const q=new URLSearchParams(location.search),g=(k,d)=>{const v=q.get(k);if(v!==null)sessionStorage.setItem('ps-'+k,v);return sessionStorage.getItem('ps-'+k)||d};
 const [h,m,s]=g('t','14:20:10').split(':').map(Number),R=Date,T=+new R(2027,0,2,h,m,s||0),dif=T-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+dif)}static now(){return R.now()+dif}}window.Date=F;
 const pad=n=>String(n).padStart(2,'0');
 (()=>{const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
