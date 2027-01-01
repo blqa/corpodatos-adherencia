@@ -1,0 +1,52 @@
+/* =====================================================================
+   MI CORTE (assets/corte.js): computadora y teléfono. Usa las letras y los colores de asesor.css.
+   data-t dice cómo va: bien, ojo, mal, hoy o nada.
+   ===================================================================== */
+.pc-corte[hidden] { display: none; } .pc-corte { padding-block: 42px 0; }
+.mc, .mc-tarj { --t: var(--text-3); } .mc[data-t="bien"], .mc-tarj[data-t="bien"] { --t: var(--ok); } .mc[data-t="ojo"], .mc-tarj[data-t="ojo"] { --t: var(--warn); } .mc[data-t="mal"], .mc-tarj[data-t="mal"] { --t: var(--danger); }
+.mc, .mc-tarj { font-variant-numeric: tabular-nums; }
+.mc h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+
+/* Encabezado */
+.mc-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 36px; } .mc-cab > p { font-size: 15px; color: var(--text-2); margin-right: auto; }
+.mc-tabs { display: flex; gap: 4px; } .mc-tabs button { height: 36px; padding: 0 13px; border-radius: 8px; font-size: 14.5px; font-weight: 600; color: var(--text-2); transition: background-color .15s, color .15s; } .mc-tabs button:hover { background: var(--surface-3); color: var(--text); } .mc-tabs button[aria-pressed="true"] { background: var(--brand); color: var(--sobre); }
+.mc-oculta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14.5px; font-weight: 600; color: var(--text-2); } .mc-oculta i { font-size: 18px; } .mc-oculta:hover { background: var(--surface-3); color: var(--text); }
+.mc-atraso { display: flex; align-items: center; gap: 9px; margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--warn); } .mc-atraso i { font-size: 20px; flex-shrink: 0; }
+
+/* Cómo va */
+.mc-cols { display: grid; grid-template-columns: minmax(330px, 5fr) minmax(0, 9fr); gap: 34px clamp(40px, 4.6vw, 84px); align-items: start; margin-top: 18px; }
+.mc-ver { display: flex; align-items: flex-start; gap: 10px; font-size: 25px; font-weight: 800; font-stretch: 112%; letter-spacing: -.035em; line-height: 1.15; } .mc-ver i { flex-shrink: 0; font-size: 28px; line-height: 29px; color: var(--t); }
+.mc-por { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 0 38px; font-size: 15px; line-height: 1.4; color: var(--text-2); } .mc-por [data-mal] { color: var(--warn); font-weight: 600; }
+.mc-nums { display: grid; grid-template-columns: auto auto 1fr; gap: 12px 34px; margin-top: 22px; } .mc-nums dt { font-size: 14px; color: var(--text-2); } .mc-nums dd { font-size: 38px; font-weight: 800; font-stretch: 118%; letter-spacing: -.045em; line-height: 1.1; white-space: nowrap; }
+.mc-nums small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: var(--text-2); } .mc-nums [data-mal="true"] dd { color: var(--danger); } .mc-nums [data-mal="true"] small { color: inherit; }
+.mc-qna { margin-top: 24px; } .mc-qna p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 7px; font-size: 15px; color: var(--text-2); } .mc-qna p b { color: var(--text); font-weight: 700; } .mc-qna small { display: block; margin-top: 6px; max-width: 54ch; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.mc-pips { display: inline-flex; gap: 4px; } .mc-pips i { width: 7px; height: 20px; border-radius: 9px; background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--border-strong); } .mc-pips i[data-on="si"] { background: var(--debe); box-shadow: none; } .mc-pips i[data-on="mal"] { background: var(--serie-mal); box-shadow: none; }
+
+/* Día por día */
+.mc-tabla { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 15px; } .mc-tabla th, .mc-tabla td { padding: 0 0 0 16px; height: 41px; text-align: right; white-space: nowrap; font-weight: 400; border-top: 1px solid var(--border); }
+.mc-tabla thead th { height: 30px; border-top: 0; font-size: 13.5px; color: var(--text-2); } .mc-tabla :is(th:first-child, .mc-c) { padding-left: 0; text-align: left; } .mc-tabla .mc-c { padding-left: 16px; } .mc-tabla thead th:first-child { text-align: left; }
+.mc-tabla tbody th :is(button, span) { display: inline-flex; gap: 7px; align-items: baseline; padding: 4px 8px; margin-left: -8px; border-radius: 7px; color: var(--text-2); } .mc-tabla tbody th b { color: var(--text); font-weight: 700; } .mc-tabla tbody th button:hover { background: var(--surface-3); }
+.mc-c i, .mc-dt i { display: inline-block; width: 4px; height: 14px; margin-right: 9px; border-radius: 9px; vertical-align: -2px; background: var(--border-strong); } [data-t="bien"] > .mc-c i, [data-t="bien"] > .mc-dt i { background: var(--ok); } [data-t="hoy"] > .mc-c i, [data-t="hoy"] > .mc-dt i { background: var(--brand); animation: pcLate 1.4s ease-in-out infinite; } [data-t="ojo"] > .mc-c i, [data-t="ojo"] > .mc-dt i { background: var(--debe); } [data-t="mal"] > .mc-c i, [data-t="mal"] > .mc-dt i { background: var(--serie-mal); }
+.mc-tabla [data-t="mal"] .mc-c { color: var(--danger); font-weight: 600; } .mc-tabla [data-t="nada"] .mc-c { color: var(--text-2); } .mc-c small { font-size: 13.5px; color: var(--text-2); }
+.mc-mal { color: var(--danger); font-weight: 600; } .mc-n { color: var(--text-3); } .mc-tabla .mc-suma > * { border-top: 2px solid var(--tinta); font-weight: 700; } .mc-tabla .mc-suma th { text-align: left; }
+.mc-nota { margin-top: 12px; max-width: 78ch; font-size: 14px; line-height: 1.5; color: var(--text-2); } .mc-nota p + p { margin-top: 5px; } .mc-nota b { color: var(--text); font-weight: 700; } .mc-nota p:first-child { font-size: 15px; }
+
+/* El PIN */
+.mc-pide { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 10px; font-size: 15px; color: var(--text-2); } .mc-pide > p { margin-right: 12px; } p.mc-pide { display: block; }
+.mc-pide label { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; } .mc-pide input { width: 132px; height: 44px; padding: 0 14px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; font-weight: 700; letter-spacing: .18em; }
+.mc-b { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 128px; height: 44px; padding: 0 18px; border-radius: 9px; background: var(--brand); color: var(--sobre); font-size: 15px; font-weight: 600; } .mc-b i { font-size: 18px; } .mc-falla { flex-basis: 100%; font-weight: 600; color: var(--danger); }
+.pc-corte .mc[data-t="nada"] { padding-bottom: 2px; }
+
+@media (max-width: 1239px) { .mc-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+@media (max-height: 800px) and (min-width: 1240px) { .pc-corte { padding-top: 32px; } } body.dens-compact .pc-corte { padding-top: 28px; } body.dens-compact .mc-tabla :is(th, td) { height: 34px; }
+
+/* ---------- Teléfono ---------- */
+@media (max-width: 767px) {
+    .mc-tarj button { display: block; width: 100%; padding: 14px 18px 15px; text-align: left; } .mc-tarj-c { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .mc-tarj-c b { display: block; font-size: 15.5px; font-weight: 700; } .mc-tarj-c small { display: block; font-size: 14px; font-weight: 600; color: var(--t); } .mc-tarj[data-t="nada"] small { font-weight: 400; color: var(--text-2); } .mc-tarj-c i { font-size: 18px; color: var(--text-2); }
+    .mc-nums { grid-template-columns: 1fr 1.15fr 1.5fr; gap: 10px; margin-top: 13px; } .mc-nums dt { font-size: 13px; } .mc-nums dd { font-size: 25px; font-stretch: 108%; } .mc-nums small { font-size: 12.5px; }
+    .mc-cel { padding-top: 2px; } .mc-cel .mc-tabs { margin: 2px 0 16px; padding: 4px; border-radius: 99px; background: var(--surface-3); } .mc-cel .mc-tabs button { flex: 1; border-radius: 99px; } .mc-cel .mc-atraso { margin: 0 0 14px; align-items: flex-start; }
+    .mc-cel .mc-ver { font-size: 22px; } .mc-cel .mc-por { margin-left: 0; } .mc-cel .mc-nums { margin-top: 18px; } .mc-cel > h3 { margin-top: 24px; } .mc-cel > .mc-oculta { width: 100%; height: 46px; margin-top: 20px; background: var(--surface-3); }
+    .mc-dias { margin-top: 4px; } .mc-dias li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 58px; padding: 8px 0; border-top: 1px solid var(--border); } .mc-dias li:first-child { border-top: 0; }
+    .mc-d { text-align: center; line-height: 1.15; } .mc-d small { display: block; font-size: 12.5px; color: var(--text-2); } .mc-d b { font-size: 18px; font-weight: 700; } .mc-dt b { display: block; font-size: 15px; font-weight: 600; } .mc-dt small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--text-2); } .mc-dias [data-t="mal"] .mc-dt b { color: var(--danger); } .mc-df { font-size: 15px; font-weight: 600; }
+    .mc-cel .mc-pide { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 2px; } .mc-cel .mc-pide label { flex-direction: column; align-items: stretch; gap: 7px; } .mc-cel .mc-pide input { width: 100%; height: 52px; font-size: 24px; } .mc-cel .mc-b { height: 50px; font-size: 16px; }
+}

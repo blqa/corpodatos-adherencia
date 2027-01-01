@@ -9,6 +9,7 @@
         { nuevo: 1, el: '.pc-regla', t: 'Tu turno en rayitas', d: 'Cada rayita son unos minutos. Las altas son lo que trabajaste, las bajas de color son pausas y las rojas, tiempo fuera de Touchpoint. Pasa el mouse para ver la hora.' },
         { el: '.pc-debe', t: 'Si debes tiempo', d: 'Aquí te dice a qué hora salir para pagarlo y de qué es. Al cumplir tus 8 horas, cuenta tu tiempo extra.' },
         { nuevo: 1, el: '.pc-rels', t: 'Baño y comida', d: 'Lo que te queda de cada uno y si hay lugar para salir. Si está ocupado, pícale a «Avísame» y te suena cuando se libere.' },
+        { el: '.pc-corte', t: 'Mi corte', d: 'Tus retardos, tus faltas, lo que debes y si conservas tu descanso, día por día. Se abre con el PIN de tu chat, para que tus compañeros no lo vean.' },
         { el: '.pc-dia', t: 'Tu día y tu semana', d: 'Todo lo que pasó, con hora y duración. Pícale a otro día de la semana para verlo.' },
         { nuevo: 1, el: '.pc-equipo', t: 'Equipo', d: 'Quién entra, quién sale y a qué hora come cada quien. En «Mi rol» están tus próximos días.' },
         { el: '#pc [data-a="avisos"]', t: 'Que no se te pase el tiempo', d: 'Prende la campana y te suena cuando te toca comer y 2 minutos antes de que se acabe tu baño o tu comida.' },
