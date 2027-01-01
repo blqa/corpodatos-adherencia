@@ -31,7 +31,7 @@
     <link rel="modulepreload" href="../assets/partitura.js?v=20270101aj">
     <link rel="modulepreload" href="../assets/ficha.js?v=20270101aj">
     <link rel="modulepreload" href="../assets/cel-super.js?v=20270101aj">
-    <script src="../assets/ext-estado.js?v=20261231t"></script>
+    <script src="../assets/ext-estado.js?v=20270101tel"></script>
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
     <script src="../assets/vendor/fx-libs.js?v=20261231t" defer></script>
     <script src="../assets/fx.js?v=20261231t" defer></script>
@@ -437,7 +437,7 @@
                 else if (e?.ultimoPulso && Utils.esHoy(e.ultimoPulso)) motivo = `Última señal ${Utils.hace(e.ultimoPulso)}`;
                 else if (ses?.primeraConexion) motivo = 'Se conectó hoy, ya no envía señal';
                 else motivo = 'No se ha conectado hoy';
-                return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco };
+                return { enTP, enPausa, conectado: enTP || enPausa, estadoTP: e?.estadoTP || '', motivo, fresco, llamada: enTP ? ExtEstado.llamada(ag.id) : null, avisaLlamada: typeof e?.enLlamada === 'boolean' };
             },
             // Todo lo de un asesor hoy: tiempos, conexión, desconexiones y sus 8 horas (assets/jornada.js)
             datos: (ag, com, ahora) => {
@@ -515,12 +515,13 @@
                 const busca = (x) => !term || (x.ag.nombre || '').toLowerCase().includes(term) || x.nombre.toLowerCase().includes(term) || x.ag.id.toLowerCase().includes(term);
                 const orden = (x) => x.h?.entrada ?? x.ses?.primeraConexion ?? 9e15, G = hoy.filter(x => busca(x) && (!filtro || pasa[filtro](x))).sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
                 const fila = (x) => ({ id: 'ag-' + x.ag.id, html: htmlFila(x, ahora), dia: diaDe(x, ahora) }), filas = G.map(fila), abierta = Ficha.id();
-                const firma = [filtro, term, Math.floor(ahora / 15000), App.state.cambio, ...L.map(x => x.ag.id + (x.cx.conectado ? 'c' : '') + (x.c.activo || ''))].join('|');
+                const firma = [filtro, term, Math.floor(ahora / 15000), App.state.cambio, ...L.map(x => x.ag.id + (x.cx.conectado ? 'c' : '') + (x.c.activo || '') + (x.cx.llamada ?? ''))].join('|');
                 if (firma === App.state.firma) Partitura.textos(filas);
                 else {
                     App.state.firma = firma; const D = hoy.map(fila), T = D.map(f => f.dia), m = 1800000, hs = T.flatMap(d => [d.turno?.[0], d.turno?.[1], d.desde && d.desde + 600000, d.hasta && d.hasta - 600000, d.debe && d.debe[1] - 60000].filter(Boolean)); // por unos minutos antes o después no se alarga
                     const a = hs.length ? Math.floor(Math.min(...hs) / m) * m : new Date(ahora).setHours(7, 0, 0, 0), b = hs.length ? Math.max(a + 8 * 3600000, Math.ceil(Math.max(...hs) / m) * m) : new Date(ahora).setHours(15, 0, 0, 0);
-                    Partitura.pintar({ a, b, ahora, filas, todos: D, enLinea: L.filter(x => x.cx.conectado && !x.cx.enPausa).length, vacio: term || filtro ? 'Nadie coincide con lo que buscas.' : 'Hoy no hay nadie con turno.' });
+                    const enLinea = L.filter(x => x.cx.conectado && !x.cx.enPausa), hablan = L.filter(x => x.cx.llamada).length, sinDato = enLinea.filter(x => x.cx.llamada === null).length;
+                    Partitura.pintar({ a, b, ahora, filas, todos: D, enLinea: enLinea.length, llamadas: enLinea.length || hablan ? `${hablan || 'nadie'} en llamada${sinDato ? `, ${sinDato} sin dato` : ''}` : '', vacio: term || filtro ? 'Nadie coincide con lo que buscas.' : 'Hoy no hay nadie con turno.' });
                 }
                 Partitura.filas.querySelectorAll('.pa-fila').forEach(e => e.classList.toggle('pa-sel', e.dataset.id === abierta));
                 const otros = L.filter(x => !hoy.includes(x) && busca(x)), LI = Object.fromEntries(libres.map(l => [l.id, l.txt])), hD = Object.entries(otros.reduce((o, x) => { const t = LI[x.ag.id] || 'Sin horario'; (o[t] = o[t] || []).push(x); return o; }, {}))

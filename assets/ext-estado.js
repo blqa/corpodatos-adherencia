@@ -11,7 +11,7 @@
 // Cerrar sesión o cerrar Touchpoint se sigue mostrando de inmediato.
 // =====================================================================
 (function () {
-    var LIMITE = 300000, GRACIA = 150000, mem = {}, abri = Date.now();
+    var LIMITE = 300000, GRACIA = 150000, LLAMADA = 180000, mem = {}, abri = Date.now();
     window.ExtEstado = {
         LIMITE: LIMITE,
         registrar: function (id, d) {
@@ -33,6 +33,12 @@
                 !(ses.ultimaDesconexion > ses.primeraConexion) && !/^Cerró/.test(m.d.estadoTP || '');
             if (!r.touchpoint && (recien || (m.conTP && ahora - m.conTP < GRACIA))) { r.touchpoint = true; r.botonSalida = m.boton !== false; }
             return r;
+        },
+        // ¿Está en llamada? true, false o null = no se sabe: no ve Touchpoint, su extensión es vieja (antes de la 2.5) o su señal ya tiene más
+        // de 3 min. El cambio llega en cuanto empieza o termina la llamada; si nada cambia, la señal se repite cada minuto.
+        llamada: function (id) {
+            var m = mem[id], d = m && m.d;
+            return !d || !d.touchpoint || typeof d.enLlamada !== 'boolean' || Date.now() - m.visto > LLAMADA ? null : d.enLlamada;
         },
         // Marcado como "salió de Touchpoint", pero la extensión lo sigue viendo adentro
         sigueAdentro: function (id, ses) {
