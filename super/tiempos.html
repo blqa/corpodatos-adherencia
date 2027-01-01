@@ -52,6 +52,7 @@
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20261231t";
         import { cuentaDe, marcarSoloTiempos } from "../assets/cuentas.js?v=20261231t";
+        import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7" });
         const db = getFirestore(app), auth = getAuth(app);
@@ -62,7 +63,7 @@
             food:    { t: 'Comida',  icono: 'ph-fork-knife' },
             quality: { t: 'Calidad', icono: 'ph-headset' }
         }, K = Object.keys(META);
-        const dia = new Date().toLocaleDateString(), diaISO = new Date().toLocaleDateString('en-CA'), esHoy = (f) => f === dia || f === diaISO;
+        const dia = isoDia();
         { const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' }).replace(',', ''); $('fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1); }
         const rayas = (p, solo) => { const L = (solo ? [solo] : K).flatMap(k => Array(Math.min(120, Math.ceil((solo ? p.corre : p.usado[k]) / 60))).fill(`<i style="--k:var(--serie-${k})"></i>`)); return `<span class="ti-r" aria-hidden="true">${L.join('')}</span>`; }; // una por minuto
 
@@ -90,7 +91,7 @@
                     <span class="ti-a">${p.act ? `<b><num-vivo s="${p.corre}"></num-vivo></b>${META[p.act].t}` : (p.esta ? 'Conectado' : 'Desconectado')}</span></div>` })) }]);
         }
         const hora = (ms) => hhmm(ms).replace(/^0/, '');
-        function tic() { const d = new Date(); $('reloj').textContent = hora(d.getTime()); if (d.toLocaleDateString() !== dia) location.reload(); if (!document.hidden) pintar(); }
+        function tic() { const d = new Date(); $('reloj').textContent = hora(d.getTime()); if (isoDia(d) !== dia) location.reload(); if (!document.hidden) pintar(); }
 
         let ya = false;
         onAuthStateChanged(auth, (u) => {
@@ -99,7 +100,7 @@
             document.body.classList.remove('espera'); if (ya) return; ya = true;
             const falla = (e) => { console.error(e); if (!E.gente || !E.ses) $('equipo').innerHTML = '<p class="empty">No se pudieron cargar los tiempos. Recarga la página.</p>'; };
             onSnapshot(collection(db, 'operadores'), (s) => { E.gente = {}; s.forEach(d => { const o = d.data(); E.gente[d.id] = o.nombreCorto || o.nombre || 'Asesor'; }); pintar(); }, falla);
-            onSnapshot(collection(db, 'sesiones_activas'), (s) => { E.ses = {}; s.forEach(d => { if (d.id !== '17620' && esHoy(d.data().fecha)) E.ses[d.id] = d.data(); }); pintar(); }, falla);
+            onSnapshot(collection(db, 'sesiones_activas'), (s) => { E.ses = {}; s.forEach(d => { if (d.id !== '17620' && sesionDeHoy(d.data())) E.ses[d.id] = d.data(); }); pintar(); }, falla);
             onSnapshot(collection(db, 'extension_estado'), (s) => { s.forEach(d => { if (d.id !== '17620') window.ExtEstado.registrar(d.id, d.data()); }); pintar(); }, falla);
             setInterval(tic, 1000); tic();
         });

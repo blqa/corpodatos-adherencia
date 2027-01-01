@@ -93,6 +93,7 @@
         import { getFirestore, collection, getDocs, query, where, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel } from "../assets/cuentas.js?v=20261231t";
+        import { sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
         import { diaPasado } from "../assets/monitor.js?v=20261231t";
         import { crearPartitura } from "../assets/partitura.js?v=20261231u";
@@ -207,7 +208,6 @@
         }
 
         const minTxt = (seg) => formatearTiempo(seg);
-        const esHoyStr = (f) => { const d = new Date(); return f === d.toLocaleDateString() || f === getFechaISO(d); };
 
         // Convierte los registros en momentos: cada pausa se vuelve "Salió a…" y "Regresó de…"
         function construirMomentos() {
@@ -251,7 +251,7 @@
             // Hoy: quien sigue en pausa ahorita
             sesionesHoy.forEach(sx => {
                 const cat = ESTADO_NORM[sx.estadoActivo];
-                if (!cat || !sx.tiempoInicioEstado || !esHoyStr(sx.fecha)) return;
+                if (!cat || !sx.tiempoInicioEstado || !sesionDeHoy(sx)) return;
                 const op = OPERADORES[sx.id] || {};
                 const base = { id: sx.id, nombre: op.nombre || op.nombreCorto || sx.id };
                 if (!yaSalio(sx.id, cat, sx.tiempoInicioEstado)) { salidas.push({ id: sx.id, cat, ms: sx.tiempoInicioEstado }); m.push({ ...base, ms: sx.tiempoInicioEstado, tipo: 'sale', cat }); }
@@ -335,7 +335,7 @@
                 return `<div class="pa-c ${pasado ? 'pa-mal' : ''}">${seg ? minTxt(seg) : '<span class="pa-nada">0</span>'}${pasado ? `<small>+${minTxt(pasado)}</small>` : ''}</div>`;
             };
             const filas = orden.map(id => {
-                const a = porAsesor[id], d = diaPasado({ nombre: a.nombre, regs: datosDia.filter(r => r.asesor_id === id), ag: OPERADORES[id], fecha }), ses = hoy && sesionesHoy.find(x => x.id === id && esHoyStr(x.fecha));
+                const a = porAsesor[id], d = diaPasado({ nombre: a.nombre, regs: datosDia.filter(r => r.asesor_id === id), ag: OPERADORES[id], fecha }), ses = hoy && sesionesHoy.find(x => x.id === id && sesionDeHoy(x));
                 d.tramos = [...d.tramos, ...a.sueltas].sort((x, y) => x.a - y.a); if (d.desde === null && a.sueltas.length) d.desde = a.sueltas[0].a;
                 if (ses && !datosDia.some(r => r.asesor_id === id && r.tipo_evento === 'LOGOUT_MANUAL' && r.fin === d.hasta)) d.hasta = ahora; // hoy: sigue conectado
                 const marcas = [a.expulsiones ? (a.expulsiones > 1 ? `${a.expulsiones} expulsiones` : '1 expulsión') : '', a.sinTurno ? `${a.sinTurno} sin turno` : ''].filter(Boolean).join(', ');

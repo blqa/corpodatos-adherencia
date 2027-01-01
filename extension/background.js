@@ -29,7 +29,7 @@ if (ATRASADO) recargar(); // antes que nada: si la otra versión no tiene los mi
 // =====================================================================
 const fechaLocal = (ts = Date.now()) => new Date(ts).toLocaleDateString();
 const isoLocal = (ts = Date.now()) => OMT.isoDe(new Date(ts));
-const esDe = (f, ts = Date.now()) => f === fechaLocal(ts) || f === isoLocal(ts); // la web guarda la fecha en formato ISO y la extensión en formato local
+const esDe = (f, ts = Date.now()) => f === fechaLocal(ts) || f === isoLocal(ts); // se guarda en ISO, para que no dependa del idioma de la PC; las versiones hasta la 2.7 entregada la guardaban en formato local
 
 // =====================================================================
 // 2. FIRESTORE (REST, sin librerías)
@@ -103,7 +103,7 @@ function aplicar(previa, ev, nombre = 'Desconocido') {
     const { agenteId, estado, razon, ts } = ev, regs = [];
     const d = previa && esDe(previa.fecha, ts) ? { ...previa } : { primeraConexion: null, estadoActivo: null, tiempoInicioEstado: null };
     if (d.ultimo === ev.id) return null;
-    d.fecha = fechaLocal(ts); d.tiemposAcumulados = { bath: 0, food: 0, quality: 0, ...(d.tiemposAcumulados || {}) }; d.ultimo = ev.id;
+    d.fecha = isoLocal(ts); d.tiemposAcumulados = { bath: 0, food: 0, quality: 0, ...(d.tiemposAcumulados || {}) }; d.ultimo = ev.id;
     const anterior = OMT.enPausa(d) ? d.estadoActivo : null, sale = razon === 'LOGOUT_MANUAL' || razon === 'EXPULSION_SISTEMA';
     const registro = (x) => regs.push({ asesor_id: agenteId, asesor_nombre: nombre, ...x, fecha: { _ts: x.fin } });
     const seg = (a, b) => Math.max(0, Math.floor((b - a) / 1000));

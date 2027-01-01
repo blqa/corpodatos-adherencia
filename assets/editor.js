@@ -6,6 +6,7 @@
 // =====================================================================
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firmaDe, SUPERVISOR_ID } from "./cuentas.js?v=20261231t";
+import { isoDia, sesionDeHoy } from "./dia-sesion.js?v=20270101f";
 
 const TIPOS = {
     bath:    { label: 'Baño',    key: 'bath' },
@@ -22,8 +23,6 @@ const hoyA = (hm) => { const [h, m] = hm.split(':'); const d = new Date(); d.set
 const isoLocal = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const esMismoDia = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fechaHoyNormal = () => new Date().toLocaleDateString();
-const esFechaDeHoy = (f) => { const d = new Date(); const iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().split('T')[0]; return f === d.toLocaleDateString() || f === iso; };
 const msDe = (f) => f?.toDate ? f.toDate().getTime() : (f instanceof Date ? f.getTime() : f);
 
 // ¿Este registro cuenta para los totales del día? (pausa real, no marcador)
@@ -89,7 +88,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
         if (!asesorId || !key || !delta) return;
         const ref = doc(db, 'sesiones_activas', asesorId);
         const snap = await getDoc(ref);
-        if (!snap.exists() || !esFechaDeHoy(snap.data().fecha)) return;
+        if (!snap.exists() || !sesionDeHoy(snap.data())) return;
         await updateDoc(ref, { [`tiemposAcumulados.${key}`]: increment(delta) });
     }
     async function aplicarDiferencia(asesorId, antes, despues) {
@@ -218,7 +217,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
                 acumulados[activo] = (acumulados[activo] || 0) + seg;
                 try {
                     await setDoc(ref, { estadoActivo: null, tiempoInicioEstado: ahora, desconectadoEn: null, motivoDesconexion: null,
-                        tiemposAcumulados: acumulados, fecha: esFechaDeHoy(ses.fecha) ? ses.fecha : fechaHoyNormal() }, { merge: true });
+                        tiemposAcumulados: acumulados, fecha: isoDia() }, { merge: true });
                     await addDoc(collection(db, 'registros_tiempos'), { asesor_id: ag.id, asesor_nombre: ag.nombre || '', tipo_evento: 'FIN_BREAK',
                         estado: activo, duracion_segundos: seg, inicio: ses.tiempoInicioEstado || ahora, fin: ahora, fecha: new Date(ahora),
                         cerrado_por_supervisor: true, ...firma(),
@@ -229,7 +228,7 @@ export function instalarEditor({ db, toast, operadores, alGuardar, quien = () =>
             guardar: () => ocupado($('ed-guardar'), async () => {
                 const estado = $('es-estado').value || null;
                 const datos = {
-                    fecha: esFechaDeHoy(ses.fecha) ? ses.fecha : fechaHoyNormal(),
+                    fecha: isoDia(),
                     primeraConexion: $('es-entrada').value ? hoyA($('es-entrada').value) : null,
                     tiemposAcumulados: { bath: parseMMSS($('es-bath').value), food: parseMMSS($('es-food').value), quality: parseMMSS($('es-quality').value) },
                     estadoActivo: estado,

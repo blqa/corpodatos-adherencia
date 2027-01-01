@@ -142,6 +142,7 @@
         import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { entrarPanel, firmaDe, SUPERVISOR_ID } from "../assets/cuentas.js?v=20261231t";
+        import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ",
@@ -193,8 +194,6 @@
                 document.getElementById('toast-text').textContent = msg;
                 setTimeout(() => toast.classList.add('hidden'), 4000);
             },
-            fechaHoyNormal: () => new Date().toLocaleDateString(),
-            esHoy: (f) => { const d = new Date(); const iso = new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; return f === d.toLocaleDateString() || f === iso; },
             esc: (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
         };
 
@@ -350,7 +349,7 @@
                     if (App.state.sesiones[id]) {
                         await updateDoc(refSes, { tiemposAcumulados: nwTiempos, ...(cambioTiempos(App.state.sesiones[id].tiemposAcumulados, nwTiempos) ? { editado_por_supervisor: Date.now(), ...firmaDe(QUIEN) } : {}) });
                     } else {
-                        await setDoc(refSes, { estadoActivo: null, tiempoInicioEstado: null, fecha: Utils.fechaHoyNormal(), tiemposAcumulados: nwTiempos });
+                        await setDoc(refSes, { estadoActivo: null, tiempoInicioEstado: null, fecha: isoDia(), tiemposAcumulados: nwTiempos });
                     }
 
                     Utils.toast(isNew ? "Asesor creado." : "Perfil actualizado.");
@@ -387,7 +386,7 @@
 
             onSnapshot(collection(db, "sesiones_activas"), (snap) => {
                 App.state.sesiones = {};
-                snap.forEach(d => { if (d.id !== '17620' && Utils.esHoy(d.data().fecha)) App.state.sesiones[d.id] = d.data(); });
+                snap.forEach(d => { if (d.id !== '17620' && sesionDeHoy(d.data())) App.state.sesiones[d.id] = d.data(); });
             });
         }
 

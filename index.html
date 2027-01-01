@@ -114,6 +114,7 @@
         import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261231t";
         import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261231t";
         import { jornadaDe } from "./assets/jornada.js?v=20261231t";
+        import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
         import { crearPcAsesor } from "./assets/pc-asesor.js?v=20261231a";
         import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261231t";
         import { reglaDeEntrada } from "./assets/entrada.js?v=20261231t";
@@ -245,7 +246,7 @@
             });
             onSnapshot(doc(db, "sesiones_activas", asesorDatos.id), (docSnap) => {
                 llego.sesion = true; const data = docSnap.exists() ? docSnap.data() : null;
-                sesionFirebase = data && esFechaHoy(data.fecha) ? data : sinSesion();
+                sesionFirebase = data && sesionDeHoy(data) ? data : sinSesion();
                 if (!sesionFirebase.tiemposAcumulados) sesionFirebase.tiemposAcumulados = { bath: 0, food: 0, quality: 0 };
                 pintar();
             });
@@ -345,16 +346,15 @@
         };
         // ¿Hay lugar para salir? Mismas reglas que la extensión; no dice nombres
         const esperandoLugar = new Set();
-        const esFechaHoy = (f) => f === new Date().toLocaleDateString() || f === getFechaISO();
         async function escucharLugares() {
             if (!prefs.mostrar.turnos || sesionesTodas) return;
             sesionesTodas = {};
             await cargarEquipo();
-            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => { if (d.id !== '17620') sesionesTodas[d.id] = d.data(); }); sesionesTodas.__ok = true; pintar(); }, (e) => console.warn('lugares', e));
+            onSnapshot(collection(db, 'sesiones_activas'), (snap) => { sesionesTodas = {}; snap.forEach(d => { if (d.id !== '17620') { const s = d.data(); sesionesTodas[d.id] = { ...s, fecha: diaSesion(s) }; } }); sesionesTodas.__ok = true; pintar(); }, (e) => console.warn('lugares', e));
         }
         function verLugares() {
             const { __ok, ...ses } = sesionesTodas || {};
-            return __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: esFechaHoy }) : null;
+            return __ok && prefs.mostrar.turnos ? lugares({ sesiones: ses, limites: limitesTodos, yo: asesorDatos.id, cfg: configGlobal, esHoy: (f) => f === getFechaISO() }) : null;
         }
         function revisarLugares() {
             if (!esperandoLugar.size) return; const R = verLugares(); if (!R) return;
