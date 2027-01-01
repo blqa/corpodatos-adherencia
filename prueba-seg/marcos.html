@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><body style="margin:0;background:#888;display:flex;gap:8px;overflow:auto"><script>
+const q=new URLSearchParams(location.search),g=(k,d)=>q.get(k)||d,w=g('w','390').split(','),h=g('h','760'),T=g('t','14:20:10').split(','),I=g('ids','90001').split(',');
+const n=Math.max(w.length,T.length,I.length);for(let i=0;i<n;i++){const f=document.createElement('iframe'),p=g('p','index.html');f.style.cssText=`width:${w[i%w.length]}px;height:${h}px;border:0;flex:none;background:#fff`;f.src=`${p}${p.includes('?')?'&':'?'}t=${T[i%T.length]}&id=${I[i%I.length]}`;f.onload=()=>{const y=+g('y','0');setTimeout(()=>{const e=f.contentDocument.scrollingElement;e.scrollTop=y;f.contentDocument.querySelectorAll('*').forEach(x=>{if(y&&x.scrollHeight>x.clientHeight+80&&/auto|scroll/.test(f.contentWindow.getComputedStyle(x).overflowY))x.scrollTop=y})},2500)};document.body.append(f)}
+</script>
