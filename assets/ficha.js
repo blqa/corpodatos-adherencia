@@ -36,7 +36,7 @@ function momento(x, t, tol) {
         if (!f && cx.fresco) return { e: 'danger', est: 'Touchpoint', icono: 'ph-fill ph-sign-out', num: letras('Sin sesión'), sub: 'su extensión sí manda señal' };
         return { e: f ? 'danger' : 'neutro', est: f ? 'Fuera de Touchpoint' : 'Sin señal de su extensión', icono: `ph-fill ${f ? 'ph-sign-out' : 'ph-plugs'}`, num: durHtml((t - de) / MIN), sub: `desde las <b>${horaC(de)}</b>` };
     }
-    const est = cx.llamada ? 'En llamada' : (cx.estadoTP || 'Trabajando');
+    const est = cx.llamada ? 'En llamada' : (cx.estadoTP || 'Trabajando') + (cx.llamada === false ? ', sin llamada' : '');
     if (J?.cumplio) return { e: 'ok', est: '8 horas cumplidas', icono: 'ph-fill ph-check-circle', num: J.extra >= 60 ? `<span class="pc-mas">+</span>${durHtml(Math.floor(J.extra / 60))}` : letras('Ya quedó'), sub: J.extra >= 60 ? 'de tiempo extra' : '' };
     if (!h) return { e: 'ok', est, punto: true, num: durHtml((t - (entro || t)) / MIN), sub: entro ? `desde las <b>${horaC(entro)}</b>` : '' };
     const sale = t < h.salida ? h.salida : (J?.sale || h.salida);
