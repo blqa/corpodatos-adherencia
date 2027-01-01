@@ -19,6 +19,12 @@
     <link rel="stylesheet" href="../assets/asesor.css?v=20261231t">
     <link rel="stylesheet" href="../assets/panel.css?v=20261231x">
     <script src="../assets/fx.js?v=20261231t" defer></script>
+    <style>
+        .tl { margin-bottom: 26px; } .tl[hidden] { display: none; } .tl h2 { display: block; }
+        .tl-f { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 11px 0; border-bottom: 1px solid var(--border); } .tl-f b { font-size: 16px; font-weight: 600; } .tl-f small { flex: 1; min-width: 180px; font-size: 14px; color: var(--text-2); } .tl-f small.tl-ojo { color: var(--danger); font-weight: 600; }
+        .tl-nuevo { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .tl-nuevo select { width: min(340px, 100%); } .tl .pn-nota { margin-top: 10px; }
+        .pe-n b .tl-eti, .tl-eti { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; letter-spacing: 0; vertical-align: 2px; } html.dark .tl-eti { background: #c4b5fd; color: #150c2b; }
+    </style>
 </head>
 <body class="auth-pending">
 
@@ -62,6 +68,13 @@
                 <div class="page">
                     <div class="page-inner">
                         <label class="field pn-busca"><i class="ph-bold ph-magnifying-glass"></i><input type="search" id="search-input" oninput="App.Logic.filtrarTabla()" placeholder="Nombre o ID" aria-label="Buscar por nombre o ID" class="input"></label>
+                        <!-- Team leaders: solo lo ve el supervisor, y las reglas de Firestore solo lo dejan a él -->
+                        <section class="pn-sec tl" id="tl" hidden>
+                            <h2>Team leaders</h2>
+                            <div id="tl-lista"></div>
+                            <div class="tl-nuevo" id="tl-nuevo"><select id="tl-quien" class="input" aria-label="A quién hacer team leader"></select><button type="button" class="btn btn-primary" id="tl-dar">Hacer team leader</button></div>
+                            <p class="pn-nota" id="tl-nota" role="status"></p>
+                        </section>
                         <!-- Una rayita por hora, de las 7 a las 22 -->
                         <div class="pe" id="tabla-asesores"><p class="empty"><span class="spinner"></span></p></div>
                     </div>
@@ -139,9 +152,9 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, getDoc, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel, firmaDe, SUPERVISOR_ID } from "../assets/cuentas.js?v=20261231t";
+        import { conPuestos, entrarPanel, firmaDe, LIDER, lideres, limpio, oirPuestos, PUESTOS, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tl";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
         const firebaseConfig = {
@@ -159,8 +172,8 @@
         let QUIEN = null;
         const auth = getAuth(app);
         let __iniciado = false;
-        onAuthStateChanged(auth, (u) => {
-            QUIEN = entrarPanel(u); if (!QUIEN) return;
+        onAuthStateChanged(auth, async (u) => {
+            QUIEN = await entrarPanel(u); if (!QUIEN) return;
             document.body.classList.remove('auth-pending');
             if (!__iniciado) { __iniciado = true; __arrancar(); }
         });
@@ -293,7 +306,7 @@
                 tbody.innerHTML = lista.length ? `<div class="pe-f pe-t" aria-hidden="true"><span></span><span></span>${D.map(d => `<span class="${d === hoy ? 'pe-hoy' : ''}">${NOMBRE_DIA[d].slice(0, 3).toLowerCase()}</span>`).join('')}<span class="pe-lim">Baño</span><span class="pe-lim">Comida</span></div>` + lista.map(ag => {
                     const nombre = ag.nombreCorto || ag.nombre || 'Sin nombre', H = ag.horarios || {}, lim = (k) => ag.limites?.[k] ? `<b>${ag.limites[k]} min</b>` : 'global';
                     const dia = (d) => { const h = H[d], si = !!h?.activo; return `<span class="pe-d ${si ? '' : 'pe-libre'} ${d === hoy ? 'pe-hoy' : ''}" data-d="${d === 'miercoles' ? 'mi' : d[0]}"><span class="sem">${App.UI.rayitas(h)}</span><small>${si ? (h.entrada && h.salida ? `${corta(h.entrada)} a ${corta(h.salida)}` : '<b class="c-warn" title="Está marcado como día de trabajo, pero sin horas">sin horas</b>') : (h ? 'libre' : '')}</small></span>`; };
-                    return `<button type="button" class="pe-f" data-id="${Utils.esc(ag.id)}" onclick="App.UI.cargarAsesor('${Utils.esc(ag.id)}')"><span class="pe-n"><b>${Utils.esc(nombre)}</b><small>${Utils.esc(ag.nombre || '')}</small></span><span class="pe-id">${Utils.esc(ag.id)}</span>${D.map(dia).join('')}<span class="pe-lim">${lim('bano')}</span><span class="pe-lim">${lim('comida')}</span></button>`;
+                    return `<button type="button" class="pe-f" data-id="${Utils.esc(ag.id)}" onclick="App.UI.cargarAsesor('${Utils.esc(ag.id)}')"><span class="pe-n"><b>${Utils.esc(nombre)}${PUESTOS[ag.id] ? `<span class="tl-eti">${PUESTOS[ag.id]}</span>` : ''}</b><small>${Utils.esc(ag.nombre || '')}</small></span><span class="pe-id">${Utils.esc(ag.id)}</span>${D.map(dia).join('')}<span class="pe-lim">${lim('bano')}</span><span class="pe-lim">${lim('comida')}</span></button>`;
                 }).join('') : '<p class="empty">No se encontraron asesores.</p>';
                 document.getElementById('count-total').innerText = lista.length;
             }
@@ -343,6 +356,8 @@
 
                 try {
                     await setDoc(doc(db, "operadores", id), docData, { merge: true });
+                    const tl = lideres()[id], nTl = nombreTL(docData); // su firma lleva el nombre corto: si cambia, cambia también en su puesto
+                    if (QUIEN?.id === SUPERVISOR_ID && tl?.activo && tl.nombre !== nTl) await updateDoc(doc(db, 'puestos', id), { nombre: nTl });
 
                     // Guardar tiempos manuales en la sesión de hoy
                     const refSes = doc(db, "sesiones_activas", id);
@@ -365,6 +380,7 @@
                 if (!App.state.editandoId) return;
                 if (!confirm("¿Seguro que quieres eliminar a este asesor y quitarle el acceso?")) return;
                 try {
+                    if (lideres()[App.state.editandoId]?.activo) await updateDoc(doc(db, 'puestos', App.state.editandoId), { activo: false, hasta: Date.now() });
                     await deleteDoc(doc(db, "operadores", App.state.editandoId));
                     Utils.toast("Asesor eliminado.");
                     App.UI.volverListado();
@@ -374,14 +390,58 @@
             }
         };
 
+        // =====================================================================
+        // TEAM LEADERS: nombrar y quitar. Entran con su ID y el PIN de su chat; aquí no se crea ninguna cuenta.
+        // =====================================================================
+        const nombreTL = (o) => limpio(o?.nombreCorto || o?.nombre) || String(o?.id || '');
+        const TL = { cuentas: {}, oyendo: {} };
+        TL.nota = (t) => { document.getElementById('tl-nota').textContent = t; };
+        TL.pintar = () => {
+            App.UI.renderTabla();
+            const caja = document.getElementById('tl'); caja.hidden = QUIEN?.id !== SUPERVISOR_ID || conPuestos() === null; if (caja.hidden) return;
+            const nuevas = conPuestos(); document.getElementById('tl-nuevo').hidden = !nuevas; document.getElementById('tl-nuevo').style.display = nuevas ? '' : 'none';
+            if (!nuevas) { document.getElementById('tl-lista').innerHTML = ''; TL.nota('Para nombrar o quitar team leaders desde aquí falta publicar las reglas nuevas en Firebase.'); return; }
+            const ops = App.state.operadores, L = Object.entries(lideres()).filter(([, d]) => d.activo === true).sort((a, b) => String(a[1].nombre).localeCompare(String(b[1].nombre)));
+            // Si le reiniciaron el PIN, su puesto está detenido hasta que se confirme con la cuenta nueva
+            L.forEach(([id]) => { if (!TL.oyendo[id]) TL.oyendo[id] = onSnapshot(doc(db, 'chat_cuentas', id), (s) => { TL.cuentas[id] = s.exists() ? s.data() : {}; TL.pintar(); }, (e) => console.warn('chat_cuentas', e)); });
+            document.getElementById('tl-lista').innerHTML = L.map(([id, d]) => {
+                const c = TL.cuentas[id], detenido = c && (!c.creada || c.v !== d.v);
+                const txt = !detenido ? `ID ${Utils.esc(id)}, desde el ${new Date(d.desde).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}` : c.creada ? 'Cambió su PIN. Pregúntale si fue quien lo cambió y confirma su puesto.' : 'Se reinició su PIN. No puede entrar al panel hasta que cree uno nuevo y lo confirmes aquí.';
+                return `<div class="tl-f"><b>${Utils.esc(d.nombre)}</b><small class="${detenido ? 'tl-ojo' : ''}">${txt}</small>${detenido && c.creada ? `<button type="button" class="btn btn-primary btn-sm" data-tl-ok="${Utils.esc(id)}">Confirmar</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-tl-no="${Utils.esc(id)}">Quitar puesto</button></div>`;
+            }).join('') || '<p class="pn-nota">Todavía no hay team leaders.</p>';
+            const sel = document.getElementById('tl-quien'), antes = sel.value;
+            sel.innerHTML = '<option value="">Elige a un asesor</option>' + Object.values(ops).filter(o => o.id !== SUPERVISOR_ID && lideres()[o.id]?.activo !== true).sort((a, b) => nombreTL(a).localeCompare(nombreTL(b))).map(o => `<option value="${Utils.esc(o.id)}">${Utils.esc(nombreTL(o))}, ID ${Utils.esc(o.id)}</option>`).join('');
+            if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+        };
+        /** Da (o confirma) el puesto a la cuenta con la que hoy entra al chat. Sin PIN no se puede: cualquiera podría crear esa cuenta antes y quedarse con el puesto */
+        TL.dar = async (id) => {
+            const o = App.state.operadores[id]; if (!o) return TL.nota('Elige a un asesor de la lista.');
+            const n = nombreTL(o), b = document.getElementById('tl-dar'); b.disabled = true; TL.nota('');
+            try {
+                const s = await getDoc(doc(db, 'chat_cuentas', id)), c = s.exists() ? s.data() : {};
+                if (!c.creada) return TL.nota(`${n} todavía no tiene PIN. Pídele que abra el chat en su página y cree uno; después regresa aquí y vuelve a picarle.`);
+                if (!confirm(`¿Hacer team leader a ${n}? Va a ver y editar tu panel. Entra con su ID y el PIN de su chat.`)) return;
+                const ya = lideres()[id]; await setDoc(doc(db, 'puestos', id), { activo: true, nombre: n, puesto: LIDER, v: +c.v || 0, desde: ya?.activo ? ya.desde : Date.now() });
+                TL.nota(`Listo, ${n} ya es team leader. En su página va a ver el botón "Ir a mi panel".`);
+            } catch (e) { console.error(e); TL.nota(e?.code === 'permission-denied' ? 'Firebase no lo permitió. Revisa que estén publicadas las reglas nuevas.' : 'No se guardó. Revisa tu internet y vuelve a intentar.'); }
+            finally { b.disabled = false; }
+        };
+        TL.quitar = async (id) => {
+            const n = lideres()[id]?.nombre || id; if (!confirm(`¿Quitarle el puesto de team leader a ${n}? Deja de ver tu panel en ese momento. Lo que ya cambió conserva su nombre.`)) return;
+            try { await updateDoc(doc(db, 'puestos', id), { activo: false, hasta: Date.now() }); TL.nota(`Listo, ${n} ya no es team leader.`); }
+            catch (e) { console.error(e); TL.nota('No se pudo quitar. Revisa tu internet y vuelve a intentar.'); }
+        };
+        document.getElementById('tl-dar').addEventListener('click', () => TL.dar(document.getElementById('tl-quien').value));
+        document.getElementById('tl-lista').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.dataset.tlOk) TL.dar(b.dataset.tlOk); else if (b?.dataset.tlNo) TL.quitar(b.dataset.tlNo); });
+
         function init() {
-            App.UI.generarGridHorarios();
+            App.UI.generarGridHorarios(); oirPuestos(TL.pintar);
             document.querySelectorAll('.input-time').forEach(el => el.addEventListener('input', Utils.formatInput));
 
             onSnapshot(collection(db, "operadores"), (snap) => {
                 App.state.operadores = {};
                 snap.forEach(d => App.state.operadores[d.id] = { id: d.id, ...d.data() });
-                App.UI.renderTabla();
+                TL.pintar();
             });
 
             onSnapshot(collection(db, "sesiones_activas"), (snap) => {

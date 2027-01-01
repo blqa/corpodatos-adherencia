@@ -51,7 +51,7 @@
         import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { enPausa, hhmm, pintarListas } from "../assets/panel-vivo.js?v=20261231t";
-        import { cuentaDe, marcarSoloTiempos } from "../assets/cuentas.js?v=20261231t";
+        import { marcarSoloTiempos, saberCuenta } from "../assets/cuentas.js?v=20270101tl";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", authDomain: "tratocom-d38e7.firebaseapp.com", projectId: "tratocom-d38e7" });
@@ -94,8 +94,8 @@
         function tic() { const d = new Date(); $('reloj').textContent = hora(d.getTime()); if (isoDia(d) !== dia) location.reload(); if (!document.hidden) pintar(); }
 
         let ya = false;
-        onAuthStateChanged(auth, (u) => {
-            const c = u && cuentaDe(u.email); if (!c) { marcarSoloTiempos(false); location.replace('../index.html'); return; }
+        onAuthStateChanged(auth, async (u) => {
+            const c = await saberCuenta(u); if (!c) { marcarSoloTiempos(false); location.replace('../index.html'); return; }
             marcarSoloTiempos(!!c.soloTiempos); $('al-panel').classList.toggle('hidden', !!c.soloTiempos); $('salir').classList.toggle('hidden', !c.soloTiempos);
             document.body.classList.remove('espera'); if (ya) return; ya = true;
             const falla = (e) => { console.error(e); if (!E.gente || !E.ses) $('equipo').innerHTML = '<p class="empty">No se pudieron cargar los tiempos. Recarga la página.</p>'; };

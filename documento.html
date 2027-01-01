@@ -171,7 +171,7 @@
         import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { crearCelDoc } from "./assets/cel-doc.js?v=20261231t";
-        import { cuentaDe, firmaDe, marcarSoloTiempos } from "./assets/cuentas.js?v=20261231t";
+        import { firmaDe, marcarSoloTiempos, oirPuestos, saberCuenta } from "./assets/cuentas.js?v=20270101tl";
 
         const BASE = {
  "scripts": [
@@ -798,9 +798,9 @@
 
         // ---------- Edición (supervisor y team leader) ----------
         let esSup = false, cuenta = null, editando = false, borrador = null, cambios = false;
-        onAuthStateChanged(auth, (u) => {
-            if (u && cuentaDe(u.email)?.soloTiempos) { marcarSoloTiempos(true); location.replace('super/tiempos.html'); return; } // esa cuenta no ve el documento
-            cuenta = u && cuentaDe(u.email); esSup = !!cuenta?.panel;
+        const revisarCuenta = async (u) => {
+            const c = await saberCuenta(u); if (c?.soloTiempos) { marcarSoloTiempos(true); location.replace('super/tiempos.html'); return; } // esa cuenta no ve el documento
+            cuenta = c; esSup = !!cuenta?.panel;
             if (esSup) {
                 sessionStorage.setItem('docPanel', '1');
                 window.estiloPanel();
@@ -808,7 +808,9 @@
                 CelDoc.pintar(actual, editando);
             }
             botonEditar();
-        });
+        };
+        onAuthStateChanged(auth, revisarCuenta);
+        oirPuestos(() => { if (cuenta?.pin) revisarCuenta(auth.currentUser); }); // si le quitan el puesto, se va el botón de editar
         function botonEditar() { $('btn-editar').classList.toggle('hidden', !(esSup && !editando && SECCION_CLAVES[actual])); }
         function marcar(v) { cambios = v; $('estado-edicion').textContent = v ? 'Cambios sin guardar' : 'Sin cambios'; $('estado-edicion').style.color = v ? 'var(--warn)' : ''; }
         function empezar() {

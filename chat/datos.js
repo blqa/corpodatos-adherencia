@@ -4,7 +4,7 @@
 //   - crearDemo(): una plantilla inventada en memoria, para ver el diseño sin tocar Firebase (?demo=1)
 // Las dos tienen las mismas funciones; chat.js no sabe cuál está usando.
 // =====================================================================
-import { cuentaDe, cuentaDeId, PUESTOS } from '../assets/cuentas.js?v=20261231t';
+import { cuentaDe, cuentaDeId, oirPuestos, PUESTOS, puestosListos } from '../assets/cuentas.js?v=20270101tl';
 export const SUPER = '17620', SUPER_CORREO = cuentaDeId(SUPER).correo, SUPER_NOMBRE = cuentaDeId(SUPER).nombre;
 export const DOMINIO = 'chat.omt.godsplan.site';
 export const salaPrivada = (a, b) => 'p__' + [a, b].sort().join('__');
@@ -29,7 +29,7 @@ export async function crearFirebase() {
     let yo = null;
     // Asesor: <id>.<v>@chat.omt.godsplan.site; v sube cuando el supervisor le reinicia el PIN (la cuenta anterior deja de servir)
     const reintentar = async (f, n = 5) => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (e?.code !== 'permission-denied' || i >= n - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); await auth.currentUser?.getIdToken(true).catch(() => {}); } } };
-    const leer = (u) => { const c = String(u?.email || '').toLowerCase(); const p = cuentaDe(c); if (p?.panel) return { id: p.id, v: 0, manda: true }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
+    const leer = (u) => { const c = String(u?.email || '').toLowerCase(); const p = cuentaDe(c); if (p?.panel) return { id: p.id, v: p.pin ? +/\.(\d+)@/.exec(c)[1] : null, manda: true }; const m = /^([a-z0-9]+)\.(\d+)@/.exec(c); return m && c.endsWith('@' + DOMINIO) ? { id: m[1].toUpperCase(), v: +m[2] } : null; };
     const correoDe = (id, v) => id === SUPER ? SUPER_CORREO : `${String(id).toLowerCase()}.${v || 0}@${DOMINIO}`;
     const clave = (id, pin) => id === SUPER ? pin : `omt-${pin}-chat`; // Firebase pide 6 letras como mínimo; el PIN puede ser de 4
     const lista = (snap) => { const L = []; snap.forEach(d => L.push({ id: d.id, ...d.data(EST) })); return L; };
@@ -41,10 +41,14 @@ export async function crearFirebase() {
     return {
         demo: false,
         conV2,
-        /** ID → puesto de quienes no son solo asesores */
-        puestos: PUESTOS,
+        /** ID → puesto de quienes no son solo asesores. Cambia solo cuando el supervisor nombra o quita a un team leader */
+        puestos: PUESTOS, oirPuestos,
         /** cb(usuario o null). usuario = { id, esSuper }. esSuper: entró con cuenta del panel (supervisor o team leader) y maneja el chat. Una cuenta que no es del chat cuenta como "nadie" */
-        alCambiarSesion(cb) { A.onAuthStateChanged(auth, (u) => { const x = u && leer(u); yo = x ? { id: x.id, v: x.v, esSuper: !!x.manda } : null; cb(yo, u); }); },
+        alCambiarSesion(cb) {
+            let u0 = null, turno = 0; const ver = () => { const x = u0 && leer(u0); yo = x ? { id: x.id, v: x.v, esSuper: !!x.manda } : null; cb(yo, u0); };
+            A.onAuthStateChanged(auth, async (u) => { const t = ++turno; u0 = u; if (u && u.email !== SUPER_CORREO) await Promise.race([puestosListos(), new Promise(r => setTimeout(r, 2500))]); if (t === turno) ver(); });
+            oirPuestos(() => { if (u0 && !!leer(u0)?.manda !== !!yo?.esSuper) ver(); }); // lo nombraron o le quitaron el puesto con el chat abierto
+        },
         async existeId(id) { if (id === SUPER) return true; try { return (await getDoc(doc(db, 'operadores', id))).exists(); } catch (e) { return false; } },
         /** { v, creada }: v es la cuenta vigente; creada, si ya puso su PIN. 'sinReglas' si Firebase todavía no tiene las reglas */
         async cuenta(id) { if (id === SUPER) return { v: 0, creada: true }; try { const d = await getDoc(doc(db, 'chat_cuentas', id)); return d.exists() ? { v: +d.data().v || 0, creada: !!d.data().creada } : { v: 0, creada: false }; } catch (e) { return e?.code === 'permission-denied' ? 'sinReglas' : null; } },

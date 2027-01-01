@@ -5,7 +5,7 @@
 // tiempos acumulados del asesor (lo que se ve en el monitor).
 // =====================================================================
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { firmaDe, SUPERVISOR_ID } from "./cuentas.js?v=20261231t";
+import { firmaDe, SUPERVISOR_ID } from "./cuentas.js?v=20270101tl";
 import { isoDia, sesionDeHoy } from "./dia-sesion.js?v=20270101f";
 
 const TIPOS = {

@@ -22,7 +22,7 @@
     <div class="card auth-card fade-in" style="box-shadow: var(--shadow-lg)">
         <div class="logo logo-lg mb-5"><i class="ph-bold ph-shield-check"></i></div>
         <h1 class="text-[24px] font-bold tracking-tight text-1">Resultados de exámenes</h1>
-        <p class="muted text-[14px] mt-1 mb-6">Entra con el mismo usuario y contraseña de tu panel de adherencia.</p>
+        <p class="muted text-[14px] mt-1 mb-6">Entra con el mismo usuario y contraseña de tu panel de adherencia. Si eres team leader, con tu ID y el PIN de tu chat.</p>
         <form id="f-login" class="flex flex-col gap-3">
             <input id="usuario" class="input !h-12" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="characters" spellcheck="false" value="17620" required>
             <input id="pass" type="password" class="input !h-12" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
@@ -65,7 +65,7 @@
 
 <script type="module">
     import { app, db, COLECCION_EXAMENES } from './comun.js';
-    import { CUENTAS, cuentaDe } from '../assets/cuentas.js?v=20261231t';
+    import { claveDe, cuentaDeUsuario, puestosListos, saberCuenta } from '../assets/cuentas.js?v=20270101tl';
     import { MODULOS } from './preguntas.js';
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -74,16 +74,16 @@
     const auth = getAuth(app);
     let registros = [], operadores = {};
 
-    onAuthStateChanged(auth, (u) => {
-        if (u && cuentaDe(u.email)?.panel) { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); cargar(); }
+    onAuthStateChanged(auth, async (u) => {
+        if ((await saberCuenta(u))?.panel) { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); cargar(); }
         else { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); }
     });
 
     $('f-login').onsubmit = async (e) => {
         e.preventDefault();
-        const c = CUENTAS[$('usuario').value.trim().toUpperCase()];
+        await Promise.race([puestosListos(), new Promise(r => setTimeout(r, 4000))]); const c = cuentaDeUsuario($('usuario').value);
         if (!c?.panel) { $('login-err').textContent = 'Ese usuario no puede ver los resultados.'; $('login-err').classList.remove('hidden'); return; }
-        try { await signInWithEmailAndPassword(auth, c.correo, $('pass').value); }
+        try { await signInWithEmailAndPassword(auth, c.correo, claveDe(c, $('pass').value)); }
         catch (ex) { $('login-err').textContent = 'Contraseña incorrecta o sin conexión.'; $('login-err').classList.remove('hidden'); }
     };
 

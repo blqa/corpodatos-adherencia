@@ -3,18 +3,31 @@
 // ===== Chat interno OMT (omt.godsplan.dev/chat) =====
 // Quién es quién:
 //   - Supervisor: la cuenta 17620@omt.godsplan.site (la misma del panel). Ve todo.
-//   - Team leader: la cuenta alejandra@omt.godsplan.site (la del panel). Es la asesora 17884. Ve los chats entre asesores, no los privados del supervisor.
+//   - Team leader: un asesor al que el supervisor le dio el puesto (colección "puestos"). Entra con el PIN de su chat.
+//     Ve los chats entre asesores, no los privados del supervisor.
 //   - Asesor: una cuenta que se crea con su PIN la primera vez que entra al chat,
 //     y solo si su ID existe en "operadores". Ve el chat de toda la plantilla, sus chats y los avisos que son para él.
 function chatCorreo() { return request.auth != null && request.auth.token.email is string ? request.auth.token.email : ''; }
 function chatEsSuper() { return chatCorreo() == '17620@omt.godsplan.site'; }
-function chatEsLider() { return chatCorreo() == 'alejandra@omt.godsplan.site'; }
+function chatEsLider() { return chatEsAsesor() && liderVigente(chatYo(), chatVersion()); }
+function miPuesto() { return get(/databases/$(database)/documents/puestos/$(chatYo())).data; }
+function tienePuesto(id) {
+  let p = /databases/$(database)/documents/puestos/$(id);
+  return exists(p) && get(p).data.get('activo', false) == true;
+}
+// El puesto vale solo con la cuenta (v) que tenía al nombrarlo. Si le reinician el PIN, el supervisor lo confirma otra vez.
+function liderVigente(id, v) {
+  let p = /databases/$(database)/documents/puestos/$(id);
+  let c = /databases/$(database)/documents/chat_cuentas/$(id);
+  return tienePuesto(id) && get(p).data.get('v', -1) == v && exists(c) && get(c).data.get('v', -1) == v
+    && exists(/databases/$(database)/documents/operadores/$(id));
+}
 function chatManda() { return chatEsSuper() || chatEsLider(); }
 // Asesor: <id>.<n>@chat.omt.godsplan.site. <n> sube cada vez que el supervisor le reinicia el PIN: la cuenta anterior ya no sirve.
 function chatEsAsesor() { return chatCorreo().matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$'); }
 function chatYo() {
   let c = chatCorreo();
-  return c == '17620@omt.godsplan.site' ? '17620' : c == 'alejandra@omt.godsplan.site' ? '17884'
+  return c == '17620@omt.godsplan.site' ? '17620'
     : (c.matches('^[a-z0-9]+[.][0-9]+@chat[.]omt[.]godsplan[.]site$') ? c.split('@')[0].split('[.]')[0].upper() : '');
 }
 function chatVersion() { return int(chatCorreo().split('@')[0].split('[.]')[1]); }
@@ -30,10 +43,14 @@ function chatExiste(id) {
   return id == '17620' || exists(/databases/$(database)/documents/operadores/$(id));
 }
 
+// Quién es team leader. Todos lo ven (su etiqueta sale junto a su nombre); solo el supervisor lo da o lo quita
+match /puestos/{id} { allow read: if true; allow write: if chatEsSuper(); }
+
 // Si un ID ya creó su PIN del chat y cuál es su cuenta vigente (v). El supervisor la reinicia subiendo v.
 match /chat_cuentas/{id} {
   allow get: if true;
-  allow create, update: if chatManda() && request.resource.data.keys().hasOnly(['v', 'creada'])
+  // El PIN de un team leader solo lo reinicia el supervisor
+  allow create, update: if (chatEsSuper() || (chatEsLider() && !tienePuesto(id))) && request.resource.data.keys().hasOnly(['v', 'creada'])
       && request.resource.data.v is int && request.resource.data.creada == false
       && request.resource.data.v == (resource == null ? 0 : resource.data.get('v', 0)) + 1
     || chatEsDelEquipo() && chatYo() == id && request.resource.data.keys().hasOnly(['v', 'creada'])
@@ -88,7 +105,7 @@ match /chat_salas/{sala} {
         && nueva().vistos[yo] is int && nueva().vistos[yo] <= request.time.toMillis() + 120000)
       // Fijar o quitar un mensaje: en las privadas cualquiera de los dos; en toda la plantilla solo el supervisor o el team leader.
       // Lo fijado tiene que ser un mensaje de esta conversación y de quien dice.
-      || (c.hasOnly(['fijado']) && (privada() || yo == '17620' || yo == '17884')
+      || (c.hasOnly(['fijado']) && (privada() || yo == '17620' || chatEsLider())
         && (!('fijado' in nueva()) || (nueva().fijado.keys().hasOnly(['id', 'de', 'texto', 'por'])
           && nueva().fijado.por == yo && nueva().fijado.texto is string && nueva().fijado.texto.size() <= 200
           && nueva().fijado.id is string && msgDe(nueva().fijado.id).de == nueva().fijado.de)))
@@ -150,5 +167,5 @@ match /chat_difusiones/{d} {
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidos'])
     && request.resource.data.leidos.diff(resource.data.leidos).affectedKeys().hasOnly([chatYo()])
     && request.resource.data.leidos[chatYo()] == request.time;
-  allow delete: if chatEsSuper() || (chatEsLider() && resource.data.de == '17884');
+  allow delete: if chatEsSuper() || (chatEsLider() && resource.data.de == chatYo());
 }

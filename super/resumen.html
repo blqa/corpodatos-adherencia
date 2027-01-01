@@ -92,13 +92,13 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, getDocs, query, where, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel } from "../assets/cuentas.js?v=20261231t";
+        import { entrarPanel } from "../assets/cuentas.js?v=20270101tl";
         import { sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
 
-        import { diaPasado } from "../assets/monitor.js?v=20261231t";
+        import { diaPasado } from "../assets/monitor.js?v=20270101tl";
         import { crearPartitura } from "../assets/partitura.js?v=20261231u";
         import { fechasRol, turnoDe, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { durHtml } from "../assets/ahora.js?v=20261231t";
+        import { durHtml } from "../assets/ahora.js?v=20270101tl";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -106,8 +106,8 @@
         // Solo el supervisor y el team leader (assets/cuentas.js)
         const auth = getAuth(app);
         let __iniciado = false;
-        onAuthStateChanged(auth, (u) => {
-            if (!entrarPanel(u)) return;
+        onAuthStateChanged(auth, async (u) => {
+            if (!await entrarPanel(u)) return;
             document.body.classList.remove('auth-pending');
             if (!__iniciado) { __iniciado = true; __arrancar(); }
         });

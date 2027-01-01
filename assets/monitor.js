@@ -9,9 +9,9 @@
 // =====================================================================
 import { catDe, desconexiones } from "./panel-vivo.js?v=20261231t";
 import { fechasRol, horarioDe, isoDe } from "./horarios.js?v=20261231t";
-import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20261231t";
-import { durTxt } from "./mi-dia.js?v=20261231t";
-import { extraTxt } from "./jornada.js?v=20261231t";
+import { durHtml, horaC, ICO, NOM } from "./ahora.js?v=20270101tl";
+import { durTxt } from "./mi-dia.js?v=20270101tl";
+import { extraTxt } from "./jornada.js?v=20270101tl";
 import { esc } from "./cel.js?v=20261231t";
 
 const MIN = 60000, MAXK = { bath: 'bano', food: 'comida', quality: 'calidad' }, EL = { bath: 'el baño', food: 'la comida' };

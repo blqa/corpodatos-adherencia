@@ -4,7 +4,7 @@
 // =====================================================================
 import { mmss, hhmm, catDe, desconexiones, enPausa } from "./panel-vivo.js?v=20261231t";
 import { horarioDe } from "./horarios.js?v=20261231t";
-import { quienAjusto } from "./cuentas.js?v=20261231t";
+import { quienAjusto } from "./cuentas.js?v=20270101tl";
 const ajustada = (r) => { const c = quienAjusto(r); return !c ? '' : c.id === r.asesor_id ? 'Ajustada por ti' : `Ajustada por tu ${c.puesto.toLowerCase()}`; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const TU = { bath: 'tu baño', food: 'tu comida', quality: 'calidad' };

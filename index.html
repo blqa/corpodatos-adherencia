@@ -27,6 +27,7 @@
     <script src="assets/fx.js?v=20261231t" defer></script>
     <script src="assets/tour.js?v=20261231a" defer></script>
     <script src="assets/chat-burbuja.js?v=20261231chat5" data-modo="asesor" defer></script>
+    <style>.en-panel { font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .en-panel.hidden { display: none; }</style>
 </head>
 <body class="min-h-screen">
 
@@ -40,7 +41,7 @@
                 <label for="input-pass" id="pass-txt">Contraseña de supervisor</label>
                 <input type="password" id="input-pass" autocomplete="current-password">
             </div>
-            <div class="en-fila"><button type="submit" id="btn-login" class="en-ir">Entrar</button><button type="button" id="con-letras" class="en-letras">¿Tu ID lleva letras?</button></div>
+            <div class="en-fila"><button type="submit" id="btn-login" class="en-ir">Entrar</button><button type="button" id="con-letras" class="en-letras">¿Tu ID lleva letras?</button><button type="button" id="btn-panel" class="en-panel hidden">Ir a mi panel</button></div>
             <p id="login-error" class="hidden en-error" role="alert"></p>
         </form>
         <div class="en-regla" id="en-regla" aria-hidden="true"></div>
@@ -110,15 +111,15 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { catDe, crearAvisos, cuentas, desconexiones, enPausa, hhmm } from "./assets/panel-vivo.js?v=20261231t";
-        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20261231t";
-        import { jornadaDe } from "./assets/jornada.js?v=20261231t";
+        import { diasSemana, eventosDe, iso, lugares, resumirDia } from "./assets/mi-dia.js?v=20270101tl";
+        import { jornadaDe } from "./assets/jornada.js?v=20270101tl";
         import { diaSesion, sesionDeHoy } from "./assets/dia-sesion.js?v=20270101f";
-        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20261231a";
-        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20261231t";
+        import { crearPcAsesor } from "./assets/pc-asesor.js?v=20270101tl";
+        import { crearCelAsesor } from "./assets/cel-asesor.js?v=20270101tl";
         import { reglaDeEntrada } from "./assets/entrada.js?v=20261231t";
-        import { CUENTAS, cuentaDe, marcarSoloTiempos, PUESTOS, usuarioDe } from "./assets/cuentas.js?v=20261231t";
+        import { claveDe, cuentaDe, cuentaDeUsuario, marcarPin, marcarSoloTiempos, oirPuestos, PUESTOS, pusoPin, saberCuenta, usuarioDe } from "./assets/cuentas.js?v=20270101tl";
         import { comidasPuestas, datosDia, horarioDe, isoDe, nombreDeRol, usarRol } from "./assets/horarios.js?v=20261231t";
 
         const firebaseConfig = {
@@ -135,22 +136,28 @@
         const auth = getAuth(app);
 
         // ===== Quien entra con contraseña (assets/cuentas.js): el supervisor a su panel; quien es de solo tiempos, a esa vista =====
-        const passBox = document.getElementById('super-pass-box');
-        const cuentaPuesta = () => CUENTAS[document.getElementById('input-id').value.trim().toUpperCase()] || null;
-        document.getElementById('input-id').addEventListener('input', () => {
-            const c = cuentaPuesta();
+        // Un team leader pone el mismo ID para su página o para su panel: con "Ir a mi panel" se le pide el PIN de su chat
+        const passBox = document.getElementById('super-pass-box'), btnPanel = document.getElementById('btn-panel');
+        let panelDe = '', pinNuevo = null, cuentaPuestaYa = null;
+        const cuentaPuesta = () => { const c = cuentaDeUsuario(document.getElementById('input-id').value); return c?.pin && panelDe !== c.id ? null : c; };
+        function verCuenta() {
+            if (pinNuevo) return; const c = cuentaPuestaYa = cuentaPuesta(), pin = document.getElementById('input-pass');
             passBox.classList.toggle('hidden', !c);
             passBox.classList.toggle('flex', !!c);
-            document.getElementById('pass-txt').textContent = c?.puesto ? `Contraseña de ${c.puesto.toLowerCase()}` : 'Contraseña';
+            btnPanel.classList.toggle('hidden', !!c || !cuentaDeUsuario(document.getElementById('input-id').value)?.pin);
+            document.getElementById('pass-txt').textContent = c?.pin ? 'El PIN de tu chat' : c?.puesto ? `Contraseña de ${c.puesto.toLowerCase()}` : 'Contraseña';
+            pin.inputMode = c?.pin ? 'numeric' : 'text';
             document.getElementById('btn-login').innerHTML = c ? 'Entrar al panel' : 'Entrar';
-            document.getElementById('login-error').classList.add('hidden');
-        });
+        }
+        document.getElementById('input-id').addEventListener('input', () => { verCuenta(); document.getElementById('login-error').classList.add('hidden'); });
+        btnPanel.addEventListener('click', () => { panelDe = document.getElementById('input-id').value.trim().toUpperCase(); verCuenta(); document.getElementById('input-pass').focus(); });
+        oirPuestos(() => { const antes = !!cuentaPuestaYa; verCuenta(); if (panelDe && !antes && cuentaPuestaYa) document.getElementById('input-pass').focus(); if (abierta) pintar(); }); // si lo nombran o lo quitan mientras tiene su página abierta, se ve en ese momento
         // En teléfono el ID abre el teclado de números; si el tuyo lleva letras, se cambia aquí
         document.getElementById('con-letras').addEventListener('click', (e) => { const i = document.getElementById('input-id'); i.inputMode = 'text'; e.target.remove(); i.blur(); i.focus(); });
         // Si ya tiene sesión, directo a su página
-        onAuthStateChanged(auth, (u) => {
-            const c = u && cuentaDe(u.email); marcarSoloTiempos(!!c?.soloTiempos);
-            if (c && (c.soloTiempos || !localStorage.getItem('asesorDashboard'))) location.replace(c.pagina);
+        onAuthStateChanged(auth, async (u) => {
+            const c = await saberCuenta(u); marcarSoloTiempos(!!c?.soloTiempos);
+            if (c && pusoPin(c) && (c.soloTiempos || !localStorage.getItem('asesorDashboard'))) location.replace(c.pagina);
         });
 
         async function entrarSupervisor(cuenta) {
@@ -160,13 +167,15 @@
             if (!pass) { document.getElementById('input-pass').focus(); return; }
             btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
             try {
-                await signInWithEmailAndPassword(auth, cuenta.correo, pass);
-                marcarSoloTiempos(!!cuenta.soloTiempos); try { sessionStorage.removeItem('panelQuien'); } catch (e) {}
+                await signInWithEmailAndPassword(auth, cuenta.correo, claveDe(cuenta, pass));
+                if (cuenta.pin && pass.length < 6) { pinNuevo = { cuenta }; pedirPinNuevo(); return; } // para el panel, un PIN de 4 números es muy corto
+                marcarPin(cuenta); marcarSoloTiempos(!!cuenta.soloTiempos); try { sessionStorage.removeItem('panelQuien'); } catch (e) {}
                 location.replace(cuenta.pagina);
             } catch (e) {
+                const mal = cuenta.pin ? 'PIN incorrecto. Si te lo reiniciaron, tu supervisor tiene que confirmarte otra vez.' : 'Contraseña incorrecta.';
                 const msgs = {
-                    'auth/invalid-credential': 'Contraseña incorrecta.',
-                    'auth/wrong-password': 'Contraseña incorrecta.',
+                    'auth/invalid-credential': mal,
+                    'auth/wrong-password': mal,
                     'auth/user-not-found': 'Ese usuario todavía no existe en Firebase.',
                     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
                     'auth/operation-not-allowed': 'Activa "Correo electrónico/contraseña" en Firebase Authentication.',
@@ -176,6 +185,24 @@
                 errorMsg.classList.remove('hidden');
                 btn.innerHTML = 'Entrar al panel'; btn.disabled = false;
             }
+        }
+
+        /** El PIN del panel lleva de 6 a 8 números. Si el de su chat es más corto, lo cambia aquí; le sirve también para el chat */
+        function pedirPinNuevo(aviso = '') {
+            const i = document.getElementById('input-pass'), e = document.getElementById('login-error'), b = document.getElementById('btn-login');
+            i.value = ''; i.inputMode = 'numeric'; i.maxLength = 8; i.autocomplete = 'new-password'; document.getElementById('input-id').readOnly = true;
+            document.getElementById('pass-txt').textContent = pinNuevo.uno ? 'Escríbelo otra vez' : 'Inventa un PIN de 6 a 8 números';
+            e.textContent = aviso || (pinNuevo.uno ? '' : 'Para el panel tu PIN tiene que ser más largo. El nuevo te sirve también para el chat.'); e.classList.toggle('hidden', !e.textContent);
+            b.textContent = pinNuevo.uno ? 'Guardar y entrar' : 'Seguir'; b.disabled = false; i.focus();
+        }
+        async function guardarPinNuevo() {
+            const v = document.getElementById('input-pass').value;
+            if (!/^\d{6,8}$/.test(v)) return pedirPinNuevo('El PIN es de 6 a 8 números.');
+            if (!pinNuevo.uno) { pinNuevo.uno = v; return pedirPinNuevo(); }
+            if (v !== pinNuevo.uno) { pinNuevo.uno = ''; return pedirPinNuevo('Los dos PIN no son iguales. Empieza otra vez.'); }
+            const b = document.getElementById('btn-login'); b.innerHTML = '<span class="spinner"></span>'; b.disabled = true;
+            try { await updatePassword(auth.currentUser, claveDe(pinNuevo.cuenta, v)); marcarPin(pinNuevo.cuenta); try { sessionStorage.removeItem('panelQuien'); } catch (e) {} location.replace(pinNuevo.cuenta.pagina); }
+            catch (e) { console.error(e); pinNuevo.uno = ''; pedirPinNuevo('No se pudo cambiar el PIN. Revisa tu internet y vuelve a intentar.'); }
         }
 
         // =====================================================================
@@ -200,6 +227,7 @@
             e.preventDefault();
             const inputId = document.getElementById('input-id').value.trim().toUpperCase(), btn = document.getElementById('btn-login'), errorMsg = document.getElementById('login-error');
             if (!inputId) return;
+            if (pinNuevo) return guardarPinNuevo();
             if (cuentaPuesta()) return entrarSupervisor(cuentaPuesta());
             btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; errorMsg.classList.add('hidden');
             const falla = (t) => { errorMsg.textContent = t; errorMsg.classList.remove('hidden'); btn.textContent = 'Entrar'; btn.disabled = false; };
@@ -213,9 +241,9 @@
                 }, () => falla('Sin conexión. Revisa tu internet y vuelve a intentar.'));
             } catch (error) { falla('Sin conexión. Revisa tu internet y vuelve a intentar.'); }
         };
-        // El team leader también es asesor: desde su página pasa a su panel. Si no ha puesto su contraseña en esta computadora, se la pide.
+        // El team leader también es asesor: desde su página pasa a su panel. Si no ha puesto su PIN en esta computadora, se lo pide.
         window.irAlPanel = function () {
-            const c = cuentaDe(auth.currentUser?.email); if (c?.panel && c.id === asesorDatos?.id) { location.href = c.pagina; return; }
+            const c = cuentaDe(auth.currentUser?.email); if (c?.panel && c.id === asesorDatos?.id && pusoPin(c)) { location.href = c.pagina; return; }
             try { sessionStorage.setItem('pideUsuario', usuarioDe(asesorDatos.id)); } catch (e) {} localStorage.removeItem('asesorDashboard'); location.reload();
         };
         window.cerrarSesion = function () { localStorage.removeItem('asesorDashboard'); location.reload(); };
@@ -555,8 +583,8 @@
                 abrirPagina();
             }).catch((e) => { console.warn('operadores', e); verEntrada('Sin conexión. Revisa tu internet y vuelve a intentar.', id); });
         } else {
-            let u = ''; try { u = sessionStorage.getItem('pideUsuario') || ''; sessionStorage.removeItem('pideUsuario'); } catch (e) {}
-            verEntrada('', u); if (u) { const i = document.getElementById('input-id'); i.dispatchEvent(new Event('input')); document.getElementById('input-pass').focus(); }
+            let u = '', av = ''; try { u = sessionStorage.getItem('pideUsuario') || ''; av = sessionStorage.getItem('avisoEntrada') || ''; sessionStorage.removeItem('pideUsuario'); sessionStorage.removeItem('avisoEntrada'); } catch (e) {}
+            panelDe = u; verEntrada(av, u); if (u) { verCuenta(); document.getElementById('input-pass').focus(); }
         }
     </script>
 <script type="module" async src="assets/rb/omt.js?v=20261231r3"></script><!-- animaciones de React Bits -->

@@ -21,15 +21,15 @@
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js">
-    <link rel="modulepreload" href="../assets/cuentas.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/editor.js?v=20270101f">
+    <link rel="modulepreload" href="../assets/cuentas.js?v=20270101tl">
+    <link rel="modulepreload" href="../assets/editor.js?v=20270101tl">
     <link rel="modulepreload" href="../assets/dia-sesion.js?v=20270101f">
     <link rel="modulepreload" href="../assets/panel-vivo.js?v=20261231t">
     <link rel="modulepreload" href="../assets/horarios.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/jornada.js?v=20261231t">
-    <link rel="modulepreload" href="../assets/monitor.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/jornada.js?v=20270101tl">
+    <link rel="modulepreload" href="../assets/monitor.js?v=20270101tl">
     <link rel="modulepreload" href="../assets/partitura.js?v=20261231u">
-    <link rel="modulepreload" href="../assets/ficha.js?v=20261231t">
+    <link rel="modulepreload" href="../assets/ficha.js?v=20270101tl">
     <link rel="modulepreload" href="../assets/cel-super.js?v=20261231t">
     <script src="../assets/ext-estado.js?v=20261231t"></script>
     <script src="../assets/chat-burbuja.js?v=20261231chat5" defer></script>
@@ -224,15 +224,15 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, setDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20261231t";
-        import { instalarEditor } from "../assets/editor.js?v=20270101f";
+        import { entrarPanel, firmaDe, PUESTOS, quienAjusto } from "../assets/cuentas.js?v=20270101tl";
+        import { instalarEditor } from "../assets/editor.js?v=20270101tl";
         import { isoDia, sesionDeHoy } from "../assets/dia-sesion.js?v=20270101f";
         import { alertasDe, crearAvisos, cuentas, desconexiones, horarioHoy, morph, pintarListas, tooltipLinea } from "../assets/panel-vivo.js?v=20261231t";
         import { acomodar, choques, comidasPuestas, datosDia, deMin, fechasRol, hacerArrastrable, htmlLibres, htmlPlan, isoDe, sinEncimar, tieneCatalogo, usarRol } from "../assets/horarios.js?v=20261231t";
-        import { jornadaDe } from "../assets/jornada.js?v=20261231t";
-        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20261231t";
+        import { jornadaDe } from "../assets/jornada.js?v=20270101tl";
+        import { diaDe, diaPasado, htmlCola, htmlFila, htmlLugar, htmlUrgente, ponerColor, urgente } from "../assets/monitor.js?v=20270101tl";
         import { crearPartitura } from "../assets/partitura.js?v=20261231u";
-        import { crearFicha } from "../assets/ficha.js?v=20261231t";
+        import { crearFicha } from "../assets/ficha.js?v=20270101tl";
         import { crearCelSuper } from "../assets/cel-super.js?v=20261231t";
 
         const Avisos = crearAvisos('avisosSuper', 'Adherencia');
@@ -336,8 +336,8 @@
         // Solo el supervisor y el team leader (sesión de Firebase, assets/cuentas.js) pueden ver esta página
         const MI_ID = '17620'; // tu ID: si lo pones en la extensión, tu tiempo se ve en Mi tiempo y no se mezcla con el de los asesores
         const auth = getAuth(app);
-        onAuthStateChanged(auth, (u) => {
-            const c = entrarPanel(u); if (!c) return; App.quien = c;
+        onAuthStateChanged(auth, async (u) => {
+            const c = await entrarPanel(u); if (!c) return; App.quien = c;
             document.body.classList.remove('auth-pending');
             const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' }).replace(',', ''); document.getElementById('fecha-admin-display').textContent = f.charAt(0).toUpperCase() + f.slice(1);
             if (!App.iniciado) {

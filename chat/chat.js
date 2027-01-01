@@ -6,7 +6,7 @@
 //  - Foto o figura de perfil: se pide la primera vez y luego se cambia en Ajustes.
 // Dentro de la burbuja (?embed=1) le avisa a la página de afuera cuántos hay sin leer y cuándo llega algo, para que suene.
 // =====================================================================
-import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20261231chat5';
+import { crearFirebase, crearDemo, SUPER, SUPER_NOMBRE, salaPrivada, otroDe } from './datos.js?v=20270101tl';
 import { formatear, plano, aplicarFormato, seguirLista, esc } from './formato.js?v=20261231t';
 
 const P = new URLSearchParams(location.search);
@@ -133,9 +133,10 @@ async function arrancar() {
         // Otra persona usa esta computadora: se cierra el chat del anterior (nunca la sesión del supervisor)
         if (!DEMO && yo && yo.id !== SUPER && idPedido && yo.id !== idPedido) { await salir(); return; }
         if (!yo && u && !EMBED && !DEMO) { $app.innerHTML = pantallaSimple('user-circle-minus', 'Esta cuenta no es del chat', 'Entraste con otra cuenta en esta computadora.', '<a class="bt pri" href="../">Ir a la página</a>'); return; }
-        if (yo) { if (E.yo?.id !== yo.id) { E.yo = yo; iniciar(); } }
+        if (yo) { if (E.yo?.id !== yo.id || E.yo.esSuper !== yo.esSuper) { if (E.yo) detener(); E.yo = yo; iniciar(); } }
         else { E.yo = null; detener(); pantallaEntrar(idPedido || (EMBED ? '' : idGuardado())); }
     });
+    B.oirPuestos?.(() => { if (E.yo && E.listo) pintar(); }); // los nombres en morado siguen al puesto
 }
 
 let fuera = [];
@@ -212,7 +213,7 @@ async function iniciar(intento = 0) {
         if (esta === vuelta && E.yo) iniciar(intento + 1); return true;
     };
     // Si el supervisor le reinició el PIN, esta sesión ya no sirve: se le pide crear uno nuevo
-    if (!E.yo.esSuper) {
+    if (E.yo.v != null && E.yo.id !== SUPER) {
         const c = await B.cuenta(E.yo.id);
         if (c && c !== 'sinReglas' && c.v !== E.yo.v) { await salir(); return; }
         if (c && c !== 'sinReglas' && !c.creada) B.marcarCreada?.(E.yo.id, E.yo.v).catch(() => {}); // por si no se alcanzó a guardar al crear el PIN
@@ -230,7 +231,7 @@ async function iniciar(intento = 0) {
     fuera.push(B.oirSalas(alCambiarSalas, mal));
     fuera.push(B.oirDifusiones(alCambiarDifusiones, mal));
     // Si el supervisor le reinicia el PIN mientras está dentro: se le pide crear uno nuevo al momento
-    if (!E.yo.esSuper) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Se reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); salir(); } }, (e) => console.warn('chat_cuentas', e)));
+    if (E.yo.v != null && E.yo.id !== SUPER) fuera.push(B.oirCuenta(E.yo.id, (c) => { if (c && E.yo && c.v !== E.yo.v) { toast('<b>Se reinició tu PIN.</b><span>Crea uno nuevo para seguir en el chat.</span>'); salir(); } }, (e) => console.warn('chat_cuentas', e)));
     armar();
     if (!perfil) pantallaPerfil(true);
 }
@@ -841,10 +842,10 @@ async function pintarPines() {
         L.innerHTML = `<p class="ct-vacio-l">${t}</p><button type="button" class="bt chico" id="aj-pines-otra">Intentar otra vez</button>`; $('#aj-pines-otra').onclick = pintarPines; return;
     }
     L.innerHTML = E.equipo.map(x => `<label style="cursor:default">${av(x.id, 'chico')}<span class="crece">${nom(x.id, x.nombre)}<br><span class="nota">${C[x.id]?.creada ? 'Ya tiene PIN' : C[x.id] ? 'Reiniciado: crea uno nuevo al entrar' : 'Todavía no entra al chat'}</span></span>
-        ${C[x.id]?.creada ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
+        ${C[x.id]?.creada && (E.yo.id === SUPER || !lider(x.id)) ? `<button type="button" class="bt chico" data-pin="${esc(x.id)}">Reiniciar PIN</button>` : ''}</label>`).join('');
     $$('[data-pin]', L).forEach(b => b.onclick = async () => {
         if (!b.classList.contains('seguro')) { b.classList.add('seguro', 'peligro'); b.textContent = '¿Seguro?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; } }, 3000); return; }
-        b.disabled = true; try { await B.reiniciarPin(b.dataset.pin); toast(`<b>Listo.</b> ${esc(nombre(b.dataset.pin))} creará un PIN nuevo al entrar.`); pintarPines(); } catch (e) { console.error(e); b.disabled = false; b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; toast(e?.code === 'permission-denied' ? '<b>No se pudo reiniciar.</b><span>Firebase no lo dejó: pega otra vez las reglas completas del chat.</span>' : e?.code === 'unavailable' ? '<b>No se pudo reiniciar.</b><span>No hay conexión con Firebase.</span>' : `<b>No se pudo reiniciar.</b><span>${esc(e?.code || e?.message || 'Error')}</span>`); }
+        b.disabled = true; try { await B.reiniciarPin(b.dataset.pin); toast(`<b>Listo.</b> ${esc(nombre(b.dataset.pin))} creará un PIN nuevo al entrar.${lider(b.dataset.pin) ? '<span>Después confirma su puesto de team leader en Personal.</span>' : ''}`); pintarPines(); } catch (e) { console.error(e); b.disabled = false; b.classList.remove('seguro', 'peligro'); b.textContent = 'Reiniciar PIN'; toast(e?.code === 'permission-denied' ? '<b>No se pudo reiniciar.</b><span>Firebase no lo dejó: pega otra vez las reglas completas del chat.</span>' : e?.code === 'unavailable' ? '<b>No se pudo reiniciar.</b><span>No hay conexión con Firebase.</span>' : `<b>No se pudo reiniciar.</b><span>${esc(e?.code || e?.message || 'Error')}</span>`); }
     });
 }
 

@@ -161,7 +161,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, query, where, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20261231t";
+        import { entrarPanel, SUPERVISOR_ID } from "../assets/cuentas.js?v=20270101tl";
         import { cuentas, desconexiones, enPausa, catDe, hhmm } from "../assets/panel-vivo.js?v=20261231t";
 
         // =====================================================================
@@ -189,8 +189,8 @@
 
         let regs = [], ses = null, ext = null, listo = { regs: false, ses: false };
 
-        onAuthStateChanged(auth, (u) => {
-            const c = entrarPanel(u); if (!c) return; MI_ID = c.id; soloTP = c.id !== SUPERVISOR_ID; document.body.classList.toggle('mt-tp', soloTP);
+        onAuthStateChanged(auth, async (u) => {
+            const c = await entrarPanel(u); if (!c) return; MI_ID = c.id; soloTP = c.id !== SUPERVISOR_ID; document.body.classList.toggle('mt-tp', soloTP);
             if (soloTP) {
                 $('mt-de').textContent = `Lo que registró Touchpoint con tu ID ${MI_ID}`;
                 $('nota').textContent = 'Tu entrada es la primera vez que entraste a Touchpoint ese día y tu salida, cuando cerraste sesión y ya no volviste. Tus 8 horas se cuentan de la entrada a la salida, con comida incluida. Aquí no se suma lo que debas por pasarte de baño o comida: eso sale en Mi página.';

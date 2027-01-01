@@ -4,9 +4,9 @@
 // `d` son los datos que arma index.html.
 // =====================================================================
 import { hhmm, mmss } from "./panel-vivo.js?v=20261231t";
-import { durTxt } from "./mi-dia.js?v=20261231t";
+import { durTxt } from "./mi-dia.js?v=20270101tl";
 import { comidasPuestas, datosDia, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20261231t";
+import { extraTxt, partes, renglonJornada } from "./jornada.js?v=20270101tl";
 import { deMin } from "./horarios.js?v=20261231t";
 import { esc } from "./cel.js?v=20261231t";
 

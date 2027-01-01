@@ -6,13 +6,13 @@
 // =====================================================================
 import { catDe, mmss, morph } from "./panel-vivo.js?v=20261231t";
 import { crearRegla } from "./regla.js?v=20261231t";
-import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20261231t";
-import { durTxt } from "./mi-dia.js?v=20261231t";
-import { partes } from "./jornada.js?v=20261231t";
-import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20261231t";
+import { durHtml, horaC, ICO, NOM, segHtml } from "./ahora.js?v=20270101tl";
+import { durTxt } from "./mi-dia.js?v=20270101tl";
+import { partes } from "./jornada.js?v=20270101tl";
+import { diaDe, prisa, tiras, tonoDe } from "./monitor.js?v=20270101tl";
 import { turnoDe } from "./horarios.js?v=20261231t";
 import { esc, esCel, hoja } from "./cel.js?v=20261231t";
-import { quienAjusto } from "./cuentas.js?v=20261231t";
+import { quienAjusto } from "./cuentas.js?v=20270101tl";
 
 const MIN = 60000, cron = (s) => `<num-vivo s="${Math.max(0, Math.floor(s))}"></num-vivo>`, letras = (t) => `<span class="pc-letras">${t}</span>`;
 

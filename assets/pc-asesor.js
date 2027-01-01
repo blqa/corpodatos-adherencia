@@ -7,9 +7,9 @@
 // En teléfono no se crea nada.
 // =====================================================================
 import { mmss, morph, tooltipLinea } from "./panel-vivo.js?v=20261231t";
-import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20261231t";
+import { cuentaSemana, diasSemana, iso, sePaso } from "./mi-dia.js?v=20270101tl";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, htmlPlan, isoDe, turnoDe } from "./horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe, diaRegla, durHtml, entradaUsual, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101tl";
 import { crearRegla } from "./regla.js?v=20261231t";
 import { esCel, esc, iniciales, mq } from "./cel.js?v=20261231t";
 

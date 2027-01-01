@@ -100,8 +100,8 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, getDocs, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { entrarPanel, cuentaDeId, quienAjusto } from "../assets/cuentas.js?v=20261231t";
-        import { instalarEditor } from "../assets/editor.js?v=20270101f";
+        import { entrarPanel, quienAjusto, quienFue } from "../assets/cuentas.js?v=20270101tl";
+        import { instalarEditor } from "../assets/editor.js?v=20270101tl";
 
         const app = initializeApp({ apiKey: "AIzaSyBKYconuZXn53Eb4EJFsHj4rYaO0eK6liQ", projectId: "tratocom-d38e7" });
         const db = getFirestore(app);
@@ -110,8 +110,8 @@
         let QUIEN = null;
         const auth = getAuth(app);
         let __iniciado = false;
-        onAuthStateChanged(auth, (u) => {
-            QUIEN = entrarPanel(u); if (!QUIEN) return;
+        onAuthStateChanged(auth, async (u) => {
+            QUIEN = await entrarPanel(u); if (!QUIEN) return;
             document.body.classList.remove('auth-pending');
             if (!__iniciado) {
                 __iniciado = true;
@@ -227,7 +227,7 @@
         async function borradosEntre(a, b) {
             try {
                 const s = await getDocs(query(collection(db, 'registros_borrados'), where('fecha', '>=', new Date(a + 'T00:00:00')), where('fecha', '<=', new Date(b + 'T23:59:59')))), L = [];
-                s.forEach(x => { const r = x.data(), c = cuentaDeId(r.borrado_por_id); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '' }); });
+                s.forEach(x => { const r = x.data(), c = r.borrado_por_id && quienFue(r.borrado_por_id, r.borrado_por_nombre, r.borrado_por_puesto); if (c && r.fecha?.toDate) L.push({ ...r, id: x.id, borrado: c, borradoTxt: r.borrado_en?.toDate ? r.borrado_en.toDate().toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '' }); });
                 return L;
             } catch (e) { console.warn('registros_borrados', e); return []; }
         }

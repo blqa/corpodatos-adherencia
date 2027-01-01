@@ -4,11 +4,11 @@
 // En computadora no se crea nada: iniciar() revisa el ancho y tic() se sale de inmediato.
 // =====================================================================
 import { mmss, morph } from "./panel-vivo.js?v=20261231t";
-import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20261231t";
+import { cuentaSemana, diasSemana, durTxt, iso, sePaso } from "./mi-dia.js?v=20270101tl";
 import { comidasPuestas, datosDia, deMin, fechasRol, horarioDe, isoDe, turnoDe } from "./horarios.js?v=20261231t";
 import { SECCIONES_ASESOR, barra, colorBarra, deslizar, esCel, esc, guiaInstalar, iniciales, mq, noInstalar, ofrecerInstalar, pantalla, quieto, vibrar } from "./cel.js?v=20261231t";
 import { htmlHorariosCel, htmlLibresCel } from "./cel-horarios.js?v=20261231t";
-import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20261231t";
+import { ICO, NOM, ahoraDe, comidaDe as comidaEn, diaRegla, durHtml, entradaUsual as usualDe, horaC, htmlDebe, mas, segHtml, tirita, tocaExt } from "./ahora.js?v=20270101tl";
 import { clasesDia } from "./regla.js?v=20261231t";
 
 const corta = (m) => deMin(m).replace(/^0/, '');
@@ -35,7 +35,7 @@ const ancho = (x) => (x.t === 'cron' && (x.mas || x.seg >= 6000)) || (x.t === 'e
 const PANES = ['ahora', 'dia', 'equipo'];
 
 export function crearCelAsesor(d) {
-    let raiz = null, nav = null, desde = 0, pane = 'ahora', seg = 0, estado = null, extras = [], barre = 0;
+    let raiz = null, nav = null, desde = 0, pane = 'ahora', seg = 0, estado = null, extras = [], barre = 0, verPanel = () => {};
     const $ = (s) => raiz.querySelector(s);
 
     const comidaDe = (f) => comidaEn(d, f), entradaUsual = () => usualDe(d);
@@ -169,6 +169,7 @@ export function crearCelAsesor(d) {
 
     // ---------- Armado ----------
     function pintar() {
+        verPanel();
         if (!raiz || raiz.hidden || !d.yo()) return;
         const m = ahoraDe(d, desde), c = d.cuenta(), ext = d.ext(), nuevo = m.espera ? 'espera' : (m.k || (m.cumplio ? 'cumplio' : 'no')), llega = estado === 'espera' && nuevo !== 'espera', cambia = !llega && estado !== null && estado !== nuevo;
         // Cabecera
@@ -229,9 +230,9 @@ export function crearCelAsesor(d) {
         // Ajustes que solo hacen falta aquí
         const lista = document.querySelector('#pers-panel .overflow-y-auto'), fila = document.createElement('div');
         fila.className = 'pref-row flex flex-col gap-2.5';
-        fila.innerHTML = `${d.puestos[d.yo().id] ? '<button type="button" class="btn btn-primary btn-lg w-full" data-x="panel"><i class="ph-bold ph-broadcast"></i> Ir a mi panel</button>' : ''}<button type="button" class="btn btn-secondary btn-lg w-full" data-x="inicio"><i class="ph-bold ph-device-mobile"></i> Ponla en tu inicio</button><button type="button" class="btn btn-danger btn-lg w-full" data-x="salir"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>`;
+        fila.innerHTML = `<button type="button" class="btn btn-primary btn-lg w-full" data-x="panel" hidden><i class="ph-bold ph-broadcast"></i> Ir a mi panel</button><button type="button" class="btn btn-secondary btn-lg w-full" data-x="inicio"><i class="ph-bold ph-device-mobile"></i> Ponla en tu inicio</button><button type="button" class="btn btn-danger btn-lg w-full" data-x="salir"><i class="ph-bold ph-sign-out"></i> Cerrar sesión</button>`;
         fila.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'salir') window.cerrarSesion(); else if (b.dataset.x === 'panel') window.irAlPanel(); else { window.cerrarPersonalizar(); setTimeout(guiaInstalar, 260); } });
-        lista.append(fila); extras = [fila];
+        lista.append(fila); extras = [fila]; verPanel = () => { fila.querySelector('[data-x="panel"]').hidden = !d.puestos[d.yo().id]; }; verPanel(); // sale o se quita en cuanto cambia su puesto
         document.documentElement.classList.add('cel-listo');
         ir(PANES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ahora', true);
         if (!quieto()) raiz.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.16,1,.3,1)' });
